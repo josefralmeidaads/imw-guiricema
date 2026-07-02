@@ -2,7 +2,12 @@
   "name": "@imw/admin",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "dev": "vite", "build": "tsc && vite build", "lint": "eslint src" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
