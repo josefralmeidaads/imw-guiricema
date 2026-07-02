@@ -31,6 +31,18 @@ async function seed() {
     FROM "user" WHERE role = 'content_admin' LIMIT 1;
   `)
 
+  console.log('Seeding imagens do carousel...')
+  await AppDataSource.query(`
+    INSERT INTO "carousel_image" (id, image_url, caption, linked_post_id, "order", is_active)
+    VALUES
+      (gen_random_uuid(), 'https://picsum.photos/seed/imw-1/1200/600', 'Bazar Beneficente 2026',
+        (SELECT id FROM "post" WHERE title = 'Bazar Beneficente' LIMIT 1), 0, true),
+      (gen_random_uuid(), 'https://picsum.photos/seed/imw-2/1200/600', 'Telhado reformado com apoio da comunidade',
+        (SELECT id FROM "post" WHERE title = 'Reforma do telhado é concluída' LIMIT 1), 1, true),
+      (gen_random_uuid(), 'https://picsum.photos/seed/imw-3/1200/600', 'Comunidade reunida em oração', NULL, 2, true),
+      (gen_random_uuid(), 'https://picsum.photos/seed/imw-4/1200/600', 'Campanha antiga (fora de exibição)', NULL, 3, false);
+  `)
+
   console.log('Seeding dados financeiros reais de fevereiro/2026...')
   // Números batem exatamente com relatorio_financeiro_imw_guiricema.xlsx
   // e movimento_diario_culto_guiricema.xlsx usados no planejamento do projeto.

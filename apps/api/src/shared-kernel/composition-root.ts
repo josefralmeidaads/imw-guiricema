@@ -11,6 +11,22 @@ import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
 
+import { PostTypeOrmRepository, CarouselImageTypeOrmRepository } from '../modules/posts-events/infrastructure/typeorm'
+import { CreatePostUseCase } from '../modules/posts-events/application/use-cases/create-post.use-case'
+import { UpdatePostUseCase } from '../modules/posts-events/application/use-cases/update-post.use-case'
+import { PublishPostUseCase } from '../modules/posts-events/application/use-cases/publish-post.use-case'
+import { DeletePostUseCase } from '../modules/posts-events/application/use-cases/delete-post.use-case'
+import { ListPostsUseCase } from '../modules/posts-events/application/use-cases/list-posts.use-case'
+import { GetPublishedPostUseCase } from '../modules/posts-events/application/use-cases/get-published-post.use-case'
+import { CreateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/create-carousel-image.use-case'
+import { UpdateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/update-carousel-image.use-case'
+import { DeleteCarouselImageUseCase } from '../modules/posts-events/application/use-cases/delete-carousel-image.use-case'
+import { ReorderCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/reorder-carousel-images.use-case'
+import { ListCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/list-carousel-images.use-case'
+import { PostController } from '../modules/posts-events/presentation/controllers/post.controller'
+import { CarouselImageController } from '../modules/posts-events/presentation/controllers/carousel-image.controller'
+import { registerPostsEventsRoutes } from '../modules/posts-events/presentation/routes/posts-events.routes'
+
 import {
   WorshipServiceTypeOrmRepository,
   MonthlyReportTypeOrmRepository,
@@ -60,6 +76,29 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
     new LogoutUseCase(refreshTokenRepository, tokenService),
   )
   registerAuthRoutes(app, authController)
+
+  // posts-events — rotas públicas de leitura (sem auth, consumidas por
+  // apps/site) + rotas de admin protegidas por requireRole('content_admin',
+  // 'super_admin') (ver specs/posts-eventos-crud.md).
+  const postRepository = new PostTypeOrmRepository(dataSource)
+  const carouselImageRepository = new CarouselImageTypeOrmRepository(dataSource)
+
+  const postController = new PostController(
+    new ListPostsUseCase(postRepository),
+    new GetPublishedPostUseCase(postRepository),
+    new CreatePostUseCase(postRepository),
+    new UpdatePostUseCase(postRepository),
+    new PublishPostUseCase(postRepository),
+    new DeletePostUseCase(postRepository),
+  )
+  const carouselImageController = new CarouselImageController(
+    new ListCarouselImagesUseCase(carouselImageRepository),
+    new CreateCarouselImageUseCase(carouselImageRepository),
+    new UpdateCarouselImageUseCase(carouselImageRepository),
+    new ReorderCarouselImagesUseCase(carouselImageRepository),
+    new DeleteCarouselImageUseCase(carouselImageRepository),
+  )
+  registerPostsEventsRoutes(app, tokenService, postController, carouselImageController)
 
   // financeiro
   const worshipServiceRepository = new WorshipServiceTypeOrmRepository(dataSource)
