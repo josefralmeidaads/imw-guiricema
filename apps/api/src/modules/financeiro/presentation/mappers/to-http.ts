@@ -1,4 +1,5 @@
 import type { WorshipService, MonthlyReport } from '../../domain/entities/financeiro.entities'
+import type { ImportJob } from '../../domain/entities/import-job.entity'
 
 /**
  * Converte entidades de domínio (campos monetários em Money) para o formato
@@ -71,5 +72,22 @@ export function monthlyReportToHttp(report: MonthlyReport) {
     totalExpenses: report.totalExpenses().toReais(),
     finalBalance: report.finalBalance().toReais(),
     createdAt: report.createdAt,
+  }
+}
+
+/** Espelha importJobStatusResponseSchema (packages/shared/schemas/import-job.ts)
+ *  — resposta de GET /financeiro/imports/:jobId/status e do payload inicial
+ *  enviado pelo WebSocket de acompanhamento. */
+export function importJobStatusToHttp(job: ImportJob) {
+  return {
+    id: job.id,
+    fileName: job.fileName,
+    importType: job.importType,
+    status: job.status,
+    totalRows: job.totalRows,
+    processedRows: job.processedRows,
+    errorCount: job.errorCount,
+    errorLog: job.errorLog,
+    finishedAt: job.finishedAt,
   }
 }

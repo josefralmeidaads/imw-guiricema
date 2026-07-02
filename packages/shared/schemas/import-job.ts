@@ -26,3 +26,26 @@ export const importJobStatusResponseSchema = z.object({
   finishedAt: z.coerce.date().nullable(),
 })
 export type ImportJobStatusResponse = z.infer<typeof importJobStatusResponseSchema>
+
+// Resposta de POST /financeiro/imports. Duas formas possíveis (união
+// discriminada por `duplicate`):
+// - upload novo: 202 com só o jobId, front abre o WebSocket pra acompanhar.
+// - arquivo já importado antes (mesmo file_hash — ver skill
+//   excel-import-validation, idempotência): 200 avisando o usuário em vez de
+//   reprocessar, já com o snapshot de status do job existente.
+export const importJobUploadAcceptedSchema = z.object({
+  duplicate: z.literal(false),
+  jobId: z.string().uuid(),
+})
+export type ImportJobUploadAccepted = z.infer<typeof importJobUploadAcceptedSchema>
+
+export const importJobUploadDuplicateSchema = importJobStatusResponseSchema.extend({
+  duplicate: z.literal(true),
+})
+export type ImportJobUploadDuplicate = z.infer<typeof importJobUploadDuplicateSchema>
+
+export const importJobUploadResponseSchema = z.union([
+  importJobUploadAcceptedSchema,
+  importJobUploadDuplicateSchema,
+])
+export type ImportJobUploadResponse = z.infer<typeof importJobUploadResponseSchema>

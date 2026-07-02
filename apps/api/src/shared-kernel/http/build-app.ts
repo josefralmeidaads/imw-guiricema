@@ -5,6 +5,8 @@ import rateLimit from '@fastify/rate-limit'
 import cookie from '@fastify/cookie'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
+import multipart from '@fastify/multipart'
+import websocket from '@fastify/websocket'
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
 import type { DataSource } from 'typeorm'
 import type { Redis } from 'ioredis'
@@ -37,6 +39,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     openapi: { info: { title: '@imw/api', version: '0.1.0' } },
   })
   await app.register(swaggerUi, { routePrefix: '/docs' })
+  // Upload de planilha financeira (ver specs/upload-import-financeiro.md) —
+  // limite generoso o bastante pra planilhas .xlsx da igreja, mas não
+  // ilimitado.
+  await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } })
+  // Progresso de importação em tempo real (ver skill websocket-progress-pattern)
+  await app.register(websocket)
 
   app.setErrorHandler(globalErrorHandler)
 

@@ -16,6 +16,12 @@ export class NotFoundError extends DomainError {
   readonly statusCode = 404
 }
 
+/** Erro de requisição malformada que não é coberto por um schema Zod (ex:
+ *  multipart sem arquivo anexado) — ver ImportJobController.upload. */
+export class BadRequestError extends DomainError {
+  readonly statusCode = 400
+}
+
 export class ConflictError extends DomainError {
   readonly statusCode = 409
 }
