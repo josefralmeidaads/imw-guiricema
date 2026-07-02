@@ -13,13 +13,13 @@ export class ImportJobEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string
 
-  @Column({ name: 'file_name' })
+  @Column({ name: 'file_name', type: 'varchar' })
   fileName!: string
 
   // Hash do conteúdo do arquivo — reenvio do mesmo arquivo é bloqueado com
   // aviso em vez de duplicar lançamentos (ver specs/upload-import-financeiro.md)
   @Index({ unique: true })
-  @Column({ name: 'file_hash' })
+  @Column({ name: 'file_hash', type: 'varchar' })
   fileHash!: string
 
   @Column({ name: 'import_type', type: 'varchar' })

@@ -8,7 +8,7 @@ export class FinancialAuditLogEntity {
   @Column({ name: 'user_id', type: 'uuid' })
   userId!: string
 
-  @Column()
+  @Column({ type: 'varchar' })
   action!: string
 
   @Column({ type: 'jsonb', default: {} })

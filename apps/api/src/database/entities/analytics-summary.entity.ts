@@ -9,7 +9,7 @@ export class AnalyticsSummaryEntity {
   @Column({ name: 'user_id', type: 'uuid', nullable: true })
   userId!: string | null
 
-  @Column()
+  @Column({ type: 'varchar' })
   path!: string
 
   @Column({ name: 'visit_count', type: 'int', default: 0 })

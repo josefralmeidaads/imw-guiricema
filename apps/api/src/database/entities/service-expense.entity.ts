@@ -8,7 +8,7 @@ export class ServiceExpenseEntity {
   @Column({ name: 'worship_service_id', type: 'uuid' })
   worshipServiceId!: string
 
-  @Column()
+  @Column({ type: 'varchar' })
   description!: string
 
   @Column({ name: 'expense_date', type: 'date' })

@@ -12,7 +12,7 @@ export class PostEntity {
   @Column({ type: 'varchar' })
   type!: PostType
 
-  @Column()
+  @Column({ type: 'varchar' })
   title!: string
 
   @Column({ type: 'varchar', nullable: true })

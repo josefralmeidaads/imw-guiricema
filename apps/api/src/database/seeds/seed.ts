@@ -13,9 +13,10 @@ async function seed() {
   await AppDataSource.query(`
     INSERT INTO "user" (id, name, email, password_hash, role, is_active)
     VALUES
-      (gen_random_uuid(), 'Admin Geral', 'admin@imwguiricema.org.br', '$2b$10$devhashplaceholder', 'super_admin', true),
-      (gen_random_uuid(), 'Maria Conteúdo', 'conteudo@imwguiricema.org.br', '$2b$10$devhashplaceholder', 'content_admin', true),
-      (gen_random_uuid(), 'José Tesoureiro', 'tesouraria@imwguiricema.org.br', '$2b$10$devhashplaceholder', 'financial_manager', true)
+      -- senha de todos os usuários de seed: 'dev12345' (só ambiente local, ver comentário acima)
+      (gen_random_uuid(), 'Admin Geral', 'admin@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'super_admin', true),
+      (gen_random_uuid(), 'Maria Conteúdo', 'conteudo@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'content_admin', true),
+      (gen_random_uuid(), 'José Tesoureiro', 'tesouraria@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'financial_manager', true)
     ON CONFLICT (email) DO NOTHING;
   `)
 

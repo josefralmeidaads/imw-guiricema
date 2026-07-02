@@ -28,6 +28,7 @@ export const createWorshipServiceSchema = z.object({
 export type CreateWorshipServiceDto = z.infer<typeof createWorshipServiceSchema>
 
 export const updateWorshipServiceSchema = createWorshipServiceSchema.partial()
+export type UpdateWorshipServiceDto = z.infer<typeof updateWorshipServiceSchema>
 
 export const monthlyReportExpenseBreakdownSchema = z.object({
   lightBill: z.number().min(0).default(0),
@@ -59,3 +60,4 @@ export const createMonthlyReportSchema = z.object({
 export type CreateMonthlyReportDto = z.infer<typeof createMonthlyReportSchema>
 
 export const updateMonthlyReportSchema = createMonthlyReportSchema.partial()
+export type UpdateMonthlyReportDto = z.infer<typeof updateMonthlyReportSchema>

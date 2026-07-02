@@ -1,6 +1,10 @@
 services:
   postgres:
-    image: bitnami/postgresql:16
+    # bitnami/* (Docker Hub) passou a exigir assinatura "Bitnami Secure
+    # Images" desde ago/2025 — as tags gratuitas antigas migraram pra
+    # bitnamilegacy/*, mesma imagem/variáveis de ambiente, sem garantia de
+    # atualização futura. Ver https://github.com/bitnami/containers/issues/83267.
+    image: bitnamilegacy/postgresql:16
     restart: unless-stopped
     environment:
       POSTGRESQL_USERNAME: imw
@@ -15,7 +19,8 @@ services:
       retries: 10
 
   redis:
-    image: bitnami/redis:7.4
+    # ver comentário em cima do serviço postgres
+    image: bitnamilegacy/redis:7.4
     restart: unless-stopped
     environment:
       ALLOW_EMPTY_PASSWORD: "no"

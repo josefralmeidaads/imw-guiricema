@@ -7,11 +7,11 @@ export class UserEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string
 
-  @Column()
+  @Column({ type: 'varchar' })
   name!: string
 
   @Index({ unique: true })
-  @Column()
+  @Column({ type: 'varchar' })
   email!: string
 
   @Column({ name: 'password_hash', type: 'varchar', nullable: true })
@@ -26,7 +26,7 @@ export class UserEntity {
   @Column({ type: 'varchar', nullable: true })
   role!: UserRole | null
 
-  @Column({ name: 'is_active', default: true })
+  @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive!: boolean
 
   @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })

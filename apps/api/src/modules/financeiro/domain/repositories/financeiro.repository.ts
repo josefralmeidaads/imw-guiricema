@@ -31,6 +31,11 @@ export interface CreateMonthlyReportInput {
   specialOfferingTotal: number
   missionsOfferingTotal: number
   expenseBreakdown: Record<string, number>
+  // Sempre calculados pelo use case via calcularCotaOrcamentaria (ver
+  // apps/api/src/modules/financeiro/CLAUDE.md) — nunca aceitos do cliente
+  // nem recalculados na camada de infrastructure.
+  budgetQuoteRate: 0.15 | 0.19
+  budgetQuoteAmount: number
   generatedFrom: 'manual' | 'aggregated_from_services' | 'imported'
   importJobId: string | null
 }

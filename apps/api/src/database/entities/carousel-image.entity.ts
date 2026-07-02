@@ -5,7 +5,7 @@ export class CarouselImageEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string
 
-  @Column({ name: 'image_url' })
+  @Column({ name: 'image_url', type: 'varchar' })
   imageUrl!: string
 
   @Column({ type: 'varchar', nullable: true })
@@ -17,7 +17,7 @@ export class CarouselImageEntity {
   @Column({ name: 'order', type: 'int' })
   order!: number
 
-  @Column({ name: 'is_active', default: true })
+  @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive!: boolean
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

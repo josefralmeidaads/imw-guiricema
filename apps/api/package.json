@@ -10,8 +10,8 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
-    "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
+    "migration:run": "node --import tsx ./node_modules/typeorm/cli.js migration:run -d src/database/data-source.ts",
+    "migration:generate": "node --import tsx ./node_modules/typeorm/cli.js migration:generate -d src/database/data-source.ts",
     "seed": "tsx src/database/seeds/seed.ts"
   },
   "dependencies": {
@@ -21,6 +21,7 @@
     "@fastify/helmet": "^11.1.0",
     "@fastify/rate-limit": "^9.1.0",
     "@fastify/cors": "^9.0.0",
+    "@fastify/cookie": "^9.4.0",
     "@fastify/swagger": "^8.15.0",
     "@fastify/swagger-ui": "^4.0.0",
     "fastify-type-provider-zod": "^2.1.0",
@@ -31,6 +32,9 @@
     "zod": "^3.23.0",
     "pino": "^9.3.0",
     "exceljs": "^4.4.0",
+    "bcrypt": "^5.1.1",
+    "jsonwebtoken": "^9.0.2",
+    "reflect-metadata": "^0.2.2",
     "@imw/shared": "workspace:*",
     "axios": "^1.7.0"
   },
@@ -39,6 +43,8 @@
     "tsx": "^4.16.0",
     "vitest": "^2.0.0",
     "@vitest/coverage-v8": "^2.0.0",
-    "@types/node": "^22.13.0"
+    "@types/node": "^22.13.0",
+    "@types/bcrypt": "^5.0.2",
+    "@types/jsonwebtoken": "^9.0.7"
   }
 }

@@ -6,6 +6,7 @@ import { WorshipServiceEntity } from '../../../../database/entities/worship-serv
 import { TitheEntryEntity } from '../../../../database/entities/tithe-entry.entity'
 import { ServiceExpenseEntity } from '../../../../database/entities/service-expense.entity'
 import { toDomainWorshipService } from './mappers'
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 
 function groupByWorshipServiceId<T extends { worshipServiceId: string }>(rows: T[]): Map<string, T[]> {
   const grouped = new Map<string, T[]>()
@@ -82,7 +83,7 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
     return this.dataSource.transaction(async (manager) => {
       const existing = await manager.findOne(WorshipServiceEntity, { where: { id } })
       if (!existing) {
-        throw new Error(`WorshipService ${id} não encontrado`)
+        throw new NotFoundError(`WorshipService ${id} não encontrado`)
       }
 
       const patch: Partial<WorshipServiceEntity> = {}
