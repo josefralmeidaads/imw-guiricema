@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IMW Guiricema — Preview do site público</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2540; --gold:#D9A441; --parchment:#F7F1E3;
+    --terracotta:#B5562F; --sage:#6B8F71; --ink-soft:#2C3A5E;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{ scroll-behavior:smooth; }
+  body{ font-family:'Inter', sans-serif; background:var(--parchment); color:var(--ink); overflow-x:hidden; }
+  .eyebrow{ font-family:'Space Mono', monospace; font-size:0.72rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--gold); }
+  h1, h2, h3{ font-family:'Fraunces', serif; font-weight:500; }
+
+  .reveal{ opacity:0; transform:translateY(28px); transition:opacity .8s ease, transform .8s ease; }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative; min-height:100svh; perspective:1200px;
+    background:linear-gradient(180deg, #0E1322 0%, var(--ink) 55%, var(--ink-soft) 100%);
+    overflow:hidden; display:flex; align-items:center; color:var(--parchment);
+  }
+  .spotlight{
+    position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0;
+    background:radial-gradient(360px circle at var(--mx,50%) var(--my,30%), rgba(217,164,65,0.16), transparent 60%);
+    transition:opacity .4s ease;
+  }
+  .hero:hover .spotlight{ opacity:1; }
+  .layer{ position:absolute; inset:-15%; will-change:transform; }
+  .layer-far{ background:radial-gradient(50% 45% at 75% 15%, rgba(217,164,65,0.18), transparent 60%); }
+  .layer-mid{
+    background:radial-gradient(55% 50% at 15% 5%, rgba(217,164,65,0.28), transparent 60%),
+               radial-gradient(35% 35% at 90% 25%, rgba(107,143,113,0.16), transparent 60%);
+  }
+  .particles{ position:absolute; inset:0; pointer-events:none; }
+  .particle{ position:absolute; width:3px; height:3px; border-radius:50%; background:var(--gold); opacity:0.55; filter:blur(0.3px); animation:drift linear infinite; }
+  @keyframes drift{ from{ transform:translateY(0) translateX(0); opacity:0; } 10%{ opacity:0.6; } 90%{ opacity:0.4; } to{ transform:translateY(-120vh) translateX(20px); opacity:0; } }
+  .arch-window{
+    position:absolute; right:6%; top:6%; width:min(440px, 40vw); height:min(580px, 62vh);
+    will-change:transform; transform-style:preserve-3d;
+    animation:archFloat 9s ease-in-out infinite;
+  }
+  @keyframes archFloat{ 0%,100%{ transform:translateY(0) rotateY(0deg);} 50%{ transform:translateY(-14px) rotateY(4deg);} }
+  .hero-inner{ position:relative; z-index:2; max-width:1180px; margin:0 auto; padding:0 6vw; }
+  .hero h1{
+    font-size:clamp(2.4rem, 5.4vw, 4.4rem); line-height:1.05; max-width:12ch; margin:1.1rem 0 1.4rem; font-weight:500;
+    background:linear-gradient(100deg, var(--parchment) 30%, var(--gold) 50%, var(--parchment) 70%);
+    background-size:220% auto; -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:rise 1.1s cubic-bezier(.2,.8,.2,1) both, shimmer 6s linear infinite 1.2s;
+  }
+  @keyframes shimmer{ to{ background-position:-220% center; } }
+  .hero p{ max-width:46ch; color:#D7D9E6; font-size:1.05rem; line-height:1.6; animation:rise 1.1s cubic-bezier(.2,.8,.2,1) both; animation-delay:.32s; }
+  .eyebrow.hero-eyebrow{ animation:rise 1.1s cubic-bezier(.2,.8,.2,1) both; display:inline-block;}
+  @keyframes rise{ from{ opacity:0; transform:translateY(22px);} to{ opacity:1; transform:translateY(0);} }
+  .cta-row{ display:flex; gap:1rem; margin-top:2.2rem; flex-wrap:wrap; animation:rise 1.1s cubic-bezier(.2,.8,.2,1) both; animation-delay:.48s; }
+  .btn{ font-family:'Inter', sans-serif; font-weight:600; font-size:0.92rem; padding:0.85rem 1.6rem; border-radius:2px; cursor:pointer; border:1px solid transparent; transition:transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease; }
+  .btn-primary{ background:var(--gold); color:var(--ink); }
+  .btn-primary:hover{ transform:translateY(-3px) scale(1.03); box-shadow:0 14px 28px -10px rgba(217,164,65,.6); }
+  .btn-ghost{ background:transparent; color:var(--parchment); border-color:rgba(247,241,227,0.4); }
+  .btn-ghost:hover{ transform:translateY(-3px); background:rgba(247,241,227,0.08); }
+
+  /* ---------- MARQUEE ---------- */
+  .marquee{ background:var(--gold); color:var(--ink); overflow:hidden; white-space:nowrap; position:relative; z-index:2; }
+  .marquee-track{ display:inline-flex; gap:3rem; padding:0.55rem 0; animation:scrollX 22s linear infinite; font-family:'Space Mono', monospace; font-size:0.76rem; font-weight:700; letter-spacing:0.04em; }
+  .marquee-track span{ display:flex; align-items:center; gap:0.6rem; }
+  @keyframes scrollX{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+  .arch-divider{ display:flex; background:var(--ink); line-height:0; }
+  .arch-divider svg{ display:block; width:100%; height:auto; }
+
+  section.content{ padding:5.5rem 6vw; max-width:1180px; margin:0 auto; }
+  .section-head{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2.4rem; flex-wrap:wrap; gap:1rem; }
+  .section-head h2{ font-size:clamp(1.6rem, 3vw, 2.2rem); }
+
+  /* ---------- COVERFLOW 3D CAROUSEL ---------- */
+  .carousel-wrap{ position:relative; }
+  .carousel{
+    display:flex; gap:1.4rem; overflow-x:auto; scroll-snap-type:x mandatory;
+    padding:2.2rem 22vw 2rem; scrollbar-width:none; perspective:1600px;
+  }
+  .carousel::-webkit-scrollbar{ display:none; }
+  .event-card{
+    scroll-snap-align:center; flex:0 0 280px;
+    background:#fff; border:1px solid rgba(27,37,64,0.08); border-radius:6px; overflow:hidden;
+    transform-style:preserve-3d; transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease, opacity .35s ease;
+    box-shadow:0 1px 2px rgba(27,37,64,0.05);
+  }
+  .event-cover{ height:150px; background:linear-gradient(135deg, var(--sage), var(--ink-soft)); position:relative; overflow:hidden; }
+  .event-cover::after{ content:''; position:absolute; inset:0; background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.18) 45%, transparent 60%); transform:translateX(-100%); transition:transform .6s ease; }
+  .event-card:hover .event-cover::after{ transform:translateX(100%); }
+  .date-badge{ position:absolute; left:0.9rem; bottom:-0.9rem; background:var(--terracotta); color:#fff; font-family:'Space Mono', monospace; font-size:0.78rem; padding:0.45rem 0.65rem; text-align:center; border-radius:2px; }
+  .event-body{ padding:1.6rem 1.1rem 1.3rem; }
+  .event-body h3{ font-size:1.1rem; margin-bottom:0.4rem; }
+  .event-body p{ font-size:0.88rem; color:#5B6072; line-height:1.5; }
+  .event-loc{ font-family:'Space Mono', monospace; font-size:0.74rem; color:var(--sage); margin-top:0.7rem; display:block; }
+  .carousel-nav{ display:flex; justify-content:center; gap:0.6rem; margin-top:0.4rem; }
+  .nav-btn{ width:38px; height:38px; border-radius:50%; border:1px solid rgba(27,37,64,0.2); background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-family:'Space Mono', monospace; transition:background .2s ease, transform .15s ease; }
+  .nav-btn:hover{ background:var(--ink); color:var(--parchment); transform:translateY(-2px); }
+
+  /* ---------- NEWS GRID ---------- */
+  .news-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:1.6rem; }
+  .news-card{ transition:transform .3s ease; }
+  .news-card:hover{ transform:translateY(-6px) rotateX(3deg); }
+  .news-card h3{ font-size:1.05rem; margin:0.9rem 0 0.4rem; }
+  .news-card p{ font-size:0.86rem; color:#5B6072; line-height:1.55; }
+  .news-thumb{ height:160px; border-radius:4px; opacity:0.9; position:relative; overflow:hidden; background:linear-gradient(135deg, var(--gold), var(--terracotta)); }
+  .news-thumb::before{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0 2px, transparent 2px 14px); }
+
+  footer{ background:var(--ink); color:#9AA1B8; text-align:center; padding:2.4rem; font-size:0.84rem; }
+
+  @media (max-width:760px){
+    .arch-window{ width:160px; height:220px; top:4%; right:4%; opacity:0.55; }
+    .news-grid{ grid-template-columns:1fr; }
+    section.content{ padding:3.4rem 6vw; }
+    .carousel{ padding:2.2rem 8vw 2rem; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .layer, .arch-window, .particle, .hero h1, .marquee-track{ animation:none !important; transform:none !important; }
+    .reveal{ opacity:1; transform:none; transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<section class="hero" id="heroSection">
+  <div class="spotlight" id="spotlight"></div>
+  <div class="layer layer-far" id="layerFar"></div>
+  <div class="layer layer-mid" id="layerMid"></div>
+  <div class="particles" id="particles"></div>
+  <svg class="arch-window" id="archWindow" viewBox="0 0 200 280" fill="none">
+    <path d="M10 280 V120 A90 90 0 0 1 190 120 V280 Z" stroke="#D9A441" stroke-width="2" opacity="0.55"/>
+    <path d="M40 280 V130 A60 60 0 0 1 160 130 V280 Z" stroke="#6B8F71" stroke-width="1.4" opacity="0.45"/>
+    <line x1="100" y1="40" x2="100" y2="280" stroke="#D9A441" stroke-width="1" opacity="0.35"/>
+    <line x1="10" y1="190" x2="190" y2="190" stroke="#D9A441" stroke-width="1" opacity="0.25"/>
+  </svg>
+  <div class="hero-inner">
+    <span class="eyebrow hero-eyebrow">Igreja Metodista de Guiricema</span>
+    <h1>Comunidade que celebra, serve e cresce em fé</h1>
+    <p>Acompanhe os próximos cultos, eventos da comunidade e as notícias da nossa igreja — tudo em um só lugar.</p>
+    <div class="cta-row">
+      <button class="btn btn-primary">Ver próximos eventos</button>
+      <button class="btn btn-ghost">Sobre a igreja</button>
+    </div>
+  </div>
+</section>
+
+<div class="marquee">
+  <div class="marquee-track">
+    <span>✦ PRÓXIMO CULTO · DOMINGO 19H</span>
+    <span>✦ BAZAR BENEFICENTE · 28 JUL</span>
+    <span>✦ ESCOLA BÍBLICA TODA SEXTA · 9H</span>
+    <span>✦ PRÓXIMO CULTO · DOMINGO 19H</span>
+    <span>✦ BAZAR BENEFICENTE · 28 JUL</span>
+    <span>✦ ESCOLA BÍBLICA TODA SEXTA · 9H</span>
+  </div>
+</div>
+
+<div class="arch-divider">
+  <svg viewBox="0 0 1200 60" preserveAspectRatio="none">
+    <path d="M0,60 L0,30 Q100,0 200,30 T400,30 T600,30 T800,30 T1000,30 T1200,30 L1200,60 Z" fill="#F7F1E3"/>
+  </svg>
+</div>
+
+<section class="content" id="eventos">
+  <div class="section-head reveal">
+    <div>
+      <span class="eyebrow">Agenda</span>
+      <h2>Próximos eventos</h2>
+    </div>
+  </div>
+  <div class="carousel-wrap reveal">
+    <div class="carousel" id="carousel">
+      <article class="event-card" data-tilt><div class="event-cover"><span class="date-badge">14 JUL</span></div><div class="event-body"><h3>Culto de Celebração</h3><p>Um momento de louvor e comunhão para toda a família.</p><span class="event-loc"><svg width="13" height="13" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:3px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Templo principal · 19h</span></div></article>
+      <article class="event-card" data-tilt><div class="event-cover"><span class="date-badge">21 JUL</span></div><div class="event-body"><h3>Encontro de Jovens</h3><p>Roda de conversa, música e lanche compartilhado.</p><span class="event-loc"><svg width="13" height="13" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:3px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Salão social · 19h30</span></div></article>
+      <article class="event-card" data-tilt><div class="event-cover"><span class="date-badge">28 JUL</span></div><div class="event-body"><h3>Bazar Beneficente</h3><p>Renda revertida para o projeto social da igreja.</p><span class="event-loc"><svg width="13" height="13" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:3px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Pátio externo · 9h</span></div></article>
+      <article class="event-card" data-tilt><div class="event-cover"><span class="date-badge">04 AGO</span></div><div class="event-body"><h3>Escola Bíblica</h3><p>Estudo aberto para novos membros e visitantes.</p><span class="event-loc"><svg width="13" height="13" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:3px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Sala 2 · 9h</span></div></article>
+      <article class="event-card" data-tilt><div class="event-cover"><span class="date-badge">11 AGO</span></div><div class="event-body"><h3>Culto de Ação de Graças</h3><p>Celebração especial com participação do coral.</p><span class="event-loc"><svg width="13" height="13" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:3px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Templo principal · 19h</span></div></article>
+    </div>
+    <div class="carousel-nav">
+      <button class="nav-btn" onclick="scrollCarousel(-1)"><svg width="16" height="16" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="nav-btn" onclick="scrollCarousel(1)"><svg width="16" height="16" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section class="content" id="noticias" style="background:#fff;">
+  <div class="section-head reveal">
+    <div><span class="eyebrow">Notícias</span><h2>Últimas da comunidade</h2></div>
+  </div>
+  <div class="news-grid">
+    <article class="news-card reveal"><div class="news-thumb"></div><h3>Reforma do telhado é concluída</h3><p>Obra realizada com apoio da comunidade foi finalizada este mês.</p></article>
+    <article class="news-card reveal" style="transition-delay:.1s"><div class="news-thumb"></div><h3>Novo coral infantil se apresenta</h3><p>Crianças da igreja estrearam no culto de domingo passado.</p></article>
+    <article class="news-card reveal" style="transition-delay:.2s"><div class="news-thumb"></div><h3>Campanha do agasalho arrecada 300 peças</h3><p>Doações serão distribuídas às famílias da região este inverno.</p></article>
+  </div>
+</section>
+
+<footer>Igreja Metodista de Guiricema — preview de design, conteúdo ilustrativo.</footer>
+
+<script>
+  const far = document.getElementById('layerFar');
+  const mid = document.getElementById('layerMid');
+  const arch = document.getElementById('archWindow');
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        far.style.transform = `translateY(${y * 0.10}px)`;
+        mid.style.transform = `translateY(${y * 0.22}px)`;
+        ticking = false;
+      });
+      ticking = true;
+    }
+  });
+
+  const hero = document.getElementById('heroSection');
+  const spotlight = document.getElementById('spotlight');
+  hero.addEventListener('mousemove', (e) => {
+    const r = hero.getBoundingClientRect();
+    spotlight.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    spotlight.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+
+  const field = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random()*100 + '%';
+    p.style.bottom = (Math.random()*-20) + '%';
+    p.style.animationDuration = (10 + Math.random()*14) + 's';
+    p.style.animationDelay = (Math.random()*10) + 's';
+    field.appendChild(p);
+  }
+
+  document.querySelectorAll('[data-tilt]').forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `rotateY(${x*14}deg) rotateX(${-y*14}deg) translateY(-4px) scale(1.03)`;
+    });
+    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+  });
+
+  /* coverflow: card central em destaque, laterais recuadas e rotacionadas */
+  const carousel = document.getElementById('carousel');
+  const cards = Array.from(carousel.querySelectorAll('.event-card'));
+  function updateCoverflow(){
+    const center = carousel.scrollLeft + carousel.clientWidth / 2;
+    cards.forEach(card => {
+      const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+      const dist = (cardCenter - center) / carousel.clientWidth;
+      const rotate = Math.max(-26, Math.min(26, dist * 46));
+      const scale = Math.max(0.84, 1 - Math.abs(dist) * 0.26);
+      const opacity = Math.max(0.45, 1 - Math.abs(dist) * 0.55);
+      card.style.transform = `rotateY(${-rotate}deg) scale(${scale})`;
+      card.style.opacity = opacity;
+      card.style.zIndex = Math.round(100 - Math.abs(dist)*10);
+    });
+  }
+  carousel.addEventListener('scroll', () => requestAnimationFrame(updateCoverflow));
+  window.addEventListener('load', updateCoverflow);
+  window.addEventListener('resize', updateCoverflow);
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold:0.15 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  function scrollCarousel(dir){ carousel.scrollBy({ left: dir * 300, behavior: 'smooth' }); }
+</script>
+</body>
+</html>

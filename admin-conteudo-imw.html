@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão de Conteúdo — IMW Guiricema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAFAFA; --card:#FFFFFF; --border:#E4E4E7; --ink:#18181B; --muted:#71717A; --muted-bg:#F4F4F5;
+    --primary:#18181B; --ring:#A1A1AA; --green:#16A34A; --amber:#D97706; --red:#DC2626;
+    --radius:0.75rem;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif; font-size:14px; display:flex; min-height:100vh; }
+  aside{ width:230px; background:var(--card); border-right:1px solid var(--border); padding:1.4rem 1rem; flex-shrink:0; }
+  .brand{ font-weight:700; font-size:0.95rem; padding:0 0.5rem 1.4rem; border-bottom:1px solid var(--border); margin-bottom:1rem;}
+  .brand span{ display:block; font-weight:400; color:var(--muted); font-size:0.76rem; margin-top:2px;}
+  nav a{ display:flex; align-items:center; gap:0.6rem; padding:0.55rem 0.6rem; border-radius:0.5rem; color:var(--muted); text-decoration:none; font-size:0.86rem; font-weight:500; margin-bottom:2px;}
+  nav a.active{ background:var(--muted-bg); color:var(--ink); }
+  .role-badge{ margin-top:1.5rem; padding:0.7rem; border-radius:0.6rem; background:var(--muted-bg); font-size:0.74rem; color:var(--muted); line-height:1.5;}
+  .role-badge b{ color:var(--ink); display:block; font-size:0.8rem; }
+
+  main{ flex:1; padding:1.6rem 2rem; max-width:1280px; }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:1.4rem; flex-wrap:wrap; gap:0.8rem;}
+  .topbar h1{ font-size:1.3rem; margin:0; }
+  .topbar p{ margin:2px 0 0; color:var(--muted); font-size:0.82rem;}
+  .btn{ font-family:inherit; font-size:0.82rem; padding:0.5rem 0.9rem; border:1px solid var(--border); border-radius:0.5rem; background:var(--card); color:var(--ink); cursor:pointer; transition:background .15s ease;}
+  .btn:hover{ background:var(--muted-bg); }
+  .btn-primary{ background:var(--ink); color:#fff; border-color:var(--ink); font-weight:500;}
+  .btn-primary:hover{ background:#000; }
+
+  .tabs{ display:flex; gap:0.3rem; border-bottom:1px solid var(--border); margin-bottom:1.2rem;}
+  .tab{ padding:0.6rem 1rem; font-size:0.84rem; font-weight:500; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; }
+  .tab.active{ color:var(--ink); border-bottom-color:var(--ink); }
+
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:var(--radius); }
+  table{ width:100%; border-collapse:collapse; font-size:0.84rem;}
+  th{ text-align:left; color:var(--muted); font-weight:500; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.03em; padding:0.75rem 1rem; border-bottom:1px solid var(--border);}
+  td{ padding:0.7rem 1rem; border-bottom:1px solid var(--border); vertical-align:middle;}
+  tr:last-child td{ border-bottom:none;}
+  tr:hover td{ background:var(--muted-bg); }
+  .title-cell{ display:flex; align-items:center; gap:0.7rem; }
+  .thumb{ width:42px; height:42px; border-radius:0.45rem; background:linear-gradient(135deg,#D9A441,#B5562F); flex-shrink:0;}
+  .badge{ font-size:0.7rem; padding:0.22rem 0.55rem; border-radius:999px; font-weight:600; display:inline-block;}
+  .badge-published{ background:#DCFCE7; color:#15803D;}
+  .badge-draft{ background:#F4F4F5; color:#52525B;}
+  .badge-event{ background:#DBEAFE; color:#1D4ED8;}
+  .badge-news{ background:#FEF3C7; color:#92400E;}
+  .row-actions{ display:flex; gap:0.4rem; justify-content:flex-end; }
+  .icon-btn{ width:30px; height:30px; border-radius:0.4rem; border:1px solid var(--border); background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.85rem; }
+  .icon-btn:hover{ background:var(--muted-bg); }
+  .icon-btn.danger:hover{ background:#FEE2E2; border-color:#FCA5A5; }
+
+  /* ---------- SIDE PANEL (formulário) ---------- */
+  .panel-overlay{ position:fixed; inset:0; background:rgba(24,24,27,0.35); display:none; z-index:10; }
+  .panel-overlay.open{ display:block; }
+  .panel{
+    position:fixed; top:0; right:0; bottom:0; width:420px; background:var(--card);
+    border-left:1px solid var(--border); z-index:11; transform:translateX(100%);
+    transition:transform .3s cubic-bezier(.2,.8,.2,1); padding:1.6rem; overflow-y:auto;
+  }
+  .panel.open{ transform:translateX(0); }
+  .panel h2{ font-size:1.05rem; margin:0 0 0.2rem; }
+  .panel .sub{ color:var(--muted); font-size:0.8rem; margin-bottom:1.4rem; }
+  .field{ margin-bottom:1.1rem; }
+  .field label{ display:block; font-size:0.78rem; font-weight:500; margin-bottom:0.35rem; }
+  .field input, .field textarea, .field select{
+    width:100%; padding:0.55rem 0.7rem; border:1px solid var(--border); border-radius:0.5rem;
+    font-family:inherit; font-size:0.84rem; background:#fff;
+  }
+  .field textarea{ resize:vertical; min-height:70px; }
+  .field-row{ display:flex; gap:0.8rem; }
+  .field-row .field{ flex:1; }
+  .dropzone{
+    border:1.5px dashed var(--ring); border-radius:0.6rem; padding:1.6rem 1rem; text-align:center;
+    color:var(--muted); font-size:0.8rem; cursor:pointer; transition:border-color .15s ease, background .15s ease;
+  }
+  .dropzone:hover{ border-color:var(--ink); background:var(--muted-bg); }
+  .panel-actions{ display:flex; gap:0.6rem; margin-top:1.4rem; }
+  .panel-actions .btn{ flex:1; text-align:center; }
+
+  /* ---------- CAROUSEL REORDER ---------- */
+  .carousel-list{ display:flex; flex-direction:column; gap:0.6rem; padding:1.2rem; }
+  .carousel-item{
+    display:flex; align-items:center; gap:0.9rem; background:#fff; border:1px solid var(--border);
+    border-radius:0.6rem; padding:0.6rem 0.8rem; cursor:grab;
+  }
+  .carousel-item.dragging{ opacity:0.4; }
+  .drag-handle{ color:var(--ring); font-size:1rem; user-select:none; }
+  .carousel-thumb{ width:64px; height:42px; border-radius:0.4rem; background:linear-gradient(135deg,#6B8F71,#2C3A5E); flex-shrink:0;}
+  .carousel-meta{ flex:1; }
+  .carousel-meta b{ font-size:0.84rem; display:block; }
+  .carousel-meta span{ font-size:0.74rem; color:var(--muted); }
+  .order-badge{ font-family:monospace; font-size:0.76rem; color:var(--muted); width:24px; text-align:center; }
+
+  @media (max-width:980px){
+    aside{ display:none; }
+    main{ padding:1.2rem; }
+    .panel{ width:100%; }
+  }
+</style>
+<style>
+  .icon{ width:18px; height:18px; stroke:currentColor; stroke-width:1.75; fill:none; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:middle; }
+  .icon-sm{ width:15px; height:15px; }
+  .icon-lg{ width:34px; height:34px; }
+  .demo-toolbar{ display:flex; gap:0.5rem; margin-bottom:1rem; font-size:0.76rem; color:var(--muted); align-items:center; }
+  .demo-toolbar button{ font-size:0.74rem; padding:0.3rem 0.6rem; border:1px solid var(--border); border-radius:0.4rem; background:#fff; cursor:pointer; }
+  .demo-toolbar button.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .sk{ height:14px; border-radius:4px; background:linear-gradient(90deg,#EEEEF1 25%,#E4E4E9 37%,#EEEEF1 63%); background-size:400% 100%; animation:sk 1.4s ease infinite; }
+  @keyframes sk{ 0%{background-position:100% 50%;} 100%{background-position:0 50%;} }
+  .empty-state{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3.4rem 1rem; text-align:center; color:var(--muted); }
+  .empty-state .icon-lg{ color:var(--ring); margin-bottom:0.8rem; }
+  .empty-state h4{ color:var(--ink); font-size:0.98rem; margin:0 0 0.3rem; font-weight:600; }
+  .empty-state p{ font-size:0.82rem; margin:0 0 1.1rem; max-width:32ch; }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">IMW Guiricema<span>Gestão de conteúdo</span></div>
+  <nav>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Visão geral</a>
+    <a class="active" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>Notícias &amp; Eventos</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/></svg>Carousel da home</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Configurações</a>
+  </nav>
+  <div class="role-badge"><b>Admin de conteúdo</b>Sem acesso ao módulo financeiro.</div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Notícias &amp; Eventos</h1>
+      <p>Crie, edite e publique conteúdo exibido no site público.</p>
+    </div>
+    <button class="btn btn-primary" onclick="openPanel()"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Novo post</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active">Todos os posts</div>
+    <div class="tab">Eventos</div>
+    <div class="tab">Notícias</div>
+    <div class="tab">Rascunhos</div>
+  </div>
+
+  <div class="demo-toolbar">
+    <span>Estado da tabela (demonstração):</span>
+    <button class="active" onclick="setPostsState('data')">Com dados</button>
+    <button onclick="setPostsState('loading')">Carregando</button>
+    <button onclick="setPostsState('empty')">Vazio</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th>Conteúdo</th><th>Tipo</th><th>Status</th><th>Data</th><th>Local</th><th style="text-align:right">Ações</th></tr>
+      </thead>
+      <tbody id="postsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="topbar" style="margin-top:2.2rem;">
+    <div>
+      <h1 style="font-size:1.1rem;">Carousel da home</h1>
+      <p>Arraste para reordenar as imagens exibidas no carousel público.</p>
+    </div>
+    <button class="btn"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Adicionar imagem</button>
+  </div>
+  <div class="card">
+    <div class="carousel-list" id="carouselList">
+      <div class="carousel-item" draggable="true"><span class="order-badge">01</span><span class="drag-handle">⠿</span><div class="carousel-thumb"></div><div class="carousel-meta"><b>Bazar Beneficente</b><span>vinculado ao evento · ativo</span></div><label style="font-size:0.74rem; color:var(--muted)"><input type="checkbox" checked> Ativo</label></div>
+      <div class="carousel-item" draggable="true"><span class="order-badge">02</span><span class="drag-handle">⠿</span><div class="carousel-thumb"></div><div class="carousel-meta"><b>Culto de Celebração</b><span>vinculado ao evento · ativo</span></div><label style="font-size:0.74rem; color:var(--muted)"><input type="checkbox" checked> Ativo</label></div>
+      <div class="carousel-item" draggable="true"><span class="order-badge">03</span><span class="drag-handle">⠿</span><div class="carousel-thumb"></div><div class="carousel-meta"><b>Comunidade reunida</b><span>imagem avulsa · ativo</span></div><label style="font-size:0.74rem; color:var(--muted)"><input type="checkbox" checked> Ativo</label></div>
+    </div>
+  </div>
+</main>
+
+<div class="panel-overlay" id="overlay" onclick="closePanel()"></div>
+<div class="panel" id="panel">
+  <h2>Editar evento</h2>
+  <div class="sub">As alterações são publicadas imediatamente no site.</div>
+  <div class="field">
+    <label>Tipo de conteúdo</label>
+    <select><option>Evento</option><option>Notícia</option></select>
+  </div>
+  <div class="field"><label>Título</label><input type="text" value="Bazar Beneficente"></div>
+  <div class="field"><label>Subtítulo</label><input type="text" value="Renda revertida para o projeto social"></div>
+  <div class="field"><label>Descrição</label><textarea>Um momento de confraternização com venda de artesanato, comidas típicas e brincadeiras para as crianças.</textarea></div>
+  <div class="field-row">
+    <div class="field"><label>Data</label><input type="date" value="2026-07-28"></div>
+    <div class="field"><label>Local</label><input type="text" value="Pátio externo"></div>
+  </div>
+  <div class="field">
+    <label>Imagem de capa</label>
+    <div class="dropzone">⬆ Arraste uma imagem ou clique para enviar<br><span style="font-size:0.72rem">JPG, PNG até 5MB</span></div>
+  </div>
+  <div class="field">
+    <label>Status</label>
+    <select><option>Publicado</option><option>Rascunho</option></select>
+  </div>
+  <div class="panel-actions">
+    <button class="btn" onclick="closePanel()">Cancelar</button>
+    <button class="btn btn-primary">Salvar alterações</button>
+  </div>
+</div>
+
+<script>
+  const postsData = [
+    { title:'Bazar Beneficente', type:'event', status:'published', date:'28/07/2026', loc:'Pátio externo' },
+    { title:'Reforma do telhado é concluída', type:'news', status:'published', date:'22/06/2026', loc:'—' },
+    { title:'Culto de Ação de Graças', type:'event', status:'draft', date:'11/08/2026', loc:'Templo principal' },
+    { title:'Campanha do agasalho arrecada 300 peças', type:'news', status:'published', date:'15/06/2026', loc:'—' },
+  ];
+  const pencil = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+  const trash = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+
+  function renderPosts(){
+    document.getElementById('postsBody').innerHTML = postsData.map(p => `
+      <tr>
+        <td class="title-cell"><div class="thumb"></div><div><b>${p.title}</b></div></td>
+        <td><span class="badge badge-${p.type}">${p.type === 'event' ? 'Evento' : 'Notícia'}</span></td>
+        <td><span class="badge badge-${p.status}">${p.status === 'published' ? 'Publicado' : 'Rascunho'}</span></td>
+        <td>${p.date}</td><td>${p.loc}</td>
+        <td><div class="row-actions"><button class="icon-btn" onclick="openPanel()">${pencil}</button><button class="icon-btn danger">${trash}</button></div></td>
+      </tr>`).join('');
+  }
+  renderPosts();
+
+  function setPostsState(state){
+    document.querySelectorAll('.demo-toolbar button').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    const body = document.getElementById('postsBody');
+    if (state === 'data') { renderPosts(); return; }
+    if (state === 'loading') {
+      body.innerHTML = Array.from({length:4}).map(() => `
+        <tr>
+          <td class="title-cell"><div class="thumb" style="background:#EEEEF1"></div><div class="sk" style="width:160px"></div></td>
+          <td><div class="sk" style="width:60px"></div></td>
+          <td><div class="sk" style="width:70px"></div></td>
+          <td><div class="sk" style="width:80px"></div></td>
+          <td><div class="sk" style="width:90px"></div></td>
+          <td><div class="sk" style="width:60px; margin-left:auto"></div></td>
+        </tr>`).join('');
+      return;
+    }
+    if (state === 'empty') {
+      body.innerHTML = `<tr><td colspan="6">
+        <div class="empty-state">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg>
+          <h4>Nenhum conteúdo publicado ainda</h4>
+          <p>Crie o primeiro post ou evento para que apareça aqui e no site público.</p>
+          <button class="btn btn-primary" onclick="openPanel()">Criar primeiro post</button>
+        </div>
+      </td></tr>`;
+    }
+  }
+
+  function openPanel(){ document.getElementById('overlay').classList.add('open'); document.getElementById('panel').classList.add('open'); }
+  function closePanel(){ document.getElementById('overlay').classList.remove('open'); document.getElementById('panel').classList.remove('open'); }
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+  }));
+
+  let dragEl = null;
+  const list = document.getElementById('carouselList');
+  list.querySelectorAll('.carousel-item').forEach(item => {
+    item.addEventListener('dragstart', () => { dragEl = item; item.classList.add('dragging'); });
+    item.addEventListener('dragend', () => {
+      item.classList.remove('dragging');
+      list.querySelectorAll('.carousel-item').forEach((el, i) => {
+        el.querySelector('.order-badge').textContent = String(i+1).padStart(2,'0');
+      });
+    });
+  });
+  list.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    const after = [...list.querySelectorAll('.carousel-item:not(.dragging)')].find(el => {
+      const r = el.getBoundingClientRect();
+      return e.clientY < r.top + r.height/2;
+    });
+    if (!dragEl) return;
+    if (after) list.insertBefore(dragEl, after); else list.appendChild(dragEl);
+  });
+</script>
+</body>
+</html>

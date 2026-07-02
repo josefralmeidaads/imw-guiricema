@@ -1,0 +1,15 @@
+# packages/shared — Contratos compartilhados
+
+## Conteúdo
+- `schemas/` — Zod schemas usados tanto no React Hook Form (front) quanto na validação de rota (Fastify, back)
+- `types/` — tipos TS inferidos dos schemas Zod (`z.infer<typeof schema>`)
+
+## Regra de ouro
+Single source of truth: um schema aqui, usado nos dois lados. Nunca duplicar validação de campo entre front e back.
+
+Mudança aqui é mudança de contrato — afeta `apps/site`, `apps/admin` e `apps/api` ao mesmo tempo. No CI, qualquer PR que toque `packages/shared` dispara build/deploy dos três apps (ver pipeline na raiz).
+
+## Schemas principais
+- `schemas/post.ts` — `Post`, `CarouselImage`
+- `schemas/financeiro.ts` — `WorshipService`, `TitheEntry`, `ServiceExpense`, `MonthlyReport`. **O mesmo schema valida tanto o payload do formulário de lançamento manual quanto o resultado do parser de planilha** — não criar um schema "de importação" separado de um schema "de formulário".
+- `schemas/user.ts` — `User`, roles

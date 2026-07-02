@@ -1,0 +1,66 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: bitnami/postgresql:16
+    restart: unless-stopped
+    environment:
+      POSTGRESQL_USERNAME: imw
+      POSTGRESQL_PASSWORD: imw_dev_password
+      POSTGRESQL_DATABASE: imw_guiricema
+    ports: ["5432:5432"]
+    volumes: ["postgres_data:/bitnami/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "imw", "-d", "imw_guiricema"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: bitnami/redis:7.4
+    restart: unless-stopped
+    environment:
+      ALLOW_EMPTY_PASSWORD: "no"
+      REDIS_PASSWORD: imw_dev_password
+    ports: ["6379:6379"]
+    volumes: ["redis_data:/bitnami/redis/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "imw_dev_password", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://imw:imw_dev_password@postgres:5432/imw_guiricema
+      REDIS_URL: redis://:imw_dev_password@redis:6379
+      JWT_SECRET: change_me_in_production
+      NODE_ENV: production
+    ports: ["3000:3000"]
+
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["4001:80"]
+
+  site:
+    build:
+      context: .
+      dockerfile: apps/site/Dockerfile
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["4000:80"]
+
+volumes:
+  postgres_data:
+  redis_data:

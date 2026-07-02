@@ -1,0 +1,68 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ChatGPT: exportar page informada v10",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy", "Bypass",
+        "-File", "${workspaceFolder}\\scripts\\export-context.ps1",
+        "page",
+        "${input:targetPagePath}",
+        "${workspaceFolder}\\.chatgpt-context"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "ChatGPT: exportar projeto atual v10",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy", "Bypass",
+        "-File", "${workspaceFolder}\\scripts\\export-context.ps1",
+        "project",
+        "${workspaceFolder}",
+        "${workspaceFolder}\\.chatgpt-context"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "ChatGPT: exportar contexto clone visual v10",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy", "Bypass",
+        "-File", "${workspaceFolder}\\scripts\\export-visual-task-context.ps1",
+        "${workspaceFolder}",
+        "${input:examplePagePath}",
+        "${workspaceFolder}\\.chatgpt-context",
+        "${input:visualTaskName}"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "targetPagePath",
+      "type": "promptString",
+      "description": "Caminho absoluto ou relativo da page alvo para exportar contexto",
+      "default": "${workspaceFolder}\\apps\\site\\src\\pages\\MinhaPage"
+    },
+    {
+      "id": "examplePagePath",
+      "type": "promptString",
+      "description": "Caminho absoluto ou relativo da página local de exemplo do projeto",
+      "default": "${workspaceFolder}\\apps\\admin\\src\\modules\\content"
+    },
+    {
+      "id": "visualTaskName",
+      "type": "promptString",
+      "description": "Nome da pasta da task visual em .chatgpt-context",
+      "default": "visual-clone-task"
+    }
+  ]
+}

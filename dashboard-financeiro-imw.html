@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Financeiro — IMW Guiricema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F8FA; --card:#FFFFFF; --border:#E5E7EB; --ink:#15171F; --muted:#6B7280; --muted-bg:#F4F4F6;
+    --income:#15803D; --income-bg:#ECFDF3; --expense:#B91C1C; --expense-bg:#FEF2F2;
+    --tithe:#2563EB; --offering:#7C3AED; --special:#0D9488; --missions:#D97706;
+    --radius:0.9rem;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif; font-size:14px; display:flex; min-height:100vh; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  .icon{ width:18px; height:18px; stroke:currentColor; stroke-width:1.75; fill:none; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:middle; }
+  .icon-sm{ width:14px; height:14px; }
+  .icon-lg{ width:34px; height:34px; }
+  nav a{ gap:0.65rem; }
+  .demo-toolbar{ display:flex; gap:0.5rem; margin-bottom:1rem; font-size:0.76rem; color:var(--muted); align-items:center; }
+  .demo-toolbar button{ font-size:0.74rem; padding:0.3rem 0.6rem; border:1px solid var(--border); border-radius:0.4rem; background:#fff; cursor:pointer; }
+  .demo-toolbar button.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .sk{ height:14px; border-radius:4px; background:linear-gradient(90deg,#EEEEF1 25%,#E4E4E9 37%,#EEEEF1 63%); background-size:400% 100%; animation:sk 1.4s ease infinite; }
+  @keyframes sk{ 0%{background-position:100% 50%;} 100%{background-position:0 50%;} }
+  .empty-state{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2.6rem 1rem; text-align:center; color:var(--muted); }
+  .empty-state .icon-lg{ color:var(--ring,#A1A1AA); margin-bottom:0.7rem; }
+  .empty-state h4{ color:var(--ink); font-size:0.94rem; margin:0 0 0.25rem; font-weight:600; }
+  .empty-state p{ font-size:0.8rem; margin:0; max-width:34ch; }
+
+  aside{ width:240px; background:var(--card); border-right:1px solid var(--border); padding:1.4rem 1rem; flex-shrink:0; }
+  .brand{ font-weight:700; font-size:0.95rem; padding:0 0.5rem 1.4rem; border-bottom:1px solid var(--border); margin-bottom:1rem;}
+  .brand span{ display:block; font-weight:400; color:var(--muted); font-size:0.76rem; margin-top:2px;}
+  nav a{ display:flex; align-items:center; gap:0.6rem; padding:0.55rem 0.6rem; border-radius:0.5rem; color:var(--muted); text-decoration:none; font-size:0.86rem; font-weight:500; margin-bottom:2px;}
+  nav a.active{ background:var(--muted-bg); color:var(--ink); }
+  .role-badge{ margin-top:1.5rem; padding:0.7rem; border-radius:0.6rem; background:var(--muted-bg); font-size:0.74rem; color:var(--muted); line-height:1.5; }
+  .role-badge b{ color:var(--ink); display:block; font-size:0.8rem; }
+
+  main{ flex:1; padding:1.6rem 2rem 3rem; max-width:1320px; }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:0.8rem;}
+  .topbar h1{ font-size:1.32rem; margin:0; }
+  .topbar p{ margin:2px 0 0; color:var(--muted); font-size:0.82rem;}
+  .filters{ display:flex; gap:0.5rem; flex-wrap:wrap; }
+  select, .btn{ font-family:inherit; font-size:0.82rem; padding:0.5rem 0.8rem; border:1px solid var(--border); border-radius:0.5rem; background:var(--card); color:var(--ink); cursor:pointer; }
+  .btn-primary{ background:var(--ink); color:#fff; border-color:var(--ink); font-weight:500;}
+
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:0 1px 2px rgba(15,17,31,0.04);
+    transition:box-shadow .2s ease, transform .2s ease;
+  }
+  .card:hover{ box-shadow:0 10px 24px -12px rgba(15,17,31,0.18); transform:translateY(-2px); }
+  .card-accent{ position:relative; overflow:hidden; }
+  .card-accent::before{ content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+  .card-accent.income::before{ background:linear-gradient(90deg,#16A34A,#4ADE80); }
+  .card-accent.expense::before{ background:linear-gradient(90deg,#DC2626,#FB923C); }
+  .card-accent.neutral::before{ background:linear-gradient(90deg,#2563EB,#7C3AED); }
+  .card-accent.gold::before{ background:linear-gradient(90deg,#D97706,#FCD34D); }
+
+  .kpi-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.6rem;}
+  .kpi-pad{ padding:1.15rem 1.25rem; }
+  .kpi-label{ font-size:0.76rem; color:var(--muted); display:flex; justify-content:space-between; align-items:center;}
+  .kpi-value{ font-size:1.6rem; font-weight:700; margin-top:0.45rem;}
+  .kpi-sub{ font-size:0.76rem; margin-top:0.35rem; }
+  .up{ color:var(--income);}
+  .badge{ font-size:0.7rem; padding:0.22rem 0.55rem; border-radius:999px; font-weight:600;}
+  .badge-blue{ background:#DBEAFE; color:#1D4ED8;}
+
+  .grid-2{ display:grid; grid-template-columns:1.5fr 1fr; gap:1rem; margin-bottom:1.6rem;}
+  .card-pad{ padding:1.25rem 1.3rem; }
+  .card h3{ font-size:0.94rem; margin:0 0 0.2rem; }
+  .card .desc{ font-size:0.78rem; color:var(--muted); margin-bottom:1rem;}
+  .legend-row{ display:flex; gap:1rem; flex-wrap:wrap; margin-top:0.9rem; font-size:0.76rem; color:var(--muted);}
+  .dot{ width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px;}
+
+  .bar-chart{ display:flex; align-items:flex-end; gap:1.1rem; height:170px; padding:0.5rem 0.2rem 0; border-bottom:1px solid var(--border); }
+  .bar-group{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:3px; }
+  .bar-pair{ display:flex; align-items:flex-end; gap:4px; width:100%; justify-content:center; height:100%; }
+  .bar{ width:14px; border-radius:3px 3px 0 0; }
+  .bar-month{ font-size:0.72rem; color:var(--muted); margin-top:0.5rem; }
+
+  .donut-wrap{ display:flex; align-items:center; justify-content:center; padding:0.4rem 0 0.2rem; }
+  .donut{ width:148px; height:148px; border-radius:50%; position:relative; }
+  .donut-center{ position:absolute; inset:22px; background:var(--card); border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:0.7rem; color:var(--muted); text-align:center; }
+  .donut-center b{ font-size:0.95rem; color:var(--ink); }
+
+  .resumo{ display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-bottom:1.6rem; overflow:hidden; }
+  .resumo > div{ padding:1.3rem 1.5rem; }
+  .resumo > div:not(:last-child){ border-right:1px solid var(--border); }
+  .resumo .label{ font-size:0.74rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+  .resumo .value{ font-size:1.5rem; font-weight:700; margin-top:0.4rem; }
+  .resumo .value.final{ color:var(--income); }
+
+  .breakdown-grid{ display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.6rem; }
+  .breakdown-table{ width:100%; border-collapse:collapse; font-size:0.83rem; }
+  .breakdown-table td{ padding:0.55rem 1.3rem; border-bottom:1px solid #F0F1F3; }
+  .breakdown-table tr:last-child td{ border-bottom:none; }
+  .row-label{ display:flex; align-items:center; gap:0.5rem; }
+  .row-bar-bg{ width:60px; height:5px; background:var(--muted-bg); border-radius:99px; overflow:hidden; flex-shrink:0; }
+  .row-bar-fill{ height:100%; border-radius:99px; }
+  .num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .total-row td{ font-weight:700; border-top:1.5px solid var(--ink); padding-top:0.7rem; }
+  .empty-val{ color:#C1C5CC; }
+
+  .table-wrap{ overflow-x:auto; }
+  table.culto-table{ width:100%; border-collapse:collapse; font-size:0.82rem; min-width:760px; }
+  .culto-table th{ text-align:right; color:var(--muted); font-weight:500; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.02em; padding:0.6rem 0.7rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .culto-table th:first-child{ text-align:left; }
+  .culto-table td{ padding:0.65rem 0.7rem; border-bottom:1px solid var(--border); text-align:right; font-variant-numeric:tabular-nums; }
+  .culto-table td:first-child{ text-align:left; font-weight:500; }
+  .culto-table .liquido{ font-weight:700; color:var(--income); }
+
+  .tithe-row{ display:flex; align-items:center; justify-content:space-between; padding:0.65rem 1.3rem; border-bottom:1px solid #F0F1F3; font-size:0.84rem; }
+  .tithe-row:last-child{ border-bottom:none; }
+  .tithe-name{ filter:blur(5px); transition:filter .25s ease; cursor:pointer; }
+  .tithe-name.revealed{ filter:none; }
+  .tithe-meta{ font-size:0.72rem; color:var(--muted); }
+  .reveal-btn{ font-size:0.72rem; color:var(--muted); border:1px solid var(--border); border-radius:0.4rem; padding:0.25rem 0.5rem; background:#fff; cursor:pointer; }
+
+  @media (max-width:1100px){ .breakdown-grid{ grid-template-columns:1fr; } }
+  @media (max-width:980px){
+    aside{ display:none; } main{ padding:1.2rem; }
+    .kpi-grid{ grid-template-columns:1fr 1fr; } .grid-2{ grid-template-columns:1fr; }
+    .resumo{ grid-template-columns:1fr; }
+    .resumo > div:not(:last-child){ border-right:none; border-bottom:1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">IMW Guiricema<span>Painel financeiro</span></div>
+  <nav>
+    <a class="active" href="#"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Visão geral</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Lançamentos de culto</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Relatórios mensais</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Dizimistas</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Despesas</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Configurações</a>
+  </nav>
+  <div class="role-badge"><b>Gestor financeiro</b>Acesso restrito — visível apenas para este perfil.</div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Relatório Financeiro — Fevereiro/2026</h1>
+      <p>1ª Igreja Wesleyana — Guiricema/MG · dados de relatorio_financeiro_imw_guiricema.xlsx</p>
+    </div>
+    <div class="filters">
+      <select><option>Fevereiro</option><option>Janeiro</option><option>Dezembro</option></select>
+      <select><option>2026</option><option>2025</option></select>
+      <button class="btn">Comparar com mês anterior</button>
+      <button class="btn btn-primary" style="display:inline-flex;align-items:center;gap:6px"><svg class="icon-sm" style="stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>Importar planilha</button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="card card-accent income kpi-pad">
+      <div class="kpi-label">Saldo para o mês seguinte</div>
+      <div class="kpi-value">R$ 23.962,00</div>
+      <div class="kpi-sub up">▲ Saldo anterior era R$ 500,00</div>
+    </div>
+    <div class="card card-accent income kpi-pad">
+      <div class="kpi-label">Total entradas</div>
+      <div class="kpi-value">R$ 25.652,00</div>
+      <div class="kpi-sub" style="color:var(--muted)">+ saldo anterior = R$ 26.152,00</div>
+    </div>
+    <div class="card card-accent expense kpi-pad">
+      <div class="kpi-label">Total saídas</div>
+      <div class="kpi-value">R$ 2.190,00</div>
+      <div class="kpi-sub" style="color:var(--muted)">8,5% das entradas do mês</div>
+    </div>
+    <div class="card card-accent gold kpi-pad">
+      <div class="kpi-label">Cota orçamentária <span class="badge badge-blue">19%</span></div>
+      <div class="kpi-value">R$ 2.090,00</div>
+      <div class="kpi-sub" style="color:var(--muted)">Base R$11.000 (dízimos+ofertas) &gt; R$10.000</div>
+    </div>
+  </div>
+
+  <div class="card resumo">
+    <div><div class="label">Total de entradas + saldo anterior</div><div class="value">R$ 26.152,00</div></div>
+    <div><div class="label">Total das saídas</div><div class="value">R$ 2.190,00</div></div>
+    <div><div class="label">Saldo para o mês seguinte</div><div class="value final">R$ 23.962,00</div></div>
+  </div>
+
+  <div class="breakdown-grid">
+    <div class="card card-pad">
+      <h3>Entradas detalhadas</h3>
+      <div class="desc">Aba "Relatorio" — seção ENTRADAS</div>
+      <table class="breakdown-table">
+        <tr><td><div class="row-label">Saldo anterior<div class="row-bar-bg"><div class="row-bar-fill" style="width:2%;background:var(--muted)"></div></div></div></td><td class="num">R$ 500,00</td></tr>
+        <tr><td><div class="row-label">Dízimos <span style="color:var(--muted); font-size:0.72rem">(cota 19%)</span><div class="row-bar-bg"><div class="row-bar-fill" style="width:41%;background:var(--tithe)"></div></div></div></td><td class="num">R$ 10.500,00</td></tr>
+        <tr><td><div class="row-label">Ofertas <span style="color:var(--muted); font-size:0.72rem">(cota 19%)</span><div class="row-bar-bg"><div class="row-bar-fill" style="width:2%;background:var(--offering)"></div></div></div></td><td class="num">R$ 500,00</td></tr>
+        <tr><td><div class="row-label">Oferta especial<div class="row-bar-bg"><div class="row-bar-fill" style="width:43%;background:var(--special)"></div></div></div></td><td class="num">R$ 11.000,00</td></tr>
+        <tr><td><div class="row-label">Oferta missões<div class="row-bar-bg"><div class="row-bar-fill" style="width:14%;background:var(--missions)"></div></div></div></td><td class="num">R$ 3.652,00</td></tr>
+        <tr class="total-row"><td>Total entradas</td><td class="num">R$ 25.652,00</td></tr>
+      </table>
+    </div>
+
+    <div class="card card-pad">
+      <h3>Saídas detalhadas</h3>
+      <div class="desc">Aba "Relatorio" — seção SAÍDAS · 12 linhas previstas, 2 lançadas em fev/2026</div>
+      <table class="breakdown-table">
+        <tr><td>Luz da igreja</td><td class="num">R$ 100,00</td></tr>
+        <tr><td>Subsídio pastoral</td><td class="num empty-val">—</td></tr>
+        <tr><td>CAW pastor</td><td class="num empty-val">—</td></tr>
+        <tr><td>INSS pastoral</td><td class="num empty-val">—</td></tr>
+        <tr><td>Gasolina pastor</td><td class="num empty-val">—</td></tr>
+        <tr><td>Anuênio pastor (11%)</td><td class="num empty-val">—</td></tr>
+        <tr><td>Expediente pastor (10%)</td><td class="num empty-val">—</td></tr>
+        <tr><td>Oferta missionária</td><td class="num empty-val">—</td></tr>
+        <tr><td>Materiais de construção</td><td class="num empty-val">—</td></tr>
+        <tr><td>Cota orçamentária <span class="badge badge-blue" style="margin-left:4px">19%</span></td><td class="num">R$ 2.090,00</td></tr>
+        <tr><td>Água</td><td class="num empty-val">—</td></tr>
+        <tr><td>Internet</td><td class="num empty-val">—</td></tr>
+        <tr class="total-row"><td>Total saídas</td><td class="num">R$ 2.190,00</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card card-pad">
+      <h3>Entradas x Saídas — últimos 6 meses</h3>
+      <div class="desc">Fevereiro/2026 com dados reais importados; meses anteriores ilustrativos.</div>
+      <div class="bar-chart" id="barChart"></div>
+      <div class="legend-row"><span><i class="dot" style="background:var(--income)"></i>Entradas</span><span><i class="dot" style="background:var(--expense)"></i>Saídas</span></div>
+    </div>
+    <div class="card card-pad">
+      <h3>Composição das entradas</h3>
+      <div class="desc">Fevereiro/2026</div>
+      <div class="donut-wrap">
+        <div class="donut" style="background:conic-gradient(var(--tithe) 0% 41%, var(--special) 41% 84%, var(--missions) 84% 98%, var(--offering) 98% 100%)">
+          <div class="donut-center"><b>R$ 25,6k</b>total</div>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span><i class="dot" style="background:var(--tithe)"></i>Dízimos 41%</span>
+        <span><i class="dot" style="background:var(--special)"></i>Especial 43%</span>
+        <span><i class="dot" style="background:var(--missions)"></i>Missões 14%</span>
+        <span><i class="dot" style="background:var(--offering)"></i>Ofertas 2%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-pad" style="margin-bottom:1.6rem;">
+    <h3>Lançamentos de culto recentes</h3>
+    <div class="desc">Importados de movimento_diario_culto_guiricema.xlsx — detalhado por tipo de oferta</div>
+    <div class="demo-toolbar">
+      <span>Estado (demonstração):</span>
+      <button class="active" onclick="setCultoState('data')">Com dados</button>
+      <button onclick="setCultoState('loading')">Carregando</button>
+      <button onclick="setCultoState('empty')">Vazio</button>
+    </div>
+    <div class="table-wrap">
+      <table class="culto-table">
+        <thead>
+          <tr><th>Data</th><th>Ofertas culto</th><th>Especiais</th><th>Construção</th><th>Missões</th><th>Outras</th><th>Total ofertas</th><th>Dízimos</th><th>Despesas</th><th>Líquido</th></tr>
+        </thead>
+        <tbody id="cultoTableBody">
+          <tr><td>09/02/2026</td><td>R$ 235,25</td><td>R$ 100,00</td><td>R$ 55,97</td><td>R$ 25,00</td><td>R$ 125,84</td><td>R$ 542,06</td><td>R$ 1.700,00</td><td>R$ 244,90</td><td class="liquido">R$ 1.997,16</td></tr>
+          <tr><td>02/02/2026</td><td>R$ 180,00</td><td>R$ 60,00</td><td>R$ 40,30</td><td>R$ 20,00</td><td>R$ 110,00</td><td>R$ 410,30</td><td>R$ 1.250,00</td><td>R$ 120,00</td><td class="liquido">R$ 1.540,30</td></tr>
+          <tr><td>26/01/2026</td><td>R$ 165,00</td><td>R$ 50,00</td><td>R$ 30,00</td><td>R$ 18,00</td><td>R$ 125,00</td><td>R$ 388,00</td><td>R$ 980,00</td><td>R$ 0,00</td><td class="liquido">R$ 1.368,00</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-pad" style="padding-bottom:0.4rem;">
+      <h3>Dízimos por envelope — 09/02/2026</h3>
+      <div class="desc">Dado sensível: nomes ocultos por padrão. Clique para revelar (somente gestor financeiro).</div>
+    </div>
+    <div id="titheList">
+      <div class="tithe-row">
+        <div><span class="tithe-name mono" data-name="José Francisco de Almeida Filho">José Francisco de Almeida Filho</span><div class="tithe-meta">Rol 0241</div></div>
+        <div style="display:flex; align-items:center; gap:0.8rem;"><span class="mono">R$ 1.000,00</span><button class="reveal-btn" style="display:inline-flex;align-items:center;gap:4px"><svg class="icon-sm" style="stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> revelar</button></div>
+      </div>
+      <div class="tithe-row">
+        <div><span class="tithe-name mono" data-name="Larissa Almeida">Larissa Almeida</span><div class="tithe-meta">Rol —</div></div>
+        <div style="display:flex; align-items:center; gap:0.8rem;"><span class="mono">R$ 300,00</span><button class="reveal-btn" style="display:inline-flex;align-items:center;gap:4px"><svg class="icon-sm" style="stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> revelar</button></div>
+      </div>
+      <div class="tithe-row">
+        <div><span class="tithe-name mono" data-name="Pastor Cláudio Flôres">Pastor Cláudio Flôres</span><div class="tithe-meta">Rol —</div></div>
+        <div style="display:flex; align-items:center; gap:0.8rem;"><span class="mono">R$ 400,00</span><button class="reveal-btn" style="display:inline-flex;align-items:center;gap:4px"><svg class="icon-sm" style="stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> revelar</button></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const data = [
+    { month:'Set/25', income:14200, expense:3100 },
+    { month:'Out/25', income:15800, expense:3400 },
+    { month:'Nov/25', income:16500, expense:3900 },
+    { month:'Dez/25', income:21000, expense:4200 },
+    { month:'Jan/26', income:18300, expense:2600 },
+    { month:'Fev/26', income:25652, expense:2190 },
+  ];
+  const maxVal = Math.max(...data.map(d => d.income));
+  const chart = document.getElementById('barChart');
+  data.forEach(d => {
+    const group = document.createElement('div'); group.className = 'bar-group';
+    const pair = document.createElement('div'); pair.className = 'bar-pair';
+    const incomeBar = document.createElement('div'); incomeBar.className = 'bar';
+    incomeBar.style.height = (d.income / maxVal * 130) + 'px'; incomeBar.style.background = 'var(--income)';
+    incomeBar.title = 'Entradas: R$ ' + d.income.toLocaleString('pt-BR');
+    const expenseBar = document.createElement('div'); expenseBar.className = 'bar';
+    expenseBar.style.height = (d.expense / maxVal * 130) + 'px'; expenseBar.style.background = 'var(--expense)';
+    expenseBar.title = 'Saídas: R$ ' + d.expense.toLocaleString('pt-BR');
+    pair.appendChild(incomeBar); pair.appendChild(expenseBar);
+    const label = document.createElement('div'); label.className = 'bar-month'; label.textContent = d.month;
+    group.appendChild(pair); group.appendChild(label); chart.appendChild(group);
+  });
+
+  const cultoRowsHTML = document.getElementById('cultoTableBody').innerHTML;
+  function setCultoState(state){
+    document.querySelectorAll('.demo-toolbar button').forEach(b => { if(b.closest('.card').contains(document.getElementById('cultoTableBody'))) b.classList.remove('active'); });
+    event.target.classList.add('active');
+    const body = document.getElementById('cultoTableBody');
+    if (state === 'data') { body.innerHTML = cultoRowsHTML; return; }
+    if (state === 'loading') {
+      body.innerHTML = Array.from({length:3}).map(() => `
+        <tr>${Array.from({length:10}).map(() => `<td><div class="sk" style="width:${40+Math.random()*30}px; margin-left:auto"></div></td>`).join('')}</tr>`).join('');
+      return;
+    }
+    if (state === 'empty') {
+      body.innerHTML = `<tr><td colspan="10">
+        <div class="empty-state">
+          <svg class="icon-lg" style="stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round;color:#A1A1AA" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg>
+          <h4>Nenhum culto lançado neste período</h4>
+          <p>Importe uma planilha ou lance um culto manualmente para ver os dados aqui.</p>
+        </div>
+      </td></tr>`;
+    }
+  }
+
+  document.querySelectorAll('.reveal-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nameEl = btn.closest('.tithe-row').querySelector('.tithe-name');
+      nameEl.classList.toggle('revealed');
+      btn.innerHTML = nameEl.classList.contains('revealed') ? `<svg class="icon-sm" style="stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg> ocultar` : `<svg class="icon-sm" style="stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> revelar`;
+    });
+  });
+</script>
+</body>
+</html>

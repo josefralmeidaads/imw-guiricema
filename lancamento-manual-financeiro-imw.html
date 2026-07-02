@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lançamento Manual — IMW Guiricema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F8FA; --card:#FFFFFF; --border:#E5E7EB; --ink:#15171F; --muted:#6B7280; --muted-bg:#F4F4F6;
+    --income:#15803D; --expense:#B91C1C; --ring:#A1A1AA; --radius:0.85rem;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif; font-size:14px; display:flex; min-height:100vh; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  .icon{ width:18px; height:18px; stroke:currentColor; stroke-width:1.75; fill:none; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:middle; }
+  .icon-sm{ width:15px; height:15px; }
+  .icon-lg{ width:34px; height:34px; }
+
+  aside{ width:240px; background:var(--card); border-right:1px solid var(--border); padding:1.4rem 1rem; flex-shrink:0; }
+  .brand{ display:flex; align-items:center; gap:0.5rem; font-weight:700; font-size:0.95rem; padding:0 0.5rem 1.4rem; border-bottom:1px solid var(--border); margin-bottom:1rem;}
+  .brand div span{ display:block; font-weight:400; color:var(--muted); font-size:0.76rem; margin-top:2px;}
+  nav a{ display:flex; align-items:center; gap:0.65rem; padding:0.55rem 0.6rem; border-radius:0.5rem; color:var(--muted); text-decoration:none; font-size:0.86rem; font-weight:500; margin-bottom:2px;}
+  nav a.active{ background:var(--muted-bg); color:var(--ink); }
+  .role-badge{ margin-top:1.5rem; padding:0.7rem; border-radius:0.6rem; background:var(--muted-bg); font-size:0.74rem; color:var(--muted); line-height:1.5; display:flex; gap:0.5rem; }
+  .role-badge b{ color:var(--ink); display:block; font-size:0.8rem; }
+
+  main{ flex:1; padding:1.6rem 2rem 3rem; max-width:1200px; }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:1.4rem; flex-wrap:wrap; gap:0.8rem;}
+  .topbar h1{ font-size:1.28rem; margin:0; display:flex; align-items:center; gap:0.5rem;}
+  .topbar p{ margin:2px 0 0; color:var(--muted); font-size:0.82rem;}
+  .btn{ font-family:inherit; font-size:0.82rem; padding:0.55rem 0.9rem; border:1px solid var(--border); border-radius:0.5rem; background:var(--card); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; gap:0.4rem; transition:background .15s ease;}
+  .btn:hover{ background:var(--muted-bg); }
+  .btn-primary{ background:var(--ink); color:#fff; border-color:var(--ink); font-weight:500;}
+  .btn-primary:hover{ background:#000; }
+  .btn-secondary{ background:#fff; }
+
+  .new-menu{ position:relative; }
+  .new-dropdown{ position:absolute; top:calc(100% + 6px); right:0; background:#fff; border:1px solid var(--border); border-radius:0.6rem; box-shadow:0 12px 28px -10px rgba(0,0,0,0.18); width:260px; padding:0.4rem; display:none; z-index:5; }
+  .new-dropdown.open{ display:block; }
+  .new-dropdown button{ width:100%; text-align:left; background:none; border:none; padding:0.6rem 0.7rem; border-radius:0.45rem; cursor:pointer; display:flex; gap:0.6rem; align-items:flex-start; }
+  .new-dropdown button:hover{ background:var(--muted-bg); }
+  .new-dropdown b{ display:block; font-size:0.84rem; }
+  .new-dropdown span{ font-size:0.74rem; color:var(--muted); }
+
+  .tabs{ display:flex; gap:0.3rem; border-bottom:1px solid var(--border); margin-bottom:1.2rem;}
+  .tab{ padding:0.6rem 1rem; font-size:0.84rem; font-weight:500; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; display:flex; align-items:center; gap:0.4rem; }
+  .tab.active{ color:var(--ink); border-bottom-color:var(--ink); }
+
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:var(--radius); }
+  table{ width:100%; border-collapse:collapse; font-size:0.83rem;}
+  th{ text-align:left; color:var(--muted); font-weight:500; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.03em; padding:0.75rem 1rem; border-bottom:1px solid var(--border);}
+  td{ padding:0.7rem 1rem; border-bottom:1px solid var(--border); vertical-align:middle;}
+  tr:last-child td{ border-bottom:none;}
+  tr:hover td{ background:var(--muted-bg); }
+  .num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .badge{ font-size:0.68rem; padding:0.2rem 0.5rem; border-radius:999px; font-weight:600; display:inline-flex; align-items:center; gap:0.25rem;}
+  .badge-manual{ background:#DBEAFE; color:#1D4ED8;}
+  .badge-import{ background:#F4F4F5; color:#52525B;}
+  .row-actions{ display:flex; gap:0.4rem; justify-content:flex-end; }
+  .icon-btn{ width:30px; height:30px; border-radius:0.4rem; border:1px solid var(--border); background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--muted); }
+  .icon-btn:hover{ background:var(--muted-bg); color:var(--ink); }
+  .icon-btn.danger:hover{ background:#FEE2E2; border-color:#FCA5A5; color:#B91C1C; }
+
+  /* skeleton */
+  .skeleton-row td{ padding:0.9rem 1rem; }
+  .sk{ height:14px; border-radius:4px; background:linear-gradient(90deg,#EEEEF1 25%,#E4E4E9 37%,#EEEEF1 63%); background-size:400% 100%; animation:sk 1.4s ease infinite; }
+  @keyframes sk{ 0%{background-position:100% 50%;} 100%{background-position:0 50%;} }
+
+  /* empty state */
+  .empty-state{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3.4rem 1rem; text-align:center; color:var(--muted); }
+  .empty-state .icon-lg{ color:var(--ring); margin-bottom:0.8rem; }
+  .empty-state h4{ color:var(--ink); font-size:0.98rem; margin:0 0 0.3rem; font-weight:600; }
+  .empty-state p{ font-size:0.82rem; margin:0 0 1.1rem; max-width:32ch; }
+
+  /* toolbar demo toggle */
+  .demo-toolbar{ display:flex; gap:0.5rem; margin-bottom:1rem; font-size:0.76rem; color:var(--muted); align-items:center; }
+  .demo-toolbar button{ font-size:0.74rem; padding:0.3rem 0.6rem; border:1px solid var(--border); border-radius:0.4rem; background:#fff; cursor:pointer; }
+  .demo-toolbar button.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  /* panel */
+  .panel-overlay{ position:fixed; inset:0; background:rgba(24,24,27,0.35); display:none; z-index:10; }
+  .panel-overlay.open{ display:block; }
+  .panel{ position:fixed; top:0; right:0; bottom:0; width:460px; background:var(--card); border-left:1px solid var(--border); z-index:11; transform:translateX(100%); transition:transform .3s cubic-bezier(.2,.8,.2,1); padding:1.6rem; overflow-y:auto; }
+  .panel.open{ transform:translateX(0); }
+  .panel-head{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.2rem; }
+  .panel h2{ font-size:1.05rem; margin:0 0 0.2rem; display:flex; align-items:center; gap:0.5rem; }
+  .panel .sub{ color:var(--muted); font-size:0.8rem; margin-bottom:1.3rem; }
+  .close-x{ background:none; border:none; cursor:pointer; color:var(--muted); padding:0.2rem; }
+
+  .section-title{ font-size:0.76rem; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); margin:1.3rem 0 0.6rem; display:flex; align-items:center; gap:0.4rem; }
+  .field{ margin-bottom:0.9rem; }
+  .field label{ display:block; font-size:0.78rem; font-weight:500; margin-bottom:0.32rem; }
+  .field input, .field select{ width:100%; padding:0.55rem 0.7rem; border:1px solid var(--border); border-radius:0.5rem; font-family:inherit; font-size:0.84rem; background:#fff; }
+  .field input:disabled{ background:var(--muted-bg); color:var(--muted); }
+  .field-row{ display:flex; gap:0.7rem; }
+  .field-row .field{ flex:1; }
+  .dyn-row{ display:flex; gap:0.5rem; align-items:center; margin-bottom:0.5rem; }
+  .dyn-row input{ flex:1; }
+  .dyn-remove{ background:none; border:none; color:var(--ring); cursor:pointer; padding:0.3rem; }
+  .dyn-remove:hover{ color:#B91C1C; }
+  .add-row-btn{ font-size:0.78rem; color:var(--ink); background:none; border:1px dashed var(--border); border-radius:0.45rem; padding:0.4rem 0.7rem; cursor:pointer; display:flex; align-items:center; gap:0.4rem; width:100%; justify-content:center; }
+  .add-row-btn:hover{ background:var(--muted-bg); }
+  .calc-box{ background:var(--muted-bg); border-radius:0.6rem; padding:0.8rem 0.9rem; display:flex; justify-content:space-between; align-items:center; margin-top:0.6rem; }
+  .calc-box .label{ font-size:0.78rem; color:var(--muted); }
+  .calc-box .value{ font-size:1.05rem; font-weight:700; }
+  .quote-note{ display:flex; gap:0.4rem; align-items:flex-start; font-size:0.74rem; color:var(--muted); background:#EFF6FF; border:1px solid #BFDBFE; border-radius:0.5rem; padding:0.6rem 0.7rem; margin-top:0.5rem; }
+  .panel-actions{ display:flex; gap:0.6rem; margin-top:1.5rem; position:sticky; bottom:0; background:var(--card); padding-top:0.6rem; }
+  .panel-actions .btn{ flex:1; justify-content:center; }
+
+  @media (max-width:980px){ aside{ display:none; } main{ padding:1.2rem; } .panel{ width:100%; } }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M6 22V8l6-4 6 4v14"/><path d="M12 22v-6"/><path d="M9 22h6"/><path d="M9 12h.01M15 12h.01M12 8h.01"/></svg>
+    <div>IMW Guiricema<span>Painel financeiro</span></div>
+  </div>
+  <nav>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Visão geral</a>
+    <a class="active" href="#"><svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Lançamentos</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Relatórios mensais</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Dizimistas</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Configurações</a>
+  </nav>
+  <div class="role-badge">
+    <svg class="icon icon-sm" viewBox="0 0 24 24" style="margin-top:2px"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <div><b>Gestor financeiro</b>Acesso restrito — visível apenas para este perfil.</div>
+  </div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1><svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Lançamentos financeiros</h1>
+      <p>Todo lançamento — manual ou importado de planilha — segue as mesmas regras e o mesmo formato.</p>
+    </div>
+    <div class="new-menu">
+      <button class="btn btn-primary" onclick="toggleNewMenu()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        Novo lançamento
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="new-dropdown" id="newDropdown">
+        <button onclick="openPanel('culto')">
+          <svg class="icon" viewBox="0 0 24 24" style="margin-top:2px"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span><b>Lançamento de Culto</b><span>Ofertas, dízimos e despesas de um culto específico</span></span>
+        </button>
+        <button onclick="openPanel('relatorio')">
+          <svg class="icon" viewBox="0 0 24 24" style="margin-top:2px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span><b>Relatório Mensal</b><span>Fechamento do mês — entradas, saídas e cota</span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active"><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Cultos</div>
+    <div class="tab"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>Relatórios mensais</div>
+  </div>
+
+  <div class="demo-toolbar">
+    <span>Estado da tabela (demonstração):</span>
+    <button class="active" onclick="setState('data')">Com dados</button>
+    <button onclick="setState('loading')">Carregando</button>
+    <button onclick="setState('empty')">Vazio</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th>Data</th><th>Origem</th><th class="num">Ofertas</th><th class="num">Dízimos</th><th class="num">Despesas</th><th class="num">Líquido</th><th style="text-align:right">Ações</th></tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr>
+          <td>09/02/2026</td>
+          <td><span class="badge badge-manual"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Manual</span></td>
+          <td class="num">R$ 542,06</td><td class="num">R$ 1.700,00</td><td class="num">R$ 244,90</td>
+          <td class="num" style="font-weight:700; color:var(--income)">R$ 1.997,16</td>
+          <td><div class="row-actions">
+            <button class="icon-btn" onclick="openPanel('culto')" title="Editar"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+            <button class="icon-btn danger" title="Excluir"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td>02/02/2026</td>
+          <td><span class="badge badge-import"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Planilha</span></td>
+          <td class="num">R$ 410,30</td><td class="num">R$ 1.250,00</td><td class="num">R$ 120,00</td>
+          <td class="num" style="font-weight:700; color:var(--income)">R$ 1.540,30</td>
+          <td><div class="row-actions">
+            <button class="icon-btn" onclick="openPanel('culto')" title="Editar"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+            <button class="icon-btn danger" title="Excluir"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td>26/01/2026</td>
+          <td><span class="badge badge-manual"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Manual</span></td>
+          <td class="num">R$ 388,00</td><td class="num">R$ 980,00</td><td class="num">R$ 0,00</td>
+          <td class="num" style="font-weight:700; color:var(--income)">R$ 1.368,00</td>
+          <td><div class="row-actions">
+            <button class="icon-btn" onclick="openPanel('culto')" title="Editar"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+            <button class="icon-btn danger" title="Excluir"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<!-- Overlay + Panel -->
+<div class="panel-overlay" id="overlay" onclick="closePanel()"></div>
+<div class="panel" id="panel">
+  <div class="panel-head">
+    <h2 id="panelTitle"></h2>
+    <button class="close-x" onclick="closePanel()"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+  <div class="sub" id="panelSub"></div>
+
+  <!-- FORM A: Lançamento de Culto -->
+  <div id="formCulto" style="display:none">
+    <div class="field"><label>Data do culto</label><input type="date" value="2026-02-09"></div>
+
+    <div class="section-title"><svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Ofertas</div>
+    <div class="field-row"><div class="field"><label>Ofertas de Culto</label><input type="number" value="235.25"></div><div class="field"><label>Ofertas Especiais</label><input type="number" value="100.00"></div></div>
+    <div class="field-row"><div class="field"><label>Construção/Reforma</label><input type="number" value="55.97"></div><div class="field"><label>Missões</label><input type="number" value="25.00"></div></div>
+    <div class="field"><label>Outras</label><input type="number" value="125.84"></div>
+    <div class="calc-box"><span class="label">Total ofertas</span><span class="value mono">R$ 542,06</span></div>
+
+    <div class="section-title"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Dízimos por envelope</div>
+    <div class="dyn-row"><input type="text" value="José Francisco de Almeida Filho" placeholder="Nome"><input type="text" value="0241" placeholder="Rol" style="max-width:70px"><input type="number" value="1000.00" placeholder="Valor" style="max-width:100px"><button class="dyn-remove"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="dyn-row"><input type="text" value="Larissa Almeida" placeholder="Nome"><input type="text" placeholder="Rol" style="max-width:70px"><input type="number" value="300.00" placeholder="Valor" style="max-width:100px"><button class="dyn-remove"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <button class="add-row-btn"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Adicionar dizimista</button>
+    <div class="calc-box"><span class="label">Total dízimos</span><span class="value mono">R$ 1.300,00</span></div>
+
+    <div class="section-title"><svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Despesas do culto</div>
+    <div class="dyn-row"><input type="text" value="Água" placeholder="Descrição"><input type="date" value="2026-02-09" style="max-width:130px"><input type="number" value="45.00" placeholder="Valor" style="max-width:100px"><button class="dyn-remove"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <button class="add-row-btn"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Adicionar despesa</button>
+    <div class="calc-box" style="background:#ECFDF3"><span class="label">Total líquido (ofertas + dízimos − despesas)</span><span class="value mono" style="color:var(--income)">R$ 1.797,06</span></div>
+  </div>
+
+  <!-- FORM B: Relatório Mensal -->
+  <div id="formRelatorio" style="display:none">
+    <div class="field-row">
+      <div class="field"><label>Mês</label><select><option>Fevereiro</option></select></div>
+      <div class="field"><label>Ano</label><select><option>2026</option></select></div>
+    </div>
+    <div class="field"><label>Saldo anterior</label><input type="number" value="500.00"></div>
+
+    <div class="section-title"><svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>Entradas</div>
+    <div class="field-row"><div class="field"><label>Dízimos</label><input type="number" value="10500.00"></div><div class="field"><label>Ofertas</label><input type="number" value="500.00"></div></div>
+    <div class="field-row"><div class="field"><label>Oferta Especial</label><input type="number" value="11000.00"></div><div class="field"><label>Oferta Missões</label><input type="number" value="3652.00"></div></div>
+    <div class="calc-box"><span class="label">Total entradas</span><span class="value mono">R$ 25.652,00</span></div>
+
+    <div class="section-title"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg>Saídas</div>
+    <div class="field-row"><div class="field"><label>Luz da Igreja</label><input type="number" value="100.00"></div><div class="field"><label>Subsídio Pastoral</label><input type="number" value="0"></div></div>
+    <div class="field-row"><div class="field"><label>Água</label><input type="number" value="0"></div><div class="field"><label>Internet</label><input type="number" value="0"></div></div>
+    <div class="field"><label>Cota Orçamentária</label><input type="text" value="R$ 2.090,00 (19%)" disabled></div>
+    <div class="quote-note"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12.01" y2="16"/><path d="M12 8v4"/></svg>Calculada automaticamente: base R$11.000 (dízimos+ofertas) &gt; R$10.000 → 19%. Nunca editável.</div>
+    <div class="calc-box"><span class="label">Total saídas</span><span class="value mono">R$ 2.190,00</span></div>
+
+    <div class="calc-box" style="background:#ECFDF3"><span class="label">Saldo para o mês seguinte</span><span class="value mono" style="color:var(--income)">R$ 23.962,00</span></div>
+  </div>
+
+  <div class="panel-actions">
+    <button class="btn btn-secondary" onclick="closePanel()">Cancelar</button>
+    <button class="btn btn-primary" style="flex:2"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Salvar lançamento</button>
+  </div>
+</div>
+
+<script>
+  function toggleNewMenu(){ document.getElementById('newDropdown').classList.toggle('open'); }
+  document.addEventListener('click', (e) => {
+    const menu = document.querySelector('.new-menu');
+    if (!menu.contains(e.target)) document.getElementById('newDropdown').classList.remove('open');
+  });
+
+  function openPanel(kind){
+    document.getElementById('newDropdown').classList.remove('open');
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById('panel').classList.add('open');
+    document.getElementById('formCulto').style.display = kind === 'culto' ? 'block' : 'none';
+    document.getElementById('formRelatorio').style.display = kind === 'relatorio' ? 'block' : 'none';
+    document.getElementById('panelTitle').textContent = kind === 'culto' ? 'Lançamento de Culto' : 'Relatório Mensal';
+    document.getElementById('panelSub').textContent = kind === 'culto'
+      ? 'Mesmas regras da planilha Movimento Diário de Culto.'
+      : 'Mesmas regras da planilha Relatório Financeiro — cota calculada automaticamente.';
+  }
+  function closePanel(){ document.getElementById('overlay').classList.remove('open'); document.getElementById('panel').classList.remove('open'); }
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+  }));
+
+  const dataRows = document.getElementById('tableBody').innerHTML;
+  function setState(state){
+    document.querySelectorAll('.demo-toolbar button').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    const body = document.getElementById('tableBody');
+    if (state === 'data') { body.innerHTML = dataRows; return; }
+    if (state === 'loading') {
+      body.innerHTML = Array.from({length:4}).map(() => `
+        <tr class="skeleton-row">
+          <td><div class="sk" style="width:80px"></div></td>
+          <td><div class="sk" style="width:70px"></div></td>
+          <td><div class="sk" style="width:60px; margin-left:auto"></div></td>
+          <td><div class="sk" style="width:60px; margin-left:auto"></div></td>
+          <td><div class="sk" style="width:60px; margin-left:auto"></div></td>
+          <td><div class="sk" style="width:70px; margin-left:auto"></div></td>
+          <td><div class="sk" style="width:60px; margin-left:auto"></div></td>
+        </tr>`).join('');
+      return;
+    }
+    if (state === 'empty') {
+      body.innerHTML = `<tr><td colspan="7">
+        <div class="empty-state">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg>
+          <h4>Nenhum lançamento neste período</h4>
+          <p>Lance o primeiro culto manualmente ou importe uma planilha para começar.</p>
+          <button class="btn btn-primary" onclick="openPanel('culto')"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Novo lançamento</button>
+        </div>
+      </td></tr>`;
+    }
+  }
+</script>
+</body>
+</html>
