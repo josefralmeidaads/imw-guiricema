@@ -10,6 +10,8 @@ export {
   CardContent,
   CardFooter,
 } from './components/card'
+export { Input, type InputProps } from './components/input'
+export { Label, type LabelProps } from './components/label'
 export { Skeleton } from './components/skeleton'
 export { EmptyState, type EmptyStateProps } from './components/empty-state'
 export { ErrorFallback, type ErrorFallbackProps } from './components/error-fallback'
