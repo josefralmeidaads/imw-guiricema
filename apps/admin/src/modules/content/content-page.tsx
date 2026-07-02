@@ -1,16 +1,25 @@
-import { FileText } from 'lucide-react'
+import { usePosts } from './hooks/use-posts'
+import { useCarouselImages } from './hooks/use-carousel-images'
+import { PostsSection } from './components/posts-section'
+import { CarouselSection } from './components/carousel-section'
 
-/** Placeholder — CRUD de posts/eventos/carousel é uma rodada futura (ver
- * src/modules/content/CLAUDE.md). Este componente só existe pra a rota e o
- * `RoleGuard` (`content_admin`/`super_admin`) terem algo real pra proteger. */
-export function ContentPlaceholderPage() {
+/**
+ * `/conteudo` — Notícias & Eventos + Carousel da home (ver
+ * docs/admin-conteudo-imw.html e src/modules/content/CLAUDE.md).
+ *
+ * `usePosts()` é chamado uma única vez aqui (não dentro de cada seção) porque
+ * o `CarouselSection` também precisa da lista de posts publicados para o
+ * campo "Post vinculado" do formulário — evita um segundo `GET /admin/posts`
+ * duplicado.
+ */
+export function ContentPage() {
+  const posts = usePosts()
+  const carousel = useCarouselImages()
+
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-border bg-surface py-20 text-center">
-      <FileText size={34} strokeWidth={1.75} className="text-muted" aria-hidden="true" />
-      <h2 className="text-base font-semibold text-ink">Módulo de conteúdo — em construção</h2>
-      <p className="max-w-sm text-sm text-muted">
-        CRUD de posts, eventos e carousel chega em uma próxima etapa.
-      </p>
+    <div className="flex flex-col">
+      <PostsSection posts={posts} />
+      <CarouselSection carousel={carousel} posts={posts} />
     </div>
   )
 }

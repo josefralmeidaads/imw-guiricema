@@ -1,4 +1,4 @@
-import { Skeleton } from '@imw/ui-kit'
+import { Skeleton, Toaster } from '@imw/ui-kit'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider, useAuth } from './modules/auth/auth-context'
 import { AppRouter } from './router'
@@ -35,6 +35,7 @@ export function App() {
       <AuthProvider>
         <AppShell />
       </AuthProvider>
+      <Toaster />
     </BrowserRouter>
   )
 }

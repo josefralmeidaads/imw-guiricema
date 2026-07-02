@@ -4,7 +4,7 @@ import { DashboardLayout } from './components/layout/dashboard-layout'
 import { useAuth } from './modules/auth/auth-context'
 import { LoginPage } from './modules/auth/login-page'
 import { RoleGuard } from './modules/auth/role-guard'
-import { ContentPlaceholderPage } from './modules/content/content-page'
+import { ContentPage } from './modules/content/content-page'
 import { DashboardHomePage } from './pages/dashboard-home-page'
 
 // `content_admin` nunca deve nem baixar o chunk do financeiro (Recharts é
@@ -38,7 +38,7 @@ export function AppRouter() {
           path="/conteudo"
           element={
             <RoleGuard allow={['content_admin', 'super_admin']}>
-              <ContentPlaceholderPage />
+              <ContentPage />
             </RoleGuard>
           }
         />

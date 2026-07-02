@@ -15,6 +15,10 @@ module.exports = {
         success: '#16A34A',
         warning: '#D97706',
         danger: '#DC2626',
+        // Badge de tipo "Evento" (ver docs/admin-conteudo-imw.html,
+        // .badge-event) — não existia token azul no admin até o módulo de
+        // conteúdo precisar dele.
+        info: '#2563EB',
         // O @imw/ui-kit é compartilhado entre site e admin: seus componentes
         // (Button, Badge, Card, Skeleton, EmptyState, ErrorFallback) referenciam
         // as classes `ink`/`gold`/`terracotta`/`parchment`/`sage` no CSS deles.
@@ -33,6 +37,38 @@ module.exports = {
         sans: ['"Inter"', 'sans-serif'],
         display: ['"Inter"', 'sans-serif'],
         mono: ['"Inter"', 'sans-serif'],
+      },
+      // Animações de entrada/saída dos primitivos Radix novos do @imw/ui-kit
+      // (Sheet, AlertDialog, Toast — ver Select/Tabs que não precisam de
+      // keyframe próprio). O ui-kit não tem build/config Tailwind próprio,
+      // então cada app que usa esses componentes declara as keyframes que
+      // precisa (mesmo raciocínio já usado para as cores ink/gold/terracotta
+      // acima). Chaveadas pelo atributo `data-state` que o Radix já expõe.
+      keyframes: {
+        'overlay-show': { from: { opacity: '0' }, to: { opacity: '1' } },
+        'overlay-hide': { from: { opacity: '1' }, to: { opacity: '0' } },
+        'sheet-slide-in': { from: { transform: 'translateX(100%)' }, to: { transform: 'translateX(0)' } },
+        'sheet-slide-out': { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(100%)' } },
+        'dialog-show': {
+          from: { opacity: '0', transform: 'translate(-50%, -48%) scale(0.96)' },
+          to: { opacity: '1', transform: 'translate(-50%, -50%) scale(1)' },
+        },
+        'dialog-hide': {
+          from: { opacity: '1', transform: 'translate(-50%, -50%) scale(1)' },
+          to: { opacity: '0', transform: 'translate(-50%, -48%) scale(0.96)' },
+        },
+        'toast-slide-in': { from: { transform: 'translateX(calc(100% + 1rem))' }, to: { transform: 'translateX(0)' } },
+        'toast-hide': { from: { opacity: '1' }, to: { opacity: '0' } },
+      },
+      animation: {
+        'overlay-show': 'overlay-show 150ms ease-out',
+        'overlay-hide': 'overlay-hide 150ms ease-in',
+        'sheet-slide-in': 'sheet-slide-in 300ms cubic-bezier(0.16,1,0.3,1)',
+        'sheet-slide-out': 'sheet-slide-out 200ms ease-in',
+        'dialog-show': 'dialog-show 150ms ease-out',
+        'dialog-hide': 'dialog-hide 150ms ease-in',
+        'toast-slide-in': 'toast-slide-in 200ms ease-out',
+        'toast-hide': 'toast-hide 150ms ease-in',
       },
     },
   },
