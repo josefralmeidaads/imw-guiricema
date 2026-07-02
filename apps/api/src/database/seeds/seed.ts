@@ -62,7 +62,7 @@ async function seed() {
        budget_quote_rate, budget_quote_amount_cents, generated_from)
     VALUES
       (gen_random_uuid(), 2, 2026, 50000, 1050000, 50000, 1100000, 365200,
-       '{"lightBill": 10000, "budgetQuoteAmount": 209000}'::jsonb,
+       '{"lightBill": 10000}'::jsonb,
        0.19, 209000, 'manual')
     ON CONFLICT (month, year) DO NOTHING;
   `)

@@ -73,6 +73,8 @@ export interface MonthlyReport {
   importJobId: string | null
   treasurerSignedAt: Date | null
   pastorSignedAt: Date | null
+  /** true quando um WorshipService agregado neste relatório foi editado depois — ver MonthlyReportRepository.markStale */
+  isStale: boolean
   deletedAt: Date | null
   createdAt: Date
 

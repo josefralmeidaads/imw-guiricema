@@ -71,6 +71,12 @@ export class MonthlyReportEntity {
   @Column({ name: 'pastor_signed_at', type: 'timestamptz', nullable: true })
   pastorSignedAt!: Date | null
 
+  // Marcado por MonthlyReportRepository.markStale quando um WorshipService
+  // que alimentou este relatório (generatedFrom: 'aggregated_from_services')
+  // é editado depois — ver apps/api/src/modules/financeiro/CLAUDE.md.
+  @Column({ name: 'is_stale', type: 'boolean', default: false })
+  isStale!: boolean
+
   @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz' })
   deletedAt!: Date | null
 
