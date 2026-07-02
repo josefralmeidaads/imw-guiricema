@@ -15,8 +15,8 @@ export class LogoutUseCase {
   async execute({ refreshTokenValue }: Input): Promise<void> {
     const tokenHash = this.tokenService.hashRefreshTokenValue(refreshTokenValue)
     const stored = await this.refreshTokens.findByTokenHash(tokenHash)
-    if (stored && !stored.revoked) {
-      await this.refreshTokens.revoke(stored.id)
+    if (stored) {
+      await this.refreshTokens.revokeIfActive(stored.id)
     }
   }
 }

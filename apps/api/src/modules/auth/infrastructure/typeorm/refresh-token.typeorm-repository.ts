@@ -27,8 +27,9 @@ export class RefreshTokenTypeOrmRepository implements RefreshTokenRepository {
     return entity ? toDomainRefreshToken(entity) : null
   }
 
-  async revoke(id: string): Promise<void> {
-    await this.refreshTokens.update(id, { revoked: true })
+  async revokeIfActive(id: string): Promise<boolean> {
+    const result = await this.refreshTokens.update({ id, revoked: false }, { revoked: true })
+    return (result.affected ?? 0) > 0
   }
 
   async revokeAllForUser(userId: string): Promise<void> {
