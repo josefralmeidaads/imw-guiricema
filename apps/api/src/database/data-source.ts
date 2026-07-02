@@ -5,9 +5,14 @@ import { DataSource } from 'typeorm'
  * muda só por migration versionada (ver apps/api/CLAUDE.md e
  * .claude/agents/migration-reviewer.md).
  */
+const databaseUrl = process.env.DATABASE_URL
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL não definida')
+}
+
 export const AppDataSource = new DataSource({
   type: 'postgres',
-  url: process.env.DATABASE_URL,
+  url: databaseUrl,
   synchronize: process.env.NODE_ENV === 'local',
   logging: process.env.NODE_ENV !== 'production',
   entities: [__dirname + '/entities/*.entity{.ts,.js}'],

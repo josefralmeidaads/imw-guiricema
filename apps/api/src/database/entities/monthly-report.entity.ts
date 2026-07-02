@@ -1,0 +1,79 @@
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm'
+
+export interface MonthlyReportExpenseBreakdownRaw {
+  lightBill: number
+  pastoralSubsidy: number
+  pastoralInss: number
+  pastoralGas: number
+  pastoralAnuenio11: number
+  pastoralExpedient10: number
+  missionaryOffering: number
+  constructionMaterials: number
+  water: number
+  internet: number
+  others: number
+}
+
+@Entity('monthly_report')
+@Index(['month', 'year'], { unique: true })
+export class MonthlyReportEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string
+
+  @Column({ type: 'smallint' })
+  month!: number
+
+  @Column({ type: 'smallint' })
+  year!: number
+
+  @Column({ name: 'previous_balance_cents', type: 'int', default: 0 })
+  previousBalanceCents!: number
+
+  @Column({ name: 'tithes_total_cents', type: 'int', default: 0 })
+  tithesTotalCents!: number
+
+  @Column({ name: 'offerings_total_cents', type: 'int', default: 0 })
+  offeringsTotalCents!: number
+
+  @Column({ name: 'special_offering_total_cents', type: 'int', default: 0 })
+  specialOfferingTotalCents!: number
+
+  @Column({ name: 'missions_offering_total_cents', type: 'int', default: 0 })
+  missionsOfferingTotalCents!: number
+
+  @Column({ name: 'expense_breakdown', type: 'jsonb' })
+  expenseBreakdown!: MonthlyReportExpenseBreakdownRaw
+
+  // node-postgres devolve NUMERIC como string por padrão — o transformer
+  // garante que o repository sempre receba number, sem precisar lembrar
+  // de converter manualmente em cada leitura.
+  @Column({
+    name: 'budget_quote_rate',
+    type: 'numeric',
+    precision: 4,
+    scale: 2,
+    transformer: { to: (value: number) => value, from: (value: string) => Number(value) },
+  })
+  budgetQuoteRate!: number
+
+  @Column({ name: 'budget_quote_amount_cents', type: 'int' })
+  budgetQuoteAmountCents!: number
+
+  @Column({ name: 'generated_from', type: 'varchar' })
+  generatedFrom!: 'manual' | 'aggregated_from_services' | 'imported'
+
+  @Column({ name: 'import_job_id', type: 'uuid', nullable: true })
+  importJobId!: string | null
+
+  @Column({ name: 'treasurer_signed_at', type: 'timestamptz', nullable: true })
+  treasurerSignedAt!: Date | null
+
+  @Column({ name: 'pastor_signed_at', type: 'timestamptz', nullable: true })
+  pastorSignedAt!: Date | null
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz' })
+  deletedAt!: Date | null
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date
+}

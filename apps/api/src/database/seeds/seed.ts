@@ -21,11 +21,13 @@ async function seed() {
 
   console.log('Seeding posts de exemplo...')
   await AppDataSource.query(`
-    INSERT INTO "post" (id, type, title, subtitle, description, status, event_date, event_location, created_at)
-    VALUES
-      (gen_random_uuid(), 'event', 'Bazar Beneficente', 'Renda revertida para o projeto social', 'Venda de artesanato, comidas típicas e brincadeiras.', 'published', '2026-07-28', 'Pátio externo', now()),
-      (gen_random_uuid(), 'news', 'Reforma do telhado é concluída', NULL, 'Obra realizada com apoio da comunidade foi finalizada este mês.', 'published', NULL, NULL, now())
-    ON CONFLICT DO NOTHING;
+    INSERT INTO "post" (id, type, title, subtitle, description, status, event_date, event_location, author_id, created_at)
+    SELECT gen_random_uuid(), 'event', 'Bazar Beneficente', 'Renda revertida para o projeto social', 'Venda de artesanato, comidas típicas e brincadeiras.', 'published', '2026-07-28', 'Pátio externo', id, now()
+    FROM "user" WHERE role = 'content_admin' LIMIT 1;
+
+    INSERT INTO "post" (id, type, title, subtitle, description, status, event_date, event_location, author_id, created_at)
+    SELECT gen_random_uuid(), 'news', 'Reforma do telhado é concluída', NULL, 'Obra realizada com apoio da comunidade foi finalizada este mês.', 'published', NULL, NULL, id, now()
+    FROM "user" WHERE role = 'content_admin' LIMIT 1;
   `)
 
   console.log('Seeding dados financeiros reais de fevereiro/2026...')
