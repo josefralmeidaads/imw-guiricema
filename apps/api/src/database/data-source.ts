@@ -1,4 +1,9 @@
 import 'reflect-metadata'
+// Carrega apps/api/.env antes de qualquer leitura de process.env abaixo.
+// Único ponto de carregamento: main.ts, seeds/seed.ts e o CLI do TypeORM
+// (migration:run/migration:generate) importam este módulo, direta ou
+// transitivamente, então todos ficam cobertos por este import.
+import 'dotenv/config'
 import { DataSource } from 'typeorm'
 
 import { WorshipServiceEntity } from './entities/worship-service.entity'
