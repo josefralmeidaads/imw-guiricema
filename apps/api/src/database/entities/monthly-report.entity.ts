@@ -3,6 +3,7 @@ import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGener
 export interface MonthlyReportExpenseBreakdownRaw {
   lightBill: number
   pastoralSubsidy: number
+  pastoralCaw: number
   pastoralInss: number
   pastoralGas: number
   pastoralAnuenio11: number

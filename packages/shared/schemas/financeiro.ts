@@ -33,6 +33,7 @@ export type UpdateWorshipServiceDto = z.infer<typeof updateWorshipServiceSchema>
 export const monthlyReportExpenseBreakdownSchema = z.object({
   lightBill: z.number().min(0).default(0),
   pastoralSubsidy: z.number().min(0).default(0),
+  pastoralCaw: z.number().min(0).default(0),
   pastoralInss: z.number().min(0).default(0),
   pastoralGas: z.number().min(0).default(0),
   pastoralAnuenio11: z.number().min(0).default(0),

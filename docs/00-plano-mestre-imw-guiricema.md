@@ -82,7 +82,7 @@ id, month (1-12), year,
 previousBalance,                              // SALDO ANTERIOR
 tithesTotal, offeringsTotal, specialOfferingTotal, missionsOfferingTotal,
 totalIncome (calculado = soma das entradas + previousBalance),
-expenseBreakdown (jsonb: lightBill, pastoralSubsidy, pastoralInss,
+expenseBreakdown (jsonb: lightBill, pastoralSubsidy, pastoralCaw, pastoralInss,
   pastoralGas, pastoralAnuenio11, pastoralExpedient10, missionaryOffering,
   constructionMaterials, water, internet, others),
 budgetQuoteRate (0.15 | 0.19 — calculado, ver regra abaixo),

@@ -61,6 +61,7 @@ function zeroExpenseBreakdown(
   return {
     lightBill: 0,
     pastoralSubsidy: 0,
+    pastoralCaw: 0,
     pastoralInss: 0,
     pastoralGas: 0,
     pastoralAnuenio11: 0,

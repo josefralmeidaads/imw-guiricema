@@ -46,6 +46,7 @@ export interface WorshipService {
 export interface MonthlyReportExpenseBreakdown {
   lightBill: Money
   pastoralSubsidy: Money
+  pastoralCaw: Money
   pastoralInss: Money
   pastoralGas: Money
   pastoralAnuenio11: Money

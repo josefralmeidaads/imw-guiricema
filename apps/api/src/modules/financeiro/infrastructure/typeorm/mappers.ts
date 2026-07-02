@@ -18,6 +18,7 @@ import type {
 const EXPENSE_BREAKDOWN_KEYS: readonly (keyof MonthlyReportExpenseBreakdownRaw)[] = [
   'lightBill',
   'pastoralSubsidy',
+  'pastoralCaw',
   'pastoralInss',
   'pastoralGas',
   'pastoralAnuenio11',
@@ -156,7 +157,7 @@ export function toDomainMonthlyReport(entity: MonthlyReportEntity): MonthlyRepor
  * CreateMonthlyReportInput.expenseBreakdown chega como Record<string, number>
  * em reais (mesmo shape validado pelo monthlyReportExpenseBreakdownSchema de
  * packages/shared — ver create-monthly-report-manual.use-case.ts). Aqui
- * projetamos só as 11 chaves reais da planilha para o formato persistido
+ * projetamos só as 12 chaves reais da planilha para o formato persistido
  * (cents); qualquer chave estranha no input (ex.: um `budgetQuoteAmount`
  * indevidamente injetado ali por engano) é ignorada, nunca gravada —
  * budgetQuoteRate/budgetQuoteAmount têm suas próprias colunas dedicadas e
@@ -166,6 +167,7 @@ export function toExpenseBreakdownRaw(input: Record<string, number>): MonthlyRep
   return {
     lightBill: Money.fromReais(input.lightBill ?? 0).toCents(),
     pastoralSubsidy: Money.fromReais(input.pastoralSubsidy ?? 0).toCents(),
+    pastoralCaw: Money.fromReais(input.pastoralCaw ?? 0).toCents(),
     pastoralInss: Money.fromReais(input.pastoralInss ?? 0).toCents(),
     pastoralGas: Money.fromReais(input.pastoralGas ?? 0).toCents(),
     pastoralAnuenio11: Money.fromReais(input.pastoralAnuenio11 ?? 0).toCents(),

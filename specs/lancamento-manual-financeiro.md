@@ -25,7 +25,7 @@ Campos:
 - `month`, `year` (obrigatórios)
 - `previousBalance` (Saldo Anterior)
 - Entradas: `tithesTotal`, `offeringsTotal`, `specialOfferingTotal`, `missionsOfferingTotal` → `totalIncome` calculado (soma + saldo anterior)
-- Saídas (12 categorias fixas, todas opcionais individualmente — planilha real frequentemente tem a maioria vazia): `lightBill`, `pastoralSubsidy`, `pastoralInss`, `pastoralGas`, `pastoralAnuenio11`, `pastoralExpedient10`, `missionaryOffering`, `constructionMaterials`, `water`, `internet`, `others` + `budgetQuoteAmount` **(somente leitura, sempre calculado — ver spec `cota-orcamentaria.md`)** → `totalExpenses` calculado
+- Saídas (12 categorias fixas, todas opcionais individualmente — planilha real frequentemente tem a maioria vazia): `lightBill`, `pastoralSubsidy`, `pastoralCaw`, `pastoralInss`, `pastoralGas`, `pastoralAnuenio11`, `pastoralExpedient10`, `missionaryOffering`, `constructionMaterials`, `water`, `internet`, `others` + `budgetQuoteAmount` **(somente leitura, sempre calculado — ver spec `cota-orcamentaria.md`)** → `totalExpenses` calculado
 - `finalBalance` = totalIncome − totalExpenses, calculado
 
 ### Atalho: pré-preenchimento a partir dos cultos do mês

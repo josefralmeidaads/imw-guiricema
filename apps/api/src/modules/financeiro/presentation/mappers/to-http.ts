@@ -49,6 +49,7 @@ export function monthlyReportToHttp(report: MonthlyReport) {
     expenseBreakdown: {
       lightBill: report.expenseBreakdown.lightBill.toReais(),
       pastoralSubsidy: report.expenseBreakdown.pastoralSubsidy.toReais(),
+      pastoralCaw: report.expenseBreakdown.pastoralCaw.toReais(),
       pastoralInss: report.expenseBreakdown.pastoralInss.toReais(),
       pastoralGas: report.expenseBreakdown.pastoralGas.toReais(),
       pastoralAnuenio11: report.expenseBreakdown.pastoralAnuenio11.toReais(),
