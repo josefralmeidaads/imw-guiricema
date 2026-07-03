@@ -1,3 +1,5 @@
+import path from 'node:path'
+import { mkdir } from 'node:fs/promises'
 import Fastify, { type FastifyInstance } from 'fastify'
 import helmet from '@fastify/helmet'
 import cors from '@fastify/cors'
@@ -7,6 +9,7 @@ import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import multipart from '@fastify/multipart'
 import websocket from '@fastify/websocket'
+import fastifyStatic from '@fastify/static'
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
 import type { DataSource } from 'typeorm'
 import type { Redis } from 'ioredis'
@@ -45,6 +48,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } })
   // Progresso de importação em tempo real (ver skill websocket-progress-pattern)
   await app.register(websocket)
+
+  // Imagens enviadas via POST /uploads/images (ver
+  // specs/upload-imagens-posts.md e apps/api/src/modules/uploads) —
+  // servidas como estático público no prefixo /uploads, SEM preHandler de
+  // auth (mesma lógica de coverImageUrl/imageUrl já serem hoje URLs
+  // públicas). Mesmo UPLOADS_DIR usado pelo LocalImageStorageAdapter para
+  // gravar; criado aqui antecipadamente pra @fastify/static não logar aviso
+  // de "root path must exist" antes do primeiro upload.
+  const uploadsDir = path.resolve(process.env.UPLOADS_DIR ?? './uploads')
+  await mkdir(uploadsDir, { recursive: true })
+  await app.register(fastifyStatic, { root: uploadsDir, prefix: '/uploads/' })
 
   app.setErrorHandler(globalErrorHandler)
 

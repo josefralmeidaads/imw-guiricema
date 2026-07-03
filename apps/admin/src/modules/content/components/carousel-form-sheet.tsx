@@ -8,6 +8,7 @@ import {
 } from '@imw/shared'
 import {
   Button,
+  Dropzone,
   Input,
   Label,
   Select,
@@ -25,6 +26,7 @@ import {
 import type { PostDto } from '../types'
 import { useContentUiStore } from '../store'
 import type { CarouselImageDto } from '../types'
+import { uploadImageRequest } from '../api'
 
 /** Sentinela de UI para "nenhum post vinculado" — Radix Select não aceita `value=""` para itens. */
 const NO_LINKED_POST = 'none'
@@ -103,7 +105,21 @@ export function CarouselFormSheet({
         <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="carousel-image-url">Imagem</Label>
-            <Input id="carousel-image-url" placeholder="https://..." {...register('imageUrl')} />
+            <Controller
+              control={control}
+              name="imageUrl"
+              render={({ field }) => (
+                <Dropzone
+                  id="carousel-image-url"
+                  value={field.value || null}
+                  onUpload={async (file) => {
+                    const { url } = await uploadImageRequest(file)
+                    field.onChange(url)
+                    return url
+                  }}
+                />
+              )}
+            />
             {errors.imageUrl ? <p className="text-sm text-danger">{errors.imageUrl.message}</p> : null}
           </div>
 

@@ -32,6 +32,10 @@ import { registerImportRoutes } from '../modules/financeiro/presentation/routes/
 import { WebSocketJobRegistry } from '../shared-kernel/websocket/websocket-job-registry'
 import type { ImportProgressMessage } from '../modules/financeiro/infrastructure/queue/import-queue-events'
 
+import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
+import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
+import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
+
 import { FakeUserRepository, FakeRefreshTokenRepository } from './fakes/auth.fakes'
 import {
   FakeWorshipServiceRepository,
@@ -40,6 +44,7 @@ import {
   FakeImportJobRepository,
   FakeImportQueuePort,
 } from './fakes/financeiro.fakes'
+import { FakeImageStorageAdapter } from './fakes/uploads.fakes'
 
 export interface BuildTestAppOptions {
   jwtSecret?: string
@@ -58,6 +63,7 @@ export interface TestApp {
   importJobRepository: FakeImportJobRepository
   importQueuePort: FakeImportQueuePort
   wsRegistry: WebSocketJobRegistry<ImportProgressMessage>
+  imageStorage: FakeImageStorageAdapter
 }
 
 /**
@@ -107,6 +113,9 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
   )
   const wsRegistry = new WebSocketJobRegistry<ImportProgressMessage>()
 
+  const imageStorage = new FakeImageStorageAdapter()
+  const uploadController = new UploadController(new UploadImageUseCase(imageStorage))
+
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>()
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
@@ -119,6 +128,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
   registerAuthRoutes(app, authController)
   registerFinanceiroRoutes(app, tokenService, worshipServiceController, monthlyReportController)
   registerImportRoutes(app, tokenService, importJobController, importJobRepository, wsRegistry)
+  registerUploadRoutes(app, tokenService, uploadController)
 
   await app.ready()
 
@@ -133,5 +143,6 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     importJobRepository,
     importQueuePort,
     wsRegistry,
+    imageStorage,
   }
 }

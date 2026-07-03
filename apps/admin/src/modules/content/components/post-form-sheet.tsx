@@ -10,6 +10,7 @@ import {
 } from '@imw/shared'
 import {
   Button,
+  Dropzone,
   Input,
   Label,
   Select,
@@ -27,13 +28,17 @@ import {
 } from '@imw/ui-kit'
 import type { PostDto } from '../types'
 import { useContentUiStore } from '../store'
+import { uploadImageRequest } from '../api'
 
 const DEFAULT_VALUES: CreatePostDto = {
   type: 'news',
   title: '',
   subtitle: '',
   description: '',
-  coverImageUrl: '',
+  // null (não ''): coverImageUrl é `.nullable()` no schema, e o Dropzone não
+  // interage bem com uma string vazia como "nenhuma imagem ainda" — o
+  // upload preenche este campo com uma URL de verdade ou ele fica null.
+  coverImageUrl: null,
   eventDate: null,
   eventLocation: '',
 }
@@ -44,7 +49,7 @@ function toFormValues(post: PostDto): CreatePostDto {
     title: post.title,
     subtitle: post.subtitle ?? '',
     description: post.description,
-    coverImageUrl: post.coverImageUrl ?? '',
+    coverImageUrl: post.coverImageUrl ?? null,
     eventDate: post.eventDate ? new Date(post.eventDate) : null,
     eventLocation: post.eventLocation ?? '',
   }
@@ -200,11 +205,20 @@ export function PostFormSheet({ createPost, updatePost, publishPost }: PostFormS
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="post-cover">Imagem de capa</Label>
-            <Input
-              id="post-cover"
-              type="text"
-              placeholder="https://..."
-              {...register('coverImageUrl', { setValueAs: (v: string) => (v.trim() === '' ? null : v) })}
+            <Controller
+              control={control}
+              name="coverImageUrl"
+              render={({ field }) => (
+                <Dropzone
+                  id="post-cover"
+                  value={field.value ?? null}
+                  onUpload={async (file) => {
+                    const { url } = await uploadImageRequest(file)
+                    field.onChange(url)
+                    return url
+                  }}
+                />
+              )}
             />
             {errors.coverImageUrl ? (
               <p className="text-sm text-danger">{errors.coverImageUrl.message}</p>

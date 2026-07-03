@@ -1,6 +1,7 @@
 import type {
   CreateCarouselImageDto,
   CreatePostDto,
+  ImageUploadResponseDto,
   PublishPostDto,
   ReorderCarouselDto,
   UpdateCarouselImageDto,
@@ -34,6 +35,21 @@ export async function publishPostRequest(id: string, payload: PublishPostDto): P
 
 export async function deletePostRequest(id: string): Promise<void> {
   await apiClient.delete(`/posts/${id}`)
+}
+
+/**
+ * Upload de arquivo (dropzone de "Imagem de capa"/"Imagem") — ver
+ * apps/api/src/modules/uploads e specs/upload-imagens-posts.md. Só monta o
+ * `FormData` e devolve a URL pública; validação de tipo/tamanho já rodou no
+ * `Dropzone` (@imw/ui-kit) antes de chegar aqui.
+ */
+export async function uploadImageRequest(file: File): Promise<ImageUploadResponseDto> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await apiClient.post<ImageUploadResponseDto>('/uploads/images', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
 }
 
 export async function fetchAdminCarouselImages(): Promise<CarouselImageDto[]> {

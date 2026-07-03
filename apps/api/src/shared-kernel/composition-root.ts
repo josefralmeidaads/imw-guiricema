@@ -11,6 +11,11 @@ import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
 
+import { LocalImageStorageAdapter } from '../modules/uploads/infrastructure/storage/local-image-storage.adapter'
+import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
+import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
+import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
+
 import { PostTypeOrmRepository, CarouselImageTypeOrmRepository } from '../modules/posts-events/infrastructure/typeorm'
 import { CreatePostUseCase } from '../modules/posts-events/application/use-cases/create-post.use-case'
 import { UpdatePostUseCase } from '../modules/posts-events/application/use-cases/update-post.use-case'
@@ -102,6 +107,14 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
     new DeleteCarouselImageUseCase(carouselImageRepository),
   )
   registerPostsEventsRoutes(app, tokenService, postController, carouselImageController)
+
+  // uploads — POST /uploads/images (ver specs/upload-imagens-posts.md),
+  // protegida por requireRole('content_admin', 'super_admin'), nunca
+  // 'financial_manager'. O arquivo em si é servido de volta via
+  // @fastify/static, registrado em shared-kernel/http/build-app.ts.
+  const imageStorage = new LocalImageStorageAdapter()
+  const uploadController = new UploadController(new UploadImageUseCase(imageStorage))
+  registerUploadRoutes(app, tokenService, uploadController)
 
   // financeiro
   const worshipServiceRepository = new WorshipServiceTypeOrmRepository(dataSource)
