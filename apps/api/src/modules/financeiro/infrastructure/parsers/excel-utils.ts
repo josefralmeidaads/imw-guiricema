@@ -37,7 +37,14 @@ const BR_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
  */
 export function normalizeExcelDate(value: unknown): Date | null {
   if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value
+    if (Number.isNaN(value.getTime())) return null
+    // exceljs pode devolver um Date com um componente de hora residual (ex:
+    // 11:32:17 em vez de meia-noite) dependendo de como a célula foi
+    // originalmente gerada — normalizamos pra meia-noite UTC do mesmo dia
+    // calendário UTC antes de retornar, senão essa hora residual poderia em
+    // tese "vazar" pro dia UTC errado dependendo do fuso embutido na célula
+    // (mesmo raciocínio UTC-first de infrastructure/typeorm/date-only.ts).
+    return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()))
   }
   if (typeof value === 'number' && Number.isFinite(value)) {
     return excelSerialToDate(value)

@@ -240,4 +240,89 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
 
     await expect(capturedProcessor!(buildFakeJob(importJob.id))).rejects.toThrow(/storedFilePath ausente/)
   })
+
+  it('marca o ImportJob como failed com a mensagem limpa do domínio (não o QueryFailedError cru) quando já existe MonthlyReport pro mesmo mês/ano', async () => {
+    const importJobRepository = new FakeImportJobRepository()
+    const spreadsheetStorage = new FakeSpreadsheetStorageAdapter()
+    const worshipServiceRepository = new FakeWorshipServiceRepository()
+    const monthlyReportRepository = new FakeMonthlyReportRepository()
+    const auditLog = new FakeFinancialAuditLogRepository()
+
+    // Relatório de Fevereiro/2026 já existente — a mesma colisão de período
+    // reproduzida no ambiente real (ver Bug 1 do fix de importação
+    // financeira: constraint única monthly_report_month_year_key).
+    await monthlyReportRepository.create({
+      month: 2,
+      year: 2026,
+      previousBalance: 0,
+      tithesTotal: 0,
+      offeringsTotal: 0,
+      specialOfferingTotal: 0,
+      missionsOfferingTotal: 0,
+      expenseBreakdown: {},
+      budgetQuoteRate: 0.15,
+      budgetQuoteAmount: 0,
+      generatedFrom: 'manual',
+      importJobId: null,
+    })
+
+    const workbook = new ExcelJS.Workbook()
+    const sheet = workbook.addWorksheet('Relatorio')
+    sheet.getCell(4, 3).value = 'Fevereiro'
+    sheet.getCell(4, 5).value = 2026
+    sheet.getCell(9, 5).value = 500 // SALDO ANTERIOR
+    sheet.getCell(10, 2).value = 'DÍZIMOS'
+    sheet.getCell(10, 5).value = 10_500
+    sheet.getCell(11, 2).value = 'OFERTAS'
+    sheet.getCell(11, 5).value = 500
+    sheet.getCell(12, 2).value = 'OFERTA ESPECIAL'
+    sheet.getCell(12, 5).value = 0
+    sheet.getCell(13, 2).value = 'OFERTA MISSÕES'
+    sheet.getCell(13, 5).value = 0
+    sheet.getCell(21, 2).value = 'TOTAL ENTRADAS'
+    sheet.getCell(25, 2).value = 'LUZ DA IGREJA'
+    sheet.getCell(25, 5).value = 100
+    sheet.getCell(45, 2).value = 'TOTAL SAÍDAS'
+
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer())
+    const stored = await spreadsheetStorage.store(buffer, 'relatorio_financeiro_imw_guiricema.xlsx')
+
+    const importJob: ImportJob = {
+      id: randomUUID(),
+      fileName: 'relatorio_financeiro_imw_guiricema.xlsx',
+      fileHash: 'hash-worker-conflito-periodo',
+      importType: 'monthly_report',
+      status: 'queued',
+      totalRows: 0,
+      processedRows: 0,
+      errorCount: 0,
+      errorLog: null,
+      uploadedById: 'user-financial-manager',
+      createdAt: new Date(),
+      finishedAt: null,
+      storedFilePath: stored.path,
+      compressed: stored.compressed,
+    }
+    importJobRepository.seed(importJob)
+
+    createImportWorker({
+      connection: {} as never,
+      importJobRepository,
+      createWorshipServiceUseCase: new CreateWorshipServiceUseCase(worshipServiceRepository, auditLog),
+      createMonthlyReportUseCase: new CreateMonthlyReportUseCase(monthlyReportRepository, auditLog),
+      spreadsheetStorage,
+    })
+
+    await expect(capturedProcessor!(buildFakeJob(importJob.id))).rejects.toThrow(
+      'Já existe um relatório mensal para Fevereiro/2026.',
+    )
+
+    const finished = await importJobRepository.findById(importJob.id)
+    expect(finished?.status).toBe('failed')
+    // FakeImportJobRepository.markFailed grava a mensagem tal como recebida
+    // (sem o prefixo "Falha geral ao processar importação: " que só a
+    // implementação TypeORM real adiciona) — o que importa aqui é que seja a
+    // mensagem limpa do domínio, nunca o QueryFailedError cru do Postgres.
+    expect(finished?.errorLog?.[0]?.message).toBe('Já existe um relatório mensal para Fevereiro/2026.')
+  })
 })

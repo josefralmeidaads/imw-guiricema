@@ -12,6 +12,8 @@ import type {
   MarkImportJobDoneInput,
 } from '../../modules/financeiro/domain/repositories/import-job.repository'
 import { ImportHashConflictError } from '../../modules/financeiro/domain/repositories/import-job.repository'
+import { MonthlyReportPeriodConflictError } from '../../modules/financeiro/domain/errors/monthly-report-period-conflict.error'
+import { monthNumberToNamePt } from '../../modules/financeiro/infrastructure/parsers/excel-utils'
 import type {
   ImportOrigin,
   MonthlyReport,
@@ -209,10 +211,26 @@ function buildMonthlyReport(id: string, input: CreateMonthlyReportInput, created
   }
 }
 
+/**
+ * Fake em memória de MonthlyReportRepository — simula a constraint única
+ * (month, year) de `monthly_report` (ver MonthlyReportTypeOrmRepository e
+ * database/entities/monthly-report.entity.ts) lançando
+ * MonthlyReportPeriodConflictError em `create` quando já existe um relatório
+ * (não soft-deletado) pro mesmo período, pra exercitar o mesmo caminho que o
+ * worker de import e o controller do lançamento manual precisam tratar sem
+ * depender de Postgres real em teste.
+ */
 export class FakeMonthlyReportRepository implements MonthlyReportRepository {
   private readonly reports = new Map<string, MonthlyReport>()
 
   async create(input: CreateMonthlyReportInput): Promise<MonthlyReport> {
+    const alreadyExists = [...this.reports.values()].some(
+      (report) => !report.deletedAt && report.month === input.month && report.year === input.year,
+    )
+    if (alreadyExists) {
+      throw new MonthlyReportPeriodConflictError(input.month, input.year, monthNumberToNamePt(input.month))
+    }
+
     const report = buildMonthlyReport(randomUUID(), input, new Date())
     this.reports.set(report.id, report)
     return report

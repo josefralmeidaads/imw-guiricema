@@ -5,6 +5,9 @@ import { Money } from '../../domain/value-objects/money.vo'
 import { MonthlyReportEntity } from '../../../../database/entities/monthly-report.entity'
 import { toDomainMonthlyReport, toExpenseBreakdownRaw } from './mappers'
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import { MonthlyReportPeriodConflictError } from '../../domain/errors/monthly-report-period-conflict.error'
+import { isUniqueViolation } from './postgres-errors'
+import { monthNumberToNamePt } from '../parsers/excel-utils'
 
 /**
  * Única implementação deste módulo autorizada a importar TypeORM/DataSource
@@ -42,8 +45,21 @@ export class MonthlyReportTypeOrmRepository implements MonthlyReportRepository {
       isStale: false,
     })
 
-    const saved = await this.monthlyReports.save(entity)
-    return toDomainMonthlyReport(saved)
+    try {
+      const saved = await this.monthlyReports.save(entity)
+      return toDomainMonthlyReport(saved)
+    } catch (error) {
+      // Nunca deixa a violação da constraint única (month, year) estourar
+      // como QueryFailedError cru pro cliente (ver
+      // apps/api/src/modules/financeiro/CLAUDE.md) — tanto o controller do
+      // lançamento manual quanto o worker de import (via
+      // CreateMonthlyReportUseCase) recebem este erro de domínio limpo no
+      // lugar.
+      if (isUniqueViolation(error)) {
+        throw new MonthlyReportPeriodConflictError(input.month, input.year, monthNumberToNamePt(input.month))
+      }
+      throw error
+    }
   }
 
   async update(id: string, input: Partial<CreateMonthlyReportInput>): Promise<MonthlyReport> {

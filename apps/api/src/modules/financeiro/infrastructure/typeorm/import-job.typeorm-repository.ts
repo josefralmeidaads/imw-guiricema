@@ -9,17 +9,7 @@ import type { ImportJob } from '../../domain/entities/import-job.entity'
 import { ImportJobEntity } from '../../../../database/entities/import-job.entity'
 import { toDomainImportJob } from './import-job.mappers'
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
-
-// Código de erro do Postgres pra "unique_violation" — usado pra distinguir
-// a corrida de upload duplicado (constraint em import_job.file_hash) de
-// qualquer outro erro inesperado de banco.
-const POSTGRES_UNIQUE_VIOLATION = '23505'
-
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false
-  const driverError = (error as { driverError?: { code?: unknown } }).driverError
-  return typeof driverError === 'object' && driverError !== null && driverError.code === POSTGRES_UNIQUE_VIOLATION
-}
+import { isUniqueViolation } from './postgres-errors'
 
 /**
  * Única implementação deste módulo autorizada a importar TypeORM/DataSource
