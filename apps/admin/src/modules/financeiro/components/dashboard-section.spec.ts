@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { computeEffectiveTotals } from './dashboard-section'
+import { computeEffectiveTotals, getPreviousPeriod, getPreviousYearPeriod } from './dashboard-section'
+import { calculateDeltaPercent } from '../lib/delta'
 import type {
   MonthlyReportDto,
   MonthlyReportExpenseBreakdownDto,
@@ -136,5 +137,69 @@ describe('computeEffectiveTotals', () => {
     expect(totals.offeringsTotal).toBe(0)
     expect(totals.specialOfferingTotal).toBe(0)
     expect(totals.missionsOfferingTotal).toBe(0)
+  })
+})
+
+describe('getPreviousPeriod', () => {
+  it('retorna o mês anterior dentro do mesmo ano', () => {
+    expect(getPreviousPeriod(2, 2026)).toEqual({ month: 1, year: 2026 })
+  })
+
+  it('vira o ano quando o mês atual é janeiro', () => {
+    expect(getPreviousPeriod(1, 2026)).toEqual({ month: 12, year: 2025 })
+  })
+})
+
+describe('getPreviousYearPeriod', () => {
+  it('mantém o mesmo mês e volta um ano — comparativo ano a ano', () => {
+    expect(getPreviousYearPeriod(2, 2026)).toEqual({ month: 2, year: 2025 })
+  })
+
+  it('funciona também para janeiro e dezembro (não é o mesmo cálculo de mês anterior)', () => {
+    expect(getPreviousYearPeriod(1, 2026)).toEqual({ month: 1, year: 2025 })
+    expect(getPreviousYearPeriod(12, 2026)).toEqual({ month: 12, year: 2025 })
+  })
+})
+
+describe('comparativo ano a ano (mesmo mês, ano atual vs. ano anterior)', () => {
+  it('calcula o delta percentual corretamente quando o ano anterior tem dado (fevereiro/2026 vs. fevereiro/2025)', () => {
+    const currentYearReport = buildReport({ month: 2, year: 2026, finalBalance: 5_700, totalIncome: 11_070 })
+    const previousYearReport = buildReport({
+      month: 2,
+      year: 2025,
+      finalBalance: 4_750,
+      totalIncome: 9_500,
+    })
+
+    const currentTotals = computeEffectiveTotals(currentYearReport, [])
+    const previousTotals = computeEffectiveTotals(previousYearReport, [])
+
+    expect(currentTotals.isLive).toBe(false)
+    expect(previousTotals.isLive).toBe(false)
+
+    const balanceDelta = calculateDeltaPercent(currentTotals.finalBalance, previousTotals.finalBalance)
+    const incomeDelta = calculateDeltaPercent(currentTotals.totalIncome, previousTotals.totalIncome)
+
+    expect(balanceDelta).toBeCloseTo(20)
+    expect(incomeDelta).toBeCloseTo(16.526315789473685)
+  })
+
+  it('não gera Infinity%/NaN% quando não há dado histórico do ano anterior (nem MonthlyReport, nem WorshipService)', () => {
+    // Ano anterior sem nenhum lançamento: nem relatório mensal, nem cultos.
+    const previousTotals = computeEffectiveTotals(null, [])
+
+    expect(previousTotals.isLive).toBe(true)
+    expect(previousTotals.finalBalance).toBe(0)
+    expect(previousTotals.totalIncome).toBe(0)
+
+    const currentTotals = computeEffectiveTotals(buildReport({ month: 2, year: 2026 }), [])
+
+    const balanceDelta = calculateDeltaPercent(currentTotals.finalBalance, previousTotals.finalBalance)
+    const incomeDelta = calculateDeltaPercent(currentTotals.totalIncome, previousTotals.totalIncome)
+
+    expect(balanceDelta).toBeNull()
+    expect(incomeDelta).toBeNull()
+    expect(balanceDelta).not.toBe(Infinity)
+    expect(Number.isNaN(incomeDelta)).toBe(false)
   })
 })

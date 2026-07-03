@@ -1,6 +1,13 @@
 import { GitCompare } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@imw/ui-kit'
 import { useFinanceiroUiStore } from '../store'
+import type { ComparisonMode } from '../store'
+
+const COMPARISON_LABELS: Record<ComparisonMode, string> = {
+  none: 'Sem comparativo',
+  previous_month: 'Comparar com mês anterior',
+  previous_year: 'Comparar com ano anterior',
+}
 
 const MONTHS = [
   'Janeiro',
@@ -30,10 +37,8 @@ export function MonthYearFilter() {
   const selectedMonth = useFinanceiroUiStore((state) => state.selectedMonth)
   const selectedYear = useFinanceiroUiStore((state) => state.selectedYear)
   const setSelectedPeriod = useFinanceiroUiStore((state) => state.setSelectedPeriod)
-  const compareWithPreviousMonth = useFinanceiroUiStore((state) => state.compareWithPreviousMonth)
-  const toggleCompareWithPreviousMonth = useFinanceiroUiStore(
-    (state) => state.toggleCompareWithPreviousMonth,
-  )
+  const comparisonMode = useFinanceiroUiStore((state) => state.comparisonMode)
+  const setComparisonMode = useFinanceiroUiStore((state) => state.setComparisonMode)
 
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -69,20 +74,24 @@ export function MonthYearFilter() {
         </SelectContent>
       </Select>
 
-      <button
-        type="button"
-        onClick={toggleCompareWithPreviousMonth}
-        aria-pressed={compareWithPreviousMonth}
-        className={
-          'flex items-center gap-2 rounded-sm border px-4 py-2.5 text-sm font-medium transition-colors' +
-          (compareWithPreviousMonth
-            ? ' border-ink bg-ink text-white'
-            : ' border-border bg-surface text-ink hover:bg-subtle')
-        }
+      <Select
+        value={comparisonMode}
+        onValueChange={(value) => setComparisonMode(value as ComparisonMode)}
       >
-        <GitCompare size={16} strokeWidth={1.75} aria-hidden="true" />
-        Comparar com mês anterior
-      </button>
+        <SelectTrigger className="w-64" aria-label="Comparativo">
+          <div className="flex items-center gap-2">
+            <GitCompare size={16} strokeWidth={1.75} aria-hidden="true" />
+            <SelectValue />
+          </div>
+        </SelectTrigger>
+        <SelectContent>
+          {(Object.keys(COMPARISON_LABELS) as ComparisonMode[]).map((mode) => (
+            <SelectItem key={mode} value={mode}>
+              {COMPARISON_LABELS[mode]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   )
 }

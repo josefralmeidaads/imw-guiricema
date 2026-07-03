@@ -14,6 +14,14 @@ import type { MonthlyReportDto, WorshipServiceDto } from './types'
 export type MainTab = 'dashboard' | 'lancamentos'
 export type LancamentosSubTab = 'cultos' | 'relatorios'
 
+/**
+ * Modo do comparativo do dashboard (ver "Comparativos" em
+ * specs/dashboard-financeiro-filtros.md): sem comparação, mês atual vs. mês
+ * anterior, ou mesmo mês do ano atual vs. ano anterior. Mutuamente
+ * exclusivos — substitui o antigo booleano `compareWithPreviousMonth`.
+ */
+export type ComparisonMode = 'none' | 'previous_month' | 'previous_year'
+
 interface CultoSheetState {
   open: boolean
   /** `null` = criando um culto novo; preenchido = editando este culto. */
@@ -30,8 +38,8 @@ interface FinanceiroUiState {
   selectedYear: number
   setSelectedPeriod: (month: number, year: number) => void
 
-  compareWithPreviousMonth: boolean
-  toggleCompareWithPreviousMonth: () => void
+  comparisonMode: ComparisonMode
+  setComparisonMode: (mode: ComparisonMode) => void
 
   activeMainTab: MainTab
   setActiveMainTab: (tab: MainTab) => void
@@ -65,9 +73,8 @@ export const useFinanceiroUiStore = create<FinanceiroUiState>((set) => ({
   selectedYear: now.getFullYear(),
   setSelectedPeriod: (month, year) => set({ selectedMonth: month, selectedYear: year }),
 
-  compareWithPreviousMonth: false,
-  toggleCompareWithPreviousMonth: () =>
-    set((state) => ({ compareWithPreviousMonth: !state.compareWithPreviousMonth })),
+  comparisonMode: 'none',
+  setComparisonMode: (mode) => set({ comparisonMode: mode }),
 
   activeMainTab: 'dashboard',
   setActiveMainTab: (tab) => set({ activeMainTab: tab }),
