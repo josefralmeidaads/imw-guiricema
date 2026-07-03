@@ -14,6 +14,8 @@ Permitir ao `financial_manager` filtrar e comparar dados financeiros por dia, m�
 - Composição de entradas/saídas: percentual de cada categoria sobre o total do período filtrado.
 
 ## Critérios de aceite
-- [ ] Filtro por mês sem `MonthlyReport` gerado ainda mostra os totais agregados dos `WorshipService` lançados, com indicação visual de que é um cálculo "ao vivo", não um relatório fechado/assinado
-- [ ] Comparativo mês a mês calcula delta percentual corretamente mesmo quando o mês anterior tem valor zero (não pode gerar `Infinity%` ou `NaN%`)
-- [ ] Todos os valores exibidos respeitam a formatação `pt-BR` de moeda
+- [x] Filtro por mês sem `MonthlyReport` gerado ainda mostra os totais agregados dos `WorshipService` lançados, com indicação visual de que é um cálculo "ao vivo", não um relatório fechado/assinado — `computeEffectiveTotals` + badge "Cálculo ao vivo" em `dashboard-section.tsx`
+- [x] Comparativo mês a mês calcula delta percentual corretamente mesmo quando o mês anterior tem valor zero (não pode gerar `Infinity%` ou `NaN%`) — `lib/delta.ts` retorna `null` e a UI mostra "novo"
+- [x] Todos os valores exibidos respeitam a formatação `pt-BR` de moeda — `lib/money.ts` (`formatBRL`) usado em todos os pontos de exibição
+
+> Nota: comparativo "ano a ano" e verificação automatizada (testes) destes critérios ficaram de fora do escopo original — ver `specs/testes-dominio-financeiro.md`.
