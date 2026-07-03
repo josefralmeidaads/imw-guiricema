@@ -8,6 +8,7 @@ import type { MonthlyReport } from '../../domain/entities/financeiro.entities'
 import { calcularCotaOrcamentaria } from '../../domain/rules/calcular-cota-orcamentaria'
 import { Money } from '../../domain/value-objects/money.vo'
 import { SpreadsheetExportCapacityExceededError } from '../../domain/errors/spreadsheet-export-capacity-exceeded.error'
+import { hasFullCalcOnLoad } from '../../../../test-utils/xlsx-workbook-xml'
 import {
   BUDGET_QUOTE_LABEL,
   SAIDA_CATEGORY_MAP,
@@ -186,6 +187,16 @@ describe('writeMonthlyReportWorkbook', () => {
       expect(sheet.getCell(row, 2).value).toBeNull()
       expect(sheet.getCell(row, 5).value).toBeNull()
     }
+  })
+
+  it('marca fullCalcOnLoad no workbook exportado, pra forçar recálculo das fórmulas que dependem das células sobrescritas (ex: título A5, resumo)', async () => {
+    const report = await buildRealMonthlyReport()
+
+    const original = await loadOriginalTemplate()
+    expect(await hasFullCalcOnLoad(await original.xlsx.writeBuffer().then((buf) => Buffer.from(buf)))).toBe(false)
+
+    const buffer = await writeMonthlyReportWorkbook(report)
+    expect(await hasFullCalcOnLoad(buffer)).toBe(true)
   })
 
   it('preserva formatação/mesclagens/rótulos estáticos e nunca toca a aba "Instrucoes"', async () => {

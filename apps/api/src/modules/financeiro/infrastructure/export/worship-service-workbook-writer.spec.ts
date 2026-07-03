@@ -4,6 +4,7 @@ import path from 'node:path'
 import { writeWorshipServiceWorkbook } from './worship-service-workbook-writer'
 import { SpreadsheetExportCapacityExceededError } from '../../domain/errors/spreadsheet-export-capacity-exceeded.error'
 import { FakeWorshipServiceRepository } from '../../../../test-utils/fakes/financeiro.fakes'
+import { hasFullCalcOnLoad } from '../../../../test-utils/xlsx-workbook-xml'
 import type { CreateWorshipServiceInput } from '../../domain/repositories/financeiro.repository'
 import type { WorshipService } from '../../domain/entities/financeiro.entities'
 
@@ -102,6 +103,16 @@ describe('writeWorshipServiceWorkbook', () => {
       expect(sheet.getCell(row, 5).value).toBeNull()
       expect(sheet.getCell(row, 6).value).toBeNull()
     }
+  })
+
+  it('marca fullCalcOnLoad no workbook exportado, pra forçar recálculo dos totais/fórmulas (Total Ofertas/Dízimos/Despesas/Líquido, aba "Resumo") que dependem das células sobrescritas', async () => {
+    const service = await buildRealWorshipService()
+
+    const original = await loadOriginalTemplate()
+    expect(await hasFullCalcOnLoad(await original.xlsx.writeBuffer().then((buf) => Buffer.from(buf)))).toBe(false)
+
+    const buffer = await writeWorshipServiceWorkbook(service)
+    expect(await hasFullCalcOnLoad(buffer)).toBe(true)
   })
 
   it('preserva formatação/mesclagens/rótulos estáticos do template original — só os valores mudam', async () => {
