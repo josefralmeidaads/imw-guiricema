@@ -58,7 +58,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   // de "root path must exist" antes do primeiro upload.
   const uploadsDir = path.resolve(process.env.UPLOADS_DIR ?? './uploads')
   await mkdir(uploadsDir, { recursive: true })
-  await app.register(fastifyStatic, { root: uploadsDir, prefix: '/uploads/' })
+  await app.register(fastifyStatic, {
+    root: uploadsDir,
+    prefix: '/uploads/',
+    // helmet aplica Cross-Origin-Resource-Policy: same-origin por padrão,
+    // o que bloqueia o <img> de apps/admin e apps/site (origens diferentes
+    // da API) de carregar essas imagens públicas — só este prefixo precisa
+    // do header relaxado, o resto da API mantém o default do helmet.
+    setHeaders: (res) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+    },
+  })
 
   app.setErrorHandler(globalErrorHandler)
 

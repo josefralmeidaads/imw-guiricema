@@ -11,3 +11,4 @@ coverage/
 ~$*
 .vscode/*.log
 .claude/settings.local.json
+apps/api/uploads/
