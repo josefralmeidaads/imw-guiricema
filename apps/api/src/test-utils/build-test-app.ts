@@ -1,5 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify'
 import cookie from '@fastify/cookie'
+import multipart from '@fastify/multipart'
+import websocket from '@fastify/websocket'
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
 
 import { globalErrorHandler } from '../shared-kernel/http/error-handler'
@@ -21,15 +23,22 @@ import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/us
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
 import { GetMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/get-monthly-report.use-case'
 import { UpdateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/update-monthly-report.use-case'
+import { EnqueueImportUseCase } from '../modules/financeiro/application/use-cases/enqueue-import.use-case'
 import { WorshipServiceController } from '../modules/financeiro/presentation/controllers/worship-service.controller'
 import { MonthlyReportController } from '../modules/financeiro/presentation/controllers/monthly-report.controller'
+import { ImportJobController } from '../modules/financeiro/presentation/controllers/import-job.controller'
 import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
+import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
+import { WebSocketJobRegistry } from '../shared-kernel/websocket/websocket-job-registry'
+import type { ImportProgressMessage } from '../modules/financeiro/infrastructure/queue/import-queue-events'
 
 import { FakeUserRepository, FakeRefreshTokenRepository } from './fakes/auth.fakes'
 import {
   FakeWorshipServiceRepository,
   FakeMonthlyReportRepository,
   FakeFinancialAuditLogRepository,
+  FakeImportJobRepository,
+  FakeImportQueuePort,
 } from './fakes/financeiro.fakes'
 
 export interface BuildTestAppOptions {
@@ -46,6 +55,9 @@ export interface TestApp {
   worshipServiceRepository: FakeWorshipServiceRepository
   monthlyReportRepository: FakeMonthlyReportRepository
   auditLogRepository: FakeFinancialAuditLogRepository
+  importJobRepository: FakeImportJobRepository
+  importQueuePort: FakeImportQueuePort
+  wsRegistry: WebSocketJobRegistry<ImportProgressMessage>
 }
 
 /**
@@ -87,15 +99,26 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     new UpdateMonthlyReportUseCase(monthlyReportRepository, auditLogRepository),
   )
 
+  const importJobRepository = new FakeImportJobRepository()
+  const importQueuePort = new FakeImportQueuePort()
+  const importJobController = new ImportJobController(
+    new EnqueueImportUseCase(importJobRepository, importQueuePort),
+    importJobRepository,
+  )
+  const wsRegistry = new WebSocketJobRegistry<ImportProgressMessage>()
+
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>()
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
   app.setErrorHandler(globalErrorHandler)
 
   await app.register(cookie)
+  await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } })
+  await app.register(websocket)
 
   registerAuthRoutes(app, authController)
   registerFinanceiroRoutes(app, tokenService, worshipServiceController, monthlyReportController)
+  registerImportRoutes(app, tokenService, importJobController, importJobRepository, wsRegistry)
 
   await app.ready()
 
@@ -107,5 +130,8 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     worshipServiceRepository,
     monthlyReportRepository,
     auditLogRepository,
+    importJobRepository,
+    importQueuePort,
+    wsRegistry,
   }
 }
