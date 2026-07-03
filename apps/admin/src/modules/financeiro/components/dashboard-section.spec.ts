@@ -1,0 +1,140 @@
+import { describe, it, expect } from 'vitest'
+import { computeEffectiveTotals } from './dashboard-section'
+import type {
+  MonthlyReportDto,
+  MonthlyReportExpenseBreakdownDto,
+  WorshipServiceDto,
+} from '../types'
+
+const expenseBreakdown: MonthlyReportExpenseBreakdownDto = {
+  lightBill: 120,
+  pastoralSubsidy: 2_000,
+  pastoralCaw: 100,
+  pastoralInss: 220,
+  pastoralGas: 150,
+  pastoralAnuenio11: 80,
+  pastoralExpedient10: 70,
+  missionaryOffering: 50,
+  constructionMaterials: 300,
+  water: 60,
+  internet: 90,
+  others: 40,
+}
+
+function buildReport(overrides: Partial<MonthlyReportDto> = {}): MonthlyReportDto {
+  return {
+    id: 'report-1',
+    month: 2,
+    year: 2026,
+    previousBalance: 1_000,
+    tithesTotal: 10_500,
+    offeringsTotal: 500,
+    specialOfferingTotal: 50,
+    missionsOfferingTotal: 20,
+    expenseBreakdown,
+    budgetQuoteRate: 0.19,
+    budgetQuoteAmount: 2_090,
+    generatedFrom: 'manual',
+    importJobId: null,
+    isStale: false,
+    totalIncome: 11_070,
+    totalExpenses: 5_370,
+    finalBalance: 5_700,
+    createdAt: '2026-02-28T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+function buildService(overrides: Partial<WorshipServiceDto> = {}): WorshipServiceDto {
+  return {
+    id: 'service-1',
+    serviceDate: '2026-02-01T00:00:00.000Z',
+    offeringsCulto: 0,
+    offeringsSpecial: 0,
+    offeringsConstruction: 0,
+    offeringsMissions: 0,
+    offeringsOther: 0,
+    tithes: [],
+    expenses: [],
+    totalOfferings: 0,
+    totalTithes: 0,
+    totalExpenses: 0,
+    netTotal: 0,
+    importJobId: null,
+    createdById: 'user-1',
+    createdAt: '2026-02-01T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+describe('computeEffectiveTotals', () => {
+  it('usa os totais direto do MonthlyReport quando ele existe (isLive = false)', () => {
+    const report = buildReport()
+    const totals = computeEffectiveTotals(report, [])
+
+    expect(totals.isLive).toBe(false)
+    expect(totals.totalIncome).toBe(report.totalIncome)
+    expect(totals.totalExpenses).toBe(report.totalExpenses)
+    expect(totals.finalBalance).toBe(report.finalBalance)
+    expect(totals.cotaRate).toBe(0.19)
+    expect(totals.cotaAmount).toBe(2_090)
+    expect(totals.previousBalance).toBe(1_000)
+    expect(totals.tithesTotal).toBe(10_500)
+    expect(totals.offeringsTotal).toBe(500)
+    // 12 categorias fixas da planilha + a linha de Cota Orçamentária
+    expect(totals.expenseLines).toHaveLength(13)
+    expect(totals.expenseLines.at(-1)).toEqual({ label: 'Cota Orçamentária', amount: 2_090 })
+  })
+
+  it('agrega WorshipService "ao vivo" (isLive = true) — caso real de fev/2026: dízimos R$10.500 + ofertas R$500 → cota 19% → R$2.090', () => {
+    const serviceA = buildService({
+      id: 'service-a',
+      totalTithes: 6_000,
+      offeringsCulto: 200,
+      offeringsConstruction: 100,
+      offeringsSpecial: 50,
+      offeringsMissions: 20,
+      totalExpenses: 300,
+    })
+    const serviceB = buildService({
+      id: 'service-b',
+      totalTithes: 4_500,
+      offeringsCulto: 150,
+      offeringsConstruction: 50,
+      totalExpenses: 200,
+    })
+
+    const totals = computeEffectiveTotals(null, [serviceA, serviceB])
+
+    expect(totals.isLive).toBe(true)
+    expect(totals.tithesTotal).toBe(10_500)
+    expect(totals.offeringsTotal).toBe(500)
+    expect(totals.specialOfferingTotal).toBe(50)
+    expect(totals.missionsOfferingTotal).toBe(20)
+    expect(totals.cotaRate).toBe(0.19)
+    expect(totals.cotaAmount).toBeCloseTo(2_090)
+    expect(totals.totalIncome).toBeCloseTo(11_070)
+    expect(totals.totalExpenses).toBeCloseTo(2_590)
+    expect(totals.finalBalance).toBeCloseTo(8_480)
+    expect(totals.previousBalance).toBe(0)
+    expect(totals.expenseLines).toEqual([
+      { label: 'Despesas de cultos lançados', amount: 500 },
+      { label: 'Cota Orçamentária (prévia)', amount: 2_090 },
+    ])
+  })
+
+  it('não lança exceção e retorna totais zerados quando não há report nem services', () => {
+    const totals = computeEffectiveTotals(null, [])
+
+    expect(totals.isLive).toBe(true)
+    expect(totals.totalIncome).toBe(0)
+    expect(totals.totalExpenses).toBe(0)
+    expect(totals.finalBalance).toBe(0)
+    expect(totals.cotaRate).toBe(0.15)
+    expect(totals.cotaAmount).toBe(0)
+    expect(totals.tithesTotal).toBe(0)
+    expect(totals.offeringsTotal).toBe(0)
+    expect(totals.specialOfferingTotal).toBe(0)
+    expect(totals.missionsOfferingTotal).toBe(0)
+  })
+})

@@ -100,7 +100,10 @@ interface EffectiveTotals {
  * uma prévia (mesma regra de `lib/cota-preview.ts`) — o valor oficial só
  * existe quando o relatório mensal é de fato fechado.
  */
-function computeEffectiveTotals(report: MonthlyReportDto | null, services: WorshipServiceDto[]): EffectiveTotals {
+export function computeEffectiveTotals(
+  report: MonthlyReportDto | null,
+  services: WorshipServiceDto[],
+): EffectiveTotals {
   if (report) {
     return {
       isLive: false,

@@ -19,6 +19,6 @@ Dar a `apps/admin` a mesma cobertura de teste que `apps/api` já tem para regras
 - Cobertura de `apps/admin/src/modules/content` ou `auth` — este spec é só financeiro, por ser a área de maior risco (dado financeiro/auditoria).
 
 ## Critérios de aceite
-- [ ] `pnpm --filter admin test` (ou `turbo run test`) executa e passa, cobrindo `delta.ts`, `cota-preview.ts`, `money.ts` e `computeEffectiveTotals`
-- [ ] Caso de delta com período anterior zero tem teste explícito que assevera `null` (não `Infinity`/`NaN`)
-- [ ] Caso de cota orçamentária no limite exato (R$10.000,00) tem teste explícito que assevera 15% (regra é "estritamente maior que")
+- [x] `pnpm --filter admin test` (ou `turbo run test`) executa e passa, cobrindo `delta.ts`, `cota-preview.ts`, `money.ts` e `computeEffectiveTotals`
+- [x] Caso de delta com período anterior zero tem teste explícito que assevera `null` (não `Infinity`/`NaN`)
+- [x] Caso de cota orçamentária no limite exato (R$10.000,00) tem teste explícito que assevera 15% (regra é "estritamente maior que")
