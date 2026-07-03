@@ -1,0 +1,50 @@
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm'
+
+export type PostType = 'news' | 'event'
+export type PostStatus = 'draft' | 'published'
+
+@Entity('post')
+@Index(['type', 'status'])
+export class PostEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string
+
+  @Column({ type: 'varchar' })
+  type!: PostType
+
+  @Column({ type: 'varchar' })
+  title!: string
+
+  @Column({ type: 'varchar', nullable: true })
+  subtitle!: string | null
+
+  @Column({ type: 'text' })
+  description!: string
+
+  @Column({ name: 'cover_image_url', type: 'varchar', nullable: true })
+  coverImageUrl!: string | null
+
+  @Column({ name: 'event_date', type: 'date', nullable: true })
+  eventDate!: Date | null
+
+  @Column({ name: 'event_location', type: 'varchar', nullable: true })
+  eventLocation!: string | null
+
+  @Column({ type: 'varchar', default: 'draft' })
+  status!: PostStatus
+
+  @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
+  publishedAt!: Date | null
+
+  @Column({ name: 'author_id', type: 'uuid' })
+  authorId!: string
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz' })
+  deletedAt!: Date | null
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt!: Date
+}

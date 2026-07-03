@@ -1,8 +1,10 @@
-version: "3.9"
-
 services:
   postgres:
-    image: bitnami/postgresql:16
+    # bitnami/* (Docker Hub) passou a exigir assinatura "Bitnami Secure
+    # Images" desde ago/2025 — as tags gratuitas antigas migraram pra
+    # bitnamilegacy/*, mesma imagem/variáveis de ambiente, sem garantia de
+    # atualização futura. Ver https://github.com/bitnami/containers/issues/83267.
+    image: bitnamilegacy/postgresql:16
     restart: unless-stopped
     environment:
       POSTGRESQL_USERNAME: imw
@@ -17,7 +19,8 @@ services:
       retries: 10
 
   redis:
-    image: bitnami/redis:7.4
+    # ver comentário em cima do serviço postgres
+    image: bitnamilegacy/redis:7.4
     restart: unless-stopped
     environment:
       ALLOW_EMPTY_PASSWORD: "no"
@@ -30,36 +33,11 @@ services:
       timeout: 5s
       retries: 10
 
-  api:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-    restart: unless-stopped
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-    environment:
-      DATABASE_URL: postgres://imw:imw_dev_password@postgres:5432/imw_guiricema
-      REDIS_URL: redis://:imw_dev_password@redis:6379
-      JWT_SECRET: change_me_in_production
-      NODE_ENV: production
-    ports: ["3000:3000"]
-
-  admin:
-    build:
-      context: .
-      dockerfile: apps/admin/Dockerfile
-    restart: unless-stopped
-    depends_on: [api]
-    ports: ["4001:80"]
-
-  site:
-    build:
-      context: .
-      dockerfile: apps/site/Dockerfile
-    restart: unless-stopped
-    depends_on: [api]
-    ports: ["4000:80"]
+  # api, admin e site voltam aqui quando cada app tiver um entrypoint real
+  # (apps/api/src/main.ts, apps/admin/vite.config.ts+index.html,
+  # apps/site/vite.config.ts+index.html) e os respectivos Dockerfile —
+  # até lá, build via `docker compose up --build` falharia por falta de
+  # entrypoint, não por erro de configuração do Docker.
 
 volumes:
   postgres_data:

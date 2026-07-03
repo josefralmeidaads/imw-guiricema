@@ -1,0 +1,67 @@
+import { useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+import { formatBRL } from '../lib/money'
+import type { TitheEntryDto } from '../types'
+
+interface TitheRevealListProps {
+  tithes: TitheEntryDto[]
+}
+
+/**
+ * Lista de dízimos com revelação progressiva do nome do dizimista — nunca
+ * revela todo mundo de uma vez (ver apps/admin/src/modules/financeiro/CLAUDE.md,
+ * "Regras de exibição de dado sensível"). Cada linha tem seu próprio toggle.
+ */
+export function TitheRevealList({ tithes }: TitheRevealListProps) {
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set())
+
+  const toggleRevealed = (id: string): void => {
+    setRevealedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  if (tithes.length === 0) {
+    return <p className="py-4 text-sm text-muted">Nenhum dízimo lançado neste culto.</p>
+  }
+
+  return (
+    <ul className="flex flex-col gap-2">
+      {tithes.map((tithe) => {
+        const isRevealed = revealedIds.has(tithe.id)
+        return (
+          <li
+            key={tithe.id}
+            className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface px-3 py-2"
+          >
+            <div className="min-w-0 flex-1">
+              <span className={'block truncate text-sm font-medium text-ink' + (isRevealed ? '' : ' blur-sm select-none')}>
+                {tithe.donorName}
+              </span>
+              {tithe.rol ? <span className="text-xs text-muted">Rol {tithe.rol}</span> : null}
+            </div>
+            <span className="text-sm font-medium text-ink">{formatBRL(tithe.amount)}</span>
+            <button
+              type="button"
+              onClick={() => toggleRevealed(tithe.id)}
+              aria-label={isRevealed ? `Ocultar nome de ${tithe.donorName}` : 'Revelar nome do dizimista'}
+              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:bg-subtle hover:text-ink"
+            >
+              {isRevealed ? (
+                <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

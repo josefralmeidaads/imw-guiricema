@@ -2,6 +2,7 @@ import type { WorshipServiceRepository, CreateWorshipServiceInput } from '../../
 import type { MonthlyReportRepository } from '../../domain/repositories/financeiro.repository'
 import type { WorshipService } from '../../domain/entities/financeiro.entities'
 import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 
 interface Input {
   id: string
@@ -24,7 +25,7 @@ export class UpdateWorshipServiceUseCase {
 
   async execute({ id, changes, userId }: Input): Promise<UpdateWorshipServiceResult> {
     const before = await this.repository.findById(id)
-    if (!before) throw new Error('WorshipService não encontrado')
+    if (!before) throw new NotFoundError('WorshipService não encontrado')
 
     const service = await this.repository.update(id, changes)
 

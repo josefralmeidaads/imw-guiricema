@@ -28,10 +28,12 @@ export const createWorshipServiceSchema = z.object({
 export type CreateWorshipServiceDto = z.infer<typeof createWorshipServiceSchema>
 
 export const updateWorshipServiceSchema = createWorshipServiceSchema.partial()
+export type UpdateWorshipServiceDto = z.infer<typeof updateWorshipServiceSchema>
 
 export const monthlyReportExpenseBreakdownSchema = z.object({
   lightBill: z.number().min(0).default(0),
   pastoralSubsidy: z.number().min(0).default(0),
+  pastoralCaw: z.number().min(0).default(0),
   pastoralInss: z.number().min(0).default(0),
   pastoralGas: z.number().min(0).default(0),
   pastoralAnuenio11: z.number().min(0).default(0),
@@ -55,7 +57,20 @@ export const createMonthlyReportSchema = z.object({
   specialOfferingTotal: z.number().min(0).default(0),
   missionsOfferingTotal: z.number().min(0).default(0),
   expenseBreakdown: monthlyReportExpenseBreakdownSchema,
+  // true quando o formulário manual usou o atalho "preencher a partir dos
+  // cultos lançados" (ver specs/lancamento-manual-financeiro.md) — o backend
+  // usa isso só para decidir `generatedFrom: 'aggregated_from_services'` em
+  // vez de `'manual'`; nunca afeta o cálculo dos totais em si.
+  generatedFromAggregation: z.boolean().default(false),
 })
 export type CreateMonthlyReportDto = z.infer<typeof createMonthlyReportSchema>
 
 export const updateMonthlyReportSchema = createMonthlyReportSchema.partial()
+export type UpdateMonthlyReportDto = z.infer<typeof updateMonthlyReportSchema>
+
+/** Query de filtro mês/ano — usada tanto para listar WorshipService quanto para buscar o MonthlyReport do período (ver specs/dashboard-financeiro-filtros.md). */
+export const monthYearQuerySchema = z.object({
+  month: z.coerce.number().int().min(1).max(12),
+  year: z.coerce.number().int().min(2000).max(2100),
+})
+export type MonthYearQuery = z.infer<typeof monthYearQuerySchema>
