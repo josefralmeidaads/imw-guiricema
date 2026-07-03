@@ -7,6 +7,12 @@ import type {
 } from '../../modules/financeiro/domain/repositories/financeiro.repository'
 import type { FinancialAuditLogRepository } from '../../modules/financeiro/domain/repositories/financial-audit-log.repository'
 import type {
+  CreateImportJobInput,
+  ImportJobRepository,
+  MarkImportJobDoneInput,
+} from '../../modules/financeiro/domain/repositories/import-job.repository'
+import { ImportHashConflictError } from '../../modules/financeiro/domain/repositories/import-job.repository'
+import type {
   ImportOrigin,
   MonthlyReport,
   MonthlyReportExpenseBreakdown,
@@ -14,6 +20,8 @@ import type {
   TitheEntry,
   WorshipService,
 } from '../../modules/financeiro/domain/entities/financeiro.entities'
+import type { ImportJob } from '../../modules/financeiro/domain/entities/import-job.entity'
+import type { EnqueueImportJobInput, ImportQueuePort } from '../../modules/financeiro/domain/services/import-queue.port'
 import { Money } from '../../modules/financeiro/domain/value-objects/money.vo'
 
 function buildWorshipService(id: string, input: CreateWorshipServiceInput, createdAt: Date): WorshipService {
@@ -270,5 +278,125 @@ export class FakeFinancialAuditLogRepository implements FinancialAuditLogReposit
 
   async record(entry: { userId: string; action: string; details: Record<string, unknown> }): Promise<void> {
     this.entries.push(entry)
+  }
+}
+
+/**
+ * Fake em memória de ImportJobRepository — simula a constraint única de
+ * `file_hash` do Postgres real (ver ImportJobTypeOrmRepository) lançando
+ * ImportHashConflictError em `create` quando o hash já existe, pra exercitar
+ * o mesmo caminho de corrida que o EnqueueImportUseCase trata (ver
+ * apps/api/src/modules/financeiro/CLAUDE.md e specs/upload-import-financeiro.md).
+ */
+export class FakeImportJobRepository implements ImportJobRepository {
+  private readonly jobs = new Map<string, ImportJob>()
+
+  async create(input: CreateImportJobInput): Promise<ImportJob> {
+    const alreadyExists = [...this.jobs.values()].some((job) => job.fileHash === input.fileHash)
+    if (alreadyExists) {
+      throw new ImportHashConflictError(input.fileHash)
+    }
+
+    const job: ImportJob = {
+      id: randomUUID(),
+      fileName: input.fileName,
+      fileHash: input.fileHash,
+      importType: input.importType,
+      status: 'queued',
+      totalRows: 0,
+      processedRows: 0,
+      errorCount: 0,
+      errorLog: null,
+      uploadedById: input.uploadedById,
+      createdAt: new Date(),
+      finishedAt: null,
+    }
+    this.jobs.set(job.id, job)
+    return job
+  }
+
+  async findByHash(fileHash: string): Promise<ImportJob | null> {
+    for (const job of this.jobs.values()) {
+      if (job.fileHash === fileHash) return job
+    }
+    return null
+  }
+
+  async findById(id: string): Promise<ImportJob | null> {
+    return this.jobs.get(id) ?? null
+  }
+
+  async markProcessing(id: string): Promise<void> {
+    const job = this.jobs.get(id)
+    if (job) this.jobs.set(id, { ...job, status: 'processing' })
+  }
+
+  async updateProgress(id: string, progress: { processedRows: number; totalRows: number }): Promise<void> {
+    const job = this.jobs.get(id)
+    if (job) this.jobs.set(id, { ...job, processedRows: progress.processedRows, totalRows: progress.totalRows })
+  }
+
+  async markDone(id: string, result: MarkImportJobDoneInput): Promise<void> {
+    const job = this.jobs.get(id)
+    if (job) {
+      this.jobs.set(id, {
+        ...job,
+        status: 'done',
+        totalRows: result.totalRows,
+        processedRows: result.processedRows,
+        errorCount: result.errorCount,
+        errorLog: result.errorLog,
+        finishedAt: new Date(),
+      })
+    }
+  }
+
+  async markFailed(id: string, message: string): Promise<void> {
+    const job = this.jobs.get(id)
+    if (job) {
+      this.jobs.set(id, {
+        ...job,
+        status: 'failed',
+        errorLog: [{ row: 0, message }],
+        errorCount: job.errorCount + 1,
+        finishedAt: new Date(),
+      })
+    }
+  }
+
+  async resetForRetry(id: string): Promise<void> {
+    const job = this.jobs.get(id)
+    if (job) {
+      this.jobs.set(id, {
+        ...job,
+        status: 'queued',
+        totalRows: 0,
+        processedRows: 0,
+        errorCount: 0,
+        errorLog: null,
+        finishedAt: null,
+      })
+    }
+  }
+
+  /** Insere um ImportJob já num estado terminal (done/failed) pra testar o
+   *  endpoint REST de status sem depender de fila/worker real. */
+  seed(job: ImportJob): void {
+    this.jobs.set(job.id, job)
+  }
+}
+
+/** Fake em memória de ImportQueuePort — só registra os payloads enfileirados
+ *  pra assert em teste, nunca fala com Redis/BullMQ real. */
+export class FakeImportQueuePort implements ImportQueuePort {
+  readonly enqueued: EnqueueImportJobInput[] = []
+  failNext = false
+
+  async enqueue(input: EnqueueImportJobInput): Promise<void> {
+    if (this.failNext) {
+      this.failNext = false
+      throw new Error('Falha simulada ao publicar na fila')
+    }
+    this.enqueued.push(input)
   }
 }
