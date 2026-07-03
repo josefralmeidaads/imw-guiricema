@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchMonthlyReport } from '../api'
+import { useFinanceiroUiStore } from '../store'
 
 export type FetchStatus = 'loading' | 'success' | 'error'
 
@@ -59,6 +60,9 @@ export interface UseMonthlyTrendResult {
 export function useMonthlyTrend(month: number, year: number): UseMonthlyTrendResult {
   const [points, setPoints] = useState<MonthlyTrendPoint[]>([])
   const [status, setStatus] = useState<FetchStatus>('loading')
+  // Sinal de recarregar após um import de planilha terminar (ver store.ts) —
+  // não muda o formato do array retornado, só força um novo fetch.
+  const dataVersion = useFinanceiroUiStore((state) => state.dataVersion)
 
   useEffect(() => {
     let cancelled = false
@@ -87,7 +91,7 @@ export function useMonthlyTrend(month: number, year: number): UseMonthlyTrendRes
     return () => {
       cancelled = true
     }
-  }, [month, year])
+  }, [month, year, dataVersion])
 
   return { points, status }
 }

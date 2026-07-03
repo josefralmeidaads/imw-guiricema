@@ -72,6 +72,19 @@ interface FinanceiroUiState {
   importPanelOpen: boolean
   openImportPanel: () => void
   closeImportPanel: () => void
+
+  /**
+   * Contador incrementado sempre que um import de planilha termina (ver
+   * `ImportPanel`/`refreshListFor`). Não é dado de servidor em si — é só um
+   * "sinal de recarregar" que outros hooks (`useMonthlyTrend`, o comparativo
+   * de `DashboardSection`) incluem no array de dependências do `useEffect`
+   * pra forçar um novo fetch sem precisar de F5. As views que já recebem os
+   * mesmos objetos `services`/`report` de `useWorshipServices`/
+   * `useMonthlyReport` (Cultos, Relatórios, KPIs "ao vivo") não precisam
+   * disso — já recarregam via `onWorshipServicesChanged`/`onMonthlyReportChanged`.
+   */
+  dataVersion: number
+  bumpDataVersion: () => void
 }
 
 const now = new Date()
@@ -111,4 +124,7 @@ export const useFinanceiroUiStore = create<FinanceiroUiState>((set) => ({
   importPanelOpen: false,
   openImportPanel: () => set({ importPanelOpen: true }),
   closeImportPanel: () => set({ importPanelOpen: false }),
+
+  dataVersion: 0,
+  bumpDataVersion: () => set((state) => ({ dataVersion: state.dataVersion + 1 })),
 }))

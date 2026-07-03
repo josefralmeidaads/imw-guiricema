@@ -135,6 +135,7 @@ interface ImportPanelProps {
 export function ImportPanel({ onWorshipServicesChanged, onMonthlyReportChanged }: ImportPanelProps) {
   const open = useFinanceiroUiStore((state) => state.importPanelOpen)
   const closeImportPanel = useFinanceiroUiStore((state) => state.closeImportPanel)
+  const bumpDataVersion = useFinanceiroUiStore((state) => state.bumpDataVersion)
 
   const [importType, setImportType] = useState<ImportJobType>('worship_service')
   const [isDragActive, setIsDragActive] = useState(false)
@@ -158,8 +159,11 @@ export function ImportPanel({ onWorshipServicesChanged, onMonthlyReportChanged }
     (type: ImportJobType) => {
       if (type === 'worship_service') onWorshipServicesChanged()
       else onMonthlyReportChanged()
+      // Sinaliza pro dashboard (gráfico de tendência + comparativo) recarregar
+      // sem precisar de F5 — ver store.ts, `dataVersion`/`bumpDataVersion`.
+      bumpDataVersion()
     },
-    [onWorshipServicesChanged, onMonthlyReportChanged],
+    [onWorshipServicesChanged, onMonthlyReportChanged, bumpDataVersion],
   )
 
   const settleJob = useCallback(

@@ -233,6 +233,9 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
   const selectedMonth = useFinanceiroUiStore((state) => state.selectedMonth)
   const selectedYear = useFinanceiroUiStore((state) => state.selectedYear)
   const comparisonMode = useFinanceiroUiStore((state) => state.comparisonMode)
+  // Sinal de recarregar após um import de planilha terminar (ver store.ts) —
+  // força o refetch do período comparativo abaixo sem precisar de F5.
+  const dataVersion = useFinanceiroUiStore((state) => state.dataVersion)
   const compareEnabled = comparisonMode !== 'none'
 
   const { month: comparedMonth, year: comparedYear } =
@@ -263,7 +266,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
     return () => {
       cancelled = true
     }
-  }, [compareEnabled, comparedMonth, comparedYear])
+  }, [compareEnabled, comparedMonth, comparedYear, dataVersion])
 
   const trend = useMonthlyTrend(selectedMonth, selectedYear)
 
