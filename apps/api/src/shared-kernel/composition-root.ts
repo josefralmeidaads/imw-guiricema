@@ -17,6 +17,10 @@ import { UploadController } from '../modules/uploads/presentation/controllers/up
 import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
 
 import { PostTypeOrmRepository, CarouselImageTypeOrmRepository } from '../modules/posts-events/infrastructure/typeorm'
+import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
+import { GetContentFreshnessUseCase } from '../modules/content-freshness/application/use-cases/get-content-freshness.use-case'
+import { ContentFreshnessController } from '../modules/content-freshness/presentation/controllers/content-freshness.controller'
+import { registerContentFreshnessRoutes } from '../modules/content-freshness/presentation/routes/content-freshness.routes'
 import { CreatePostUseCase } from '../modules/posts-events/application/use-cases/create-post.use-case'
 import { UpdatePostUseCase } from '../modules/posts-events/application/use-cases/update-post.use-case'
 import { PublishPostUseCase } from '../modules/posts-events/application/use-cases/publish-post.use-case'
@@ -113,6 +117,18 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
     new DeleteCarouselImageUseCase(carouselImageRepository),
   )
   registerPostsEventsRoutes(app, tokenService, postController, carouselImageController)
+
+  // content-freshness — GET /content/freshness, endpoint público (sem auth)
+  // consumido pelo apps/site via polling a cada 30s pra mostrar o banner
+  // "Novo conteúdo disponível" sem exigir F5 (ver
+  // specs/site-live-content-notification.md). Módulo separado de
+  // posts-events de propósito: é só leitura agregada de freshness, não
+  // acopla com o CRUD de posts/carousel.
+  const contentFreshnessRepository = new ContentFreshnessTypeOrmRepository(dataSource)
+  const contentFreshnessController = new ContentFreshnessController(
+    new GetContentFreshnessUseCase(contentFreshnessRepository),
+  )
+  registerContentFreshnessRoutes(app, contentFreshnessController)
 
   // uploads — POST /uploads/images (ver specs/upload-imagens-posts.md),
   // protegida por requireRole('content_admin', 'super_admin'), nunca

@@ -30,5 +30,6 @@ export function toDomainCarouselImage(entity: CarouselImageEntity): CarouselImag
     order: entity.order,
     isActive: entity.isActive,
     createdAt: entity.createdAt,
+    updatedAt: entity.updatedAt,
   }
 }

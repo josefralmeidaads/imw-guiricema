@@ -108,7 +108,8 @@ export class FakeCarouselImageRepository implements CarouselImageRepository {
   lastReorderBatch: ReorderCarouselItem[] | null = null
 
   async create(input: CreateCarouselImageInput): Promise<CarouselImage> {
-    const image: CarouselImage = { id: randomUUID(), createdAt: new Date(), ...input }
+    const now = new Date()
+    const image: CarouselImage = { id: randomUUID(), createdAt: now, updatedAt: now, ...input }
     this.images.set(image.id, image)
     return image
   }
@@ -117,7 +118,7 @@ export class FakeCarouselImageRepository implements CarouselImageRepository {
     const existing = this.images.get(id)
     if (!existing) throw new Error(`CarouselImage ${id} não encontrado no fake repository`)
 
-    const updated: CarouselImage = { ...existing, ...input }
+    const updated: CarouselImage = { ...existing, ...input, updatedAt: new Date() }
     this.images.set(id, updated)
     return updated
   }

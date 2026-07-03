@@ -27,5 +27,6 @@ export function carouselImageToHttp(image: CarouselImage) {
     order: image.order,
     isActive: image.isActive,
     createdAt: image.createdAt,
+    updatedAt: image.updatedAt,
   }
 }

@@ -33,3 +33,12 @@ export interface CarouselImageResponse {
   isActive: boolean
   createdAt: string
 }
+
+/**
+ * Shape da resposta HTTP pública de `/content/freshness`.
+ * TODO: importar de `@imw/shared` quando `packages/shared/schemas/content-freshness.ts`
+ * existir (endpoint ainda está sendo implementado em paralelo em `apps/api`).
+ */
+export interface ContentFreshnessResponse {
+  latestUpdatedAt: string | null
+}

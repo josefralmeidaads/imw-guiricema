@@ -1,6 +1,7 @@
 import { Skeleton } from '@imw/ui-kit'
 import { lazy, Suspense } from 'react'
 
+import { NewContentBanner } from './components/new-content-banner'
 import { ArchDivider } from './features/home/arch-divider'
 import { Hero } from './features/home/hero'
 import { Marquee } from './features/home/marquee'
@@ -22,6 +23,7 @@ function SectionSkeleton() {
 export function App() {
   return (
     <div className="min-h-screen bg-parchment">
+      <NewContentBanner />
       <Hero />
       <Marquee />
       <ArchDivider />
