@@ -119,6 +119,18 @@ describe('toDomainServiceExpense', () => {
     expect(expense.amount.toReais()).toBe(123.45)
     expect(expense.description).toBe('Conta de luz')
   })
+
+  it('converte expenseDate para um Date de verdade quando a entity vem do driver real como string (coluna type: date)', () => {
+    // O driver `pg`/TypeORM devolve colunas `type: 'date'` como string
+    // ("2026-07-28"), nunca como instancia de Date, mesmo a entity estando
+    // tipada como Date — por isso forçamos aqui o cast `as unknown as Date`
+    // pra simular fielmente o runtime real (ver date-only.ts).
+    const expense = toDomainServiceExpense(
+      buildExpenseEntity({ expenseDate: '2026-07-28' as unknown as Date }),
+    )
+    expect(expense.expenseDate).toBeInstanceOf(Date)
+    expect(expense.expenseDate.toISOString().slice(0, 10)).toBe('2026-07-28')
+  })
 })
 
 describe('toDomainWorshipService', () => {
@@ -190,5 +202,15 @@ describe('toDomainWorshipService', () => {
     expect(service.tithes[0]?.id).toBe('t1')
     expect(service.expenses).toHaveLength(1)
     expect(service.expenses[0]?.id).toBe('e1')
+  })
+
+  it('converte serviceDate para um Date de verdade quando a entity vem do driver real como string (coluna type: date) — bug do GET .../export que quebrava com "toISOString is not a function"', () => {
+    // Mesma pegadinha do teste de expenseDate acima: em runtime, contra o
+    // Postgres real, `entity.serviceDate` e uma string, nao um Date.
+    const entity = buildWorshipServiceEntity({ serviceDate: '2026-07-28' as unknown as Date })
+    const service = toDomainWorshipService(entity, [], [])
+
+    expect(service.serviceDate).toBeInstanceOf(Date)
+    expect(service.serviceDate.toISOString().slice(0, 10)).toBe('2026-07-28')
   })
 })

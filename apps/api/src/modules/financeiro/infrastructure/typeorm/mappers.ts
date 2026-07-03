@@ -1,4 +1,5 @@
 import { Money } from '../../domain/value-objects/money.vo'
+import { fromDateOnlyString } from './date-only'
 import type {
   ImportOrigin,
   MonthlyReport,
@@ -51,7 +52,7 @@ export function toDomainServiceExpense(entity: ServiceExpenseEntity): ServiceExp
     id: entity.id,
     worshipServiceId: entity.worshipServiceId,
     description: entity.description,
-    expenseDate: entity.expenseDate,
+    expenseDate: fromDateOnlyString(entity.expenseDate),
     amount: Money.fromCents(entity.amountCents),
     createdAt: entity.createdAt,
   }
@@ -84,7 +85,7 @@ export function toDomainWorshipService(
 
   return {
     id: entity.id,
-    serviceDate: entity.serviceDate,
+    serviceDate: fromDateOnlyString(entity.serviceDate),
     offeringsCulto,
     offeringsSpecial,
     offeringsConstruction,
