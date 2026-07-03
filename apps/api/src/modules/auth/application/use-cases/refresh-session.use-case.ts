@@ -2,8 +2,7 @@ import type { UserRepository, RefreshTokenRepository } from '../../domain/reposi
 import type { TokenService } from '../../domain/services/token.service'
 import type { User } from '../../domain/entities/auth.entities'
 import { UnauthorizedError } from '../../../../shared-kernel/errors/domain-errors'
-
-const REFRESH_TOKEN_TTL_DAYS = 7
+import { REFRESH_TOKEN_TTL_DAYS } from '../constants'
 
 interface Input {
   refreshTokenValue: string

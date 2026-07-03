@@ -9,8 +9,14 @@ import { globalErrorHandler } from '../shared-kernel/http/error-handler'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
+import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
+import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
+import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
+import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
+import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
 import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bcrypt-password-hasher'
 import { JwtTokenService } from '../modules/auth/infrastructure/security/jwt-token.service'
 import type { RefreshToken, User } from '../modules/auth/domain/entities/auth.entities'
@@ -41,7 +47,7 @@ import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upl
 import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
 import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
 
-import { FakeUserRepository, FakeRefreshTokenRepository } from './fakes/auth.fakes'
+import { FakeUserRepository, FakeRefreshTokenRepository, FakeGoogleIdTokenVerifier } from './fakes/auth.fakes'
 import {
   FakeWorshipServiceRepository,
   FakeMonthlyReportRepository,
@@ -63,6 +69,7 @@ export interface TestApp {
   tokenService: JwtTokenService
   userRepository: FakeUserRepository
   refreshTokenRepository: FakeRefreshTokenRepository
+  googleIdTokenVerifier: FakeGoogleIdTokenVerifier
   worshipServiceRepository: FakeWorshipServiceRepository
   monthlyReportRepository: FakeMonthlyReportRepository
   auditLogRepository: FakeFinancialAuditLogRepository
@@ -88,11 +95,18 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
   const userRepository = new FakeUserRepository(options.users ?? [])
   const refreshTokenRepository = new FakeRefreshTokenRepository(options.refreshTokens ?? [])
   const passwordHasher = new BcryptPasswordHasher()
+  const googleIdTokenVerifier = new FakeGoogleIdTokenVerifier()
 
   const authController = new AuthController(
     new LoginUseCase(userRepository, refreshTokenRepository, passwordHasher, tokenService),
     new RefreshSessionUseCase(userRepository, refreshTokenRepository, tokenService),
     new LogoutUseCase(refreshTokenRepository, tokenService),
+    new RegisterUserUseCase(userRepository, refreshTokenRepository, passwordHasher, tokenService),
+    new GoogleLoginUseCase(userRepository, refreshTokenRepository, tokenService, googleIdTokenVerifier),
+  )
+  const userManagementController = new UserManagementController(
+    new ListUsersUseCase(userRepository),
+    new UpdateUserRoleUseCase(userRepository),
   )
 
   const worshipServiceRepository = new FakeWorshipServiceRepository()
@@ -139,6 +153,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
   )
 
   registerAuthRoutes(app, authController)
+  registerUserManagementRoutes(app, tokenService, userManagementController)
   registerFinanceiroRoutes(app, tokenService, worshipServiceController, monthlyReportController)
   registerImportRoutes(app, tokenService, importJobController, importJobRepository, wsRegistry)
   registerExportRoutes(app, tokenService, exportController)
@@ -151,6 +166,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     tokenService,
     userRepository,
     refreshTokenRepository,
+    googleIdTokenVerifier,
     worshipServiceRepository,
     monthlyReportRepository,
     auditLogRepository,

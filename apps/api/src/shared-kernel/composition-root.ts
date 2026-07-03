@@ -5,11 +5,18 @@ import type { FastifyInstance } from 'fastify'
 import { UserTypeOrmRepository, RefreshTokenTypeOrmRepository } from '../modules/auth/infrastructure/typeorm'
 import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bcrypt-password-hasher'
 import { JwtTokenService } from '../modules/auth/infrastructure/security/jwt-token.service'
+import { GoogleOAuth2IdTokenVerifier } from '../modules/auth/infrastructure/security/google-oauth2-id-token-verifier'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
+import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
+import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
+import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
+import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
+import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
 
 import { LocalImageStorageAdapter } from '../modules/uploads/infrastructure/storage/local-image-storage.adapter'
 import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
@@ -81,19 +88,40 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   if (!jwtSecret) {
     throw new Error('JWT_SECRET não definida')
   }
+  // Client ID OAuth 2.0 do Google Cloud Console (ver .env.example) — usado
+  // como audience na verificação do idToken de POST /auth/google (ver
+  // specs/cadastro-usuario-google-oauth.md). Valor público por design do
+  // fluxo de ID token, mas ainda assim exigido via env (mesmo tratamento de
+  // JWT_SECRET acima) pra trocar entre dev/produção sem hardcode.
+  const googleClientId = process.env.GOOGLE_CLIENT_ID
+  if (!googleClientId) {
+    throw new Error('GOOGLE_CLIENT_ID não definida')
+  }
 
   // auth
   const userRepository = new UserTypeOrmRepository(dataSource)
   const refreshTokenRepository = new RefreshTokenTypeOrmRepository(dataSource)
   const passwordHasher = new BcryptPasswordHasher()
   const tokenService = new JwtTokenService(jwtSecret)
+  const googleIdTokenVerifier = new GoogleOAuth2IdTokenVerifier(googleClientId)
 
   const authController = new AuthController(
     new LoginUseCase(userRepository, refreshTokenRepository, passwordHasher, tokenService),
     new RefreshSessionUseCase(userRepository, refreshTokenRepository, tokenService),
     new LogoutUseCase(refreshTokenRepository, tokenService),
+    new RegisterUserUseCase(userRepository, refreshTokenRepository, passwordHasher, tokenService),
+    new GoogleLoginUseCase(userRepository, refreshTokenRepository, tokenService, googleIdTokenVerifier),
   )
   registerAuthRoutes(app, authController)
+
+  // gestão de usuários (GET /admin/users, PATCH /admin/users/:id/role) —
+  // requireRole('super_admin') exclusivamente, ver
+  // specs/cadastro-usuario-google-oauth.md.
+  const userManagementController = new UserManagementController(
+    new ListUsersUseCase(userRepository),
+    new UpdateUserRoleUseCase(userRepository),
+  )
+  registerUserManagementRoutes(app, tokenService, userManagementController)
 
   // posts-events — rotas públicas de leitura (sem auth, consumidas por
   // apps/site) + rotas de admin protegidas por requireRole('content_admin',
