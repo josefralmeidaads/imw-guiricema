@@ -3,8 +3,11 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { DashboardLayout } from './components/layout/dashboard-layout'
 import { useAuth } from './modules/auth/auth-context'
 import { LoginPage } from './modules/auth/login-page'
+import { PendingApprovalPage } from './modules/auth/pending-approval-page'
+import { RegisterPage } from './modules/auth/register-page'
 import { RoleGuard } from './modules/auth/role-guard'
 import { ContentPage } from './modules/content/content-page'
+import { UsersPage } from './modules/users/users-page'
 import { DashboardHomePage } from './pages/dashboard-home-page'
 
 // `content_admin` nunca deve nem baixar o chunk do financeiro (Recharts é
@@ -24,6 +27,13 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/cadastro" element={<RegisterPage />} />
+
+      {/* Rota irmã do DashboardLayout (não filha) — quem tem role: null nunca
+          deve ver sidebar nem qualquer rota de módulo (ver
+          specs/cadastro-usuario-google-oauth.md). RoleGuard redireciona pra cá
+          automaticamente; não precisa de guard extra aqui. */}
+      <Route path="/pendente" element={<PendingApprovalPage />} />
 
       <Route
         element={
@@ -50,6 +60,15 @@ export function AppRouter() {
               <Suspense fallback={<RouteLoadingFallback />}>
                 <FinanceiroPlaceholderPage />
               </Suspense>
+            </RoleGuard>
+          }
+        />
+
+        <Route
+          path="/usuarios"
+          element={
+            <RoleGuard allow={['super_admin']}>
+              <UsersPage />
             </RoleGuard>
           }
         />

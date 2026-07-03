@@ -5,8 +5,9 @@ import axios from 'axios'
 import { LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth-context'
+import { GoogleAuthButton } from './google-auth-button'
 
 interface LoginRedirectState {
   from?: string
@@ -77,6 +78,21 @@ export function LoginPage() {
               {isSubmitting ? 'Entrando…' : 'Entrar'}
             </Button>
           </form>
+
+          <div className="my-4 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+            <span className="h-px flex-1 bg-border" />
+            ou
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
+          <GoogleAuthButton label="Entrar com Google" />
+
+          <p className="mt-4 text-center text-sm text-muted">
+            Não tem conta?{' '}
+            <Link to="/cadastro" className="font-medium text-ink underline underline-offset-2">
+              Cadastre-se
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

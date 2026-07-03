@@ -1,4 +1,4 @@
-import { FileText, LayoutDashboard, LogOut, Wallet } from 'lucide-react'
+import { FileText, LayoutDashboard, LogOut, Users, Wallet } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import type { UserRole } from '@imw/shared'
 import { useAuth } from '../../modules/auth/auth-context'
@@ -19,6 +19,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/': 'Visão geral',
   '/conteudo': 'Notícias & Eventos',
   '/financeiro': 'Financeiro',
+  '/usuarios': 'Usuários',
 }
 
 function navLinkClassName({ isActive }: { isActive: boolean }): string {
@@ -38,6 +39,7 @@ export function DashboardLayout() {
 
   const canSeeConteudo = user?.role === 'content_admin' || user?.role === 'super_admin'
   const canSeeFinanceiro = user?.role === 'financial_manager' || user?.role === 'super_admin'
+  const canSeeUsuarios = user?.role === 'super_admin'
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Painel administrativo'
 
   const handleLogout = async (): Promise<void> => {
@@ -72,9 +74,21 @@ export function DashboardLayout() {
               Financeiro
             </NavLink>
           ) : null}
+
+          {canSeeUsuarios ? (
+            <NavLink to="/usuarios" className={navLinkClassName}>
+              <Users size={20} strokeWidth={1.75} aria-hidden="true" />
+              Usuários
+            </NavLink>
+          ) : null}
         </nav>
 
-        {user ? (
+        {/* `user.role` é tipado como `UserRole | null` (ver auth-context.tsx),
+            mas quem chega até este layout já passou pelo RoleGuard, que
+            redireciona role: null para /pendente antes daqui — na prática
+            nunca é null neste ponto. Guard defensivo mesmo assim, só pra
+            satisfazer o tipo sem precisar de `Record<UserRole | null, ...>`. */}
+        {user?.role ? (
           <div className="mt-4 rounded-md bg-subtle p-3">
             <p className="text-sm font-semibold text-ink">{ROLE_LABELS[user.role]}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted">{ROLE_DESCRIPTIONS[user.role]}</p>

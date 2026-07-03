@@ -28,6 +28,14 @@ export function RoleGuard({ allow, children }: RoleGuardProps) {
     return null
   }
 
+  // Cadastro (local ou Google) nasce com role: null — nunca libera acesso
+  // automático, só um super_admin promove depois (ver
+  // specs/cadastro-usuario-google-oauth.md). Manda pra tela de "aguardando
+  // aprovação" em vez de tentar `allow.includes(null)`.
+  if (user.role === null) {
+    return <Navigate to="/pendente" replace />
+  }
+
   const isAllowed = user.role === 'super_admin' || allow.includes(user.role)
   if (!isAllowed) {
     // Rota sem permissão nunca revela que existe — redireciona pro dashboard.
