@@ -1,4 +1,4 @@
-import type { PostStatus, PostType } from '@imw/shared'
+import type { ContentFreshnessResponseDto, PostStatus, PostType } from '@imw/shared'
 
 /**
  * Shape da resposta HTTP pública de `/posts` e `/posts/:id`, espelhando
@@ -34,11 +34,5 @@ export interface CarouselImageResponse {
   createdAt: string
 }
 
-/**
- * Shape da resposta HTTP pública de `/content/freshness`.
- * TODO: importar de `@imw/shared` quando `packages/shared/schemas/content-freshness.ts`
- * existir (endpoint ainda está sendo implementado em paralelo em `apps/api`).
- */
-export interface ContentFreshnessResponse {
-  latestUpdatedAt: string | null
-}
+/** Shape da resposta HTTP pública de `/content/freshness` — validada por `contentFreshnessResponseSchema` em `@imw/shared`. */
+export type ContentFreshnessResponse = ContentFreshnessResponseDto

@@ -22,9 +22,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm'
  * down() é destrutivo se aplicado depois que a coluna já estiver em uso: perde
  * o histórico de `updated_at` de todas as linhas de carousel_image.
  *
- * Revisada pelo subagent migration-reviewer antes de aplicar em produção —
- * esta migration NÃO foi executada contra nenhum Postgres como parte desta
- * tarefa.
+ * Aplicada no Postgres de dev local e revisada pelo subagent
+ * migration-reviewer (sem bloqueio) antes de promover pra staging/produção.
  */
 export class AddUpdatedAtToCarouselImage1700000000004 implements MigrationInterface {
   name = 'AddUpdatedAtToCarouselImage1700000000004'
