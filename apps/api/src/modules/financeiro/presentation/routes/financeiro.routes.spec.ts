@@ -100,3 +100,51 @@ describe('GET /financeiro/worship-services — RBAC', () => {
     expect(response.statusCode).toBe(401)
   })
 })
+
+/**
+ * Ver specs/posts-eventos-crud.md, critério de aceite 4: "content_admin não
+ * consegue acessar nenhuma rota de /financeiro/* (nem UI, nem API — 403 do
+ * backend)". Reaproveita buildTestApp() + os mesmos fakes em memória já
+ * usados acima (specs/auth-rbac.md) — só adiciona cobertura explícita em
+ * mais rotas de /financeiro/* para provar que o bloqueio não é um acidente
+ * de uma única rota, e sim do preHandler compartilhado
+ * (requireRole('financial_manager', 'super_admin')) — ver
+ * registerFinanceiroRoutes em financeiro.routes.ts.
+ */
+describe('content_admin bloqueado em qualquer rota de /financeiro/* (specs/posts-eventos-crud.md)', () => {
+  // Fastify valida o schema do body ANTES do preHandler rodar (validation
+  // vem antes de preHandler no lifecycle) — por isso os payloads de POST
+  // aqui precisam ser válidos pelo schema Zod da rota; senão o teste
+  // provaria só "400 antes de chegar no requireRole", não o 403 do RBAC.
+  const financeiroRoutes: {
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+    url: string
+    payload?: Record<string, unknown>
+  }[] = [
+    { method: 'GET', url: '/financeiro/worship-services?month=2&year=2026' },
+    { method: 'POST', url: '/financeiro/worship-services', payload: { serviceDate: '2026-02-08' } },
+    { method: 'GET', url: '/financeiro/monthly-reports?month=2&year=2026' },
+    {
+      method: 'POST',
+      url: '/financeiro/monthly-reports',
+      payload: { month: 2, year: 2026, expenseBreakdown: {} },
+    },
+  ]
+
+  it.each(financeiroRoutes)('retorna 403 em $method $url para um token de content_admin', async ({ method, url, payload }) => {
+    const { app, tokenService } = await buildTestApp()
+    const token = tokenService.signAccessToken({ sub: 'user-content-admin', role: 'content_admin' })
+
+    // exactOptionalPropertyTypes: `payload` só entra no objeto quando existe
+    // (rotas GET não têm body) — passar `payload: undefined` explícito não é
+    // o mesmo que omitir a propriedade.
+    const response = await app.inject({
+      method,
+      url,
+      headers: { authorization: `Bearer ${token}` },
+      ...(payload ? { payload } : {}),
+    })
+
+    expect(response.statusCode).toBe(403)
+  })
+})

@@ -19,6 +19,7 @@ import type { UseCarouselImagesResult } from '../hooks/use-carousel-images'
 import type { UsePostsResult } from '../hooks/use-posts'
 import { useContentUiStore } from '../store'
 import type { CarouselImageDto } from '../types'
+import { buildReorderPayload } from '../lib/reorder'
 import { CarouselFormSheet } from './carousel-form-sheet'
 
 function CarouselItemMeta({ item, posts }: { item: CarouselImageDto; posts: UsePostsResult['posts'] }) {
@@ -97,8 +98,9 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
   const handleDragEnd = (): void => {
     if (!draggingId) return
     setDraggingId(null)
-    const payload = { items: localItems.map((item, index) => ({ id: item.id, order: index })) }
-    void carousel.reorderCarouselImages(payload)
+    // 1 único payload com todos os itens afetados -> 1 única requisição
+    // (ver buildReorderPayload e specs/posts-eventos-crud.md, critério 3).
+    void carousel.reorderCarouselImages(buildReorderPayload(localItems))
   }
 
   const handleConfirmDelete = async (): Promise<void> => {
