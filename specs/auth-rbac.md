@@ -20,6 +20,6 @@ Definir o fluxo de login e controle de acesso para os 3 perfis do sistema: visit
 - [ ] Rota financeira sem token → `401`
 - [ ] Rota financeira com token de `content_admin` → `403`
 - [ ] Rota financeira com token de `financial_manager` → `200`
-- [ ] Front: `content_admin` não vê o item de menu "Financeiro", nem o bundle da rota é baixado
+- [x] Front: `content_admin` não vê o item de menu "Financeiro", nem o bundle da rota é baixado — `dashboard-layout.tsx` (`canSeeFinanceiro`) esconde o item, `router.tsx` usa `React.lazy` + `RoleGuard` com return antecipado, então o `import()` do chunk nunca é avaliado para quem não tem o role
 - [ ] Refresh token expirado ou revogado força novo login, sem loop de erro silencioso
 - [ ] Usuário novo via Google OAuth não acessa nenhum módulo restrito até ter role atribuído
