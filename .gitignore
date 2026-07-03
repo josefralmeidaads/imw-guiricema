@@ -8,5 +8,6 @@ coverage/
 !.env.example
 *.log
 .DS_Store
+~$*
 .vscode/*.log
 .claude/settings.local.json
