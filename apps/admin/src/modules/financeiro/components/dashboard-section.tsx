@@ -74,8 +74,13 @@ const EXPENSE_LABELS: Record<keyof MonthlyReportExpenseBreakdownDto, string> = {
   others: 'Outras',
 }
 
-function getPreviousPeriod(month: number, year: number): { month: number; year: number } {
+export function getPreviousPeriod(month: number, year: number): { month: number; year: number } {
   return month === 1 ? { month: 12, year: year - 1 } : { month: month - 1, year }
+}
+
+/** Comparativo "ano a ano" (ver specs/dashboard-financeiro-filtros.md): mesmo mês, ano anterior. */
+export function getPreviousYearPeriod(month: number, year: number): { month: number; year: number } {
+  return { month, year: year - 1 }
 }
 
 interface EffectiveTotals {
@@ -227,16 +232,25 @@ interface DashboardSectionProps {
 export function DashboardSection({ services, report }: DashboardSectionProps) {
   const selectedMonth = useFinanceiroUiStore((state) => state.selectedMonth)
   const selectedYear = useFinanceiroUiStore((state) => state.selectedYear)
-  const compareWithPreviousMonth = useFinanceiroUiStore((state) => state.compareWithPreviousMonth)
+  const comparisonMode = useFinanceiroUiStore((state) => state.comparisonMode)
+  const compareEnabled = comparisonMode !== 'none'
 
-  const { month: prevMonth, year: prevYear } = getPreviousPeriod(selectedMonth, selectedYear)
+  const { month: comparedMonth, year: comparedYear } =
+    comparisonMode === 'previous_year'
+      ? getPreviousYearPeriod(selectedMonth, selectedYear)
+      : getPreviousPeriod(selectedMonth, selectedYear)
 
   const [previousReport, setPreviousReport] = useState<MonthlyReportDto | null>(null)
   const [previousServices, setPreviousServices] = useState<WorshipServiceDto[]>([])
 
   useEffect(() => {
+    if (!compareEnabled) {
+      setPreviousReport(null)
+      setPreviousServices([])
+      return
+    }
     let cancelled = false
-    Promise.all([fetchMonthlyReport(prevMonth, prevYear), fetchWorshipServices(prevMonth, prevYear)])
+    Promise.all([fetchMonthlyReport(comparedMonth, comparedYear), fetchWorshipServices(comparedMonth, comparedYear)])
       .then(([reportData, servicesData]) => {
         if (cancelled) return
         setPreviousReport(reportData)
@@ -249,7 +263,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
     return () => {
       cancelled = true
     }
-  }, [prevMonth, prevYear])
+  }, [compareEnabled, comparedMonth, comparedYear])
 
   const trend = useMonthlyTrend(selectedMonth, selectedYear)
 
@@ -331,7 +345,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           </CardHeader>
           <CardContent className="flex items-center justify-between">
             <span className="text-xl font-bold text-ink">{formatBRL(totals.finalBalance)}</span>
-            {compareWithPreviousMonth ? (
+            {compareEnabled ? (
               <DeltaIndicator current={totals.finalBalance} previous={previousTotals.finalBalance} />
             ) : null}
           </CardContent>
@@ -342,7 +356,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           </CardHeader>
           <CardContent className="flex items-center justify-between">
             <span className="text-xl font-bold text-ink">{formatBRL(totals.totalIncome)}</span>
-            {compareWithPreviousMonth ? (
+            {compareEnabled ? (
               <DeltaIndicator current={totals.totalIncome} previous={previousTotals.totalIncome} />
             ) : null}
           </CardContent>
@@ -353,7 +367,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           </CardHeader>
           <CardContent className="flex items-center justify-between">
             <span className="text-xl font-bold text-ink">{formatBRL(totals.totalExpenses)}</span>
-            {compareWithPreviousMonth ? (
+            {compareEnabled ? (
               <DeltaIndicator current={totals.totalExpenses} previous={previousTotals.totalExpenses} />
             ) : null}
           </CardContent>
@@ -365,7 +379,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           </CardHeader>
           <CardContent className="flex items-center justify-between">
             <span className="text-xl font-bold text-ink">{formatBRL(totals.cotaAmount)}</span>
-            {compareWithPreviousMonth ? (
+            {compareEnabled ? (
               <DeltaIndicator current={totals.cotaAmount} previous={previousTotals.cotaAmount} />
             ) : null}
           </CardContent>
