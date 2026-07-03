@@ -26,6 +26,8 @@ describe('GET /financeiro/imports/:jobId/status', () => {
       uploadedById: 'user-financial-manager',
       createdAt: new Date('2026-06-01T10:00:00.000Z'),
       finishedAt: new Date('2026-06-01T10:00:05.000Z'),
+      storedFilePath: '/fake-storage/arquivo-de-teste.xlsx',
+      compressed: false,
       ...overrides,
     }
   }

@@ -5,6 +5,11 @@ export interface CreateImportJobInput {
   fileHash: string
   importType: ImportJobType
   uploadedById: string
+  /** Ver SpreadsheetStoragePort — preenchido pelo EnqueueImportUseCase, que
+   *  já grava o arquivo em disco ANTES de criar o ImportJob (ver
+   *  specs/dropzone-import-financeiro.md). */
+  storedFilePath: string | null
+  compressed: boolean
 }
 
 export interface MarkImportJobDoneInput {
@@ -39,4 +44,10 @@ export interface ImportJobRepository {
   /** Reabre um ImportJob que falhou pra uma nova tentativa, reaproveitando a
    *  mesma linha (fileHash é unique — não dá pra criar uma segunda). */
   resetForRetry(id: string): Promise<void>
+  /** Atualiza a referência do arquivo em disco de um ImportJob já existente —
+   *  usado no caminho de retry (o job já existe, resetForRetry só limpa
+   *  progresso/status; o arquivo é regravado e sua referência precisa ser
+   *  atualizada separadamente). Ver EnqueueImportUseCase e
+   *  specs/dropzone-import-financeiro.md. */
+  setStorageInfo(id: string, storedFilePath: string, compressed: boolean): Promise<void>
 }

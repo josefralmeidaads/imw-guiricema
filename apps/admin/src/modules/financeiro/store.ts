@@ -4,12 +4,15 @@ import type { MonthlyReportDto, WorshipServiceDto } from './types'
 /**
  * Estado de UI local do módulo financeiro — filtro de período compartilhado
  * entre dashboard e lançamentos, aba ativa, Sheet aberto/fechado, alvo de
- * exclusão pendente de confirmação. Nada aqui é dado de servidor (isso vive
- * nos hooks `use-worship-services`/`use-monthly-report`); é só o "estado de
- * tela" que o CLAUDE.md do admin manda colocar em Zustand em vez de mais um
- * Context (ver apps/admin/CLAUDE.md, "Gerenciamento de estado"). Redux não
- * entra nesta rodada — não há estado de domínio compartilhado entre módulos
- * distantes ainda (isso só chega com a fila de import).
+ * exclusão pendente de confirmação, painel de importação aberto/fechado.
+ * Nada aqui é dado de servidor (isso vive nos hooks
+ * `use-worship-services`/`use-monthly-report`); é só o "estado de tela" que
+ * o CLAUDE.md do admin manda colocar em Zustand em vez de mais um Context
+ * (ver apps/admin/CLAUDE.md, "Gerenciamento de estado"). A fila de jobs de
+ * import em si (múltiplos uploads simultâneos, atualizada por eventos
+ * assíncronos de WebSocket) é estado de DOMÍNIO compartilhado — essa vive no
+ * Redux (`apps/admin/src/store`, `modules/financeiro/store/import-jobs.slice.ts`),
+ * não aqui.
  */
 export type MainTab = 'dashboard' | 'lancamentos'
 export type LancamentosSubTab = 'cultos' | 'relatorios'
@@ -64,6 +67,11 @@ interface FinanceiroUiState {
   relatorioToDelete: MonthlyReportDto | null
   requestDeleteRelatorio: (report: MonthlyReportDto) => void
   cancelDeleteRelatorio: () => void
+
+  /** Painel de "Importar planilha" (escolha do tipo + dropzone) aberto/fechado — a fila de jobs em si é estado de domínio e vive no Redux (ver `modules/financeiro/store/import-jobs.slice.ts`). */
+  importPanelOpen: boolean
+  openImportPanel: () => void
+  closeImportPanel: () => void
 }
 
 const now = new Date()
@@ -99,4 +107,8 @@ export const useFinanceiroUiStore = create<FinanceiroUiState>((set) => ({
   relatorioToDelete: null,
   requestDeleteRelatorio: (report) => set({ relatorioToDelete: report }),
   cancelDeleteRelatorio: () => set({ relatorioToDelete: null }),
+
+  importPanelOpen: false,
+  openImportPanel: () => set({ importPanelOpen: true }),
+  closeImportPanel: () => set({ importPanelOpen: false }),
 }))

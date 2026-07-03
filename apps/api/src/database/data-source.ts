@@ -21,6 +21,7 @@ import { AnalyticsSummaryEntity } from './entities/analytics-summary.entity'
 import { CreateFinanceiroTables1700000000000 } from './migrations/1700000000000-CreateFinanceiroTables'
 import { CreateCoreTables1700000000001 } from './migrations/1700000000001-CreateCoreTables'
 import { AddIsStaleToMonthlyReport1700000000002 } from './migrations/1700000000002-AddIsStaleToMonthlyReport'
+import { AddStorageInfoToImportJob1700000000003 } from './migrations/1700000000003-AddStorageInfoToImportJob'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -60,5 +61,10 @@ export const AppDataSource = new DataSource({
     PostEntity,
     AnalyticsSummaryEntity,
   ],
-  migrations: [CreateFinanceiroTables1700000000000, CreateCoreTables1700000000001, AddIsStaleToMonthlyReport1700000000002],
+  migrations: [
+    CreateFinanceiroTables1700000000000,
+    CreateCoreTables1700000000001,
+    AddIsStaleToMonthlyReport1700000000002,
+    AddStorageInfoToImportJob1700000000003,
+  ],
 })

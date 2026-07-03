@@ -3,6 +3,7 @@ import { ImportHashConflictError } from '../../domain/repositories/import-job.re
 import type { ImportQueuePort } from '../../domain/services/import-queue.port'
 import type { ImportJob, ImportJobType } from '../../domain/entities/import-job.entity'
 import { hashFileContent } from '../../domain/services/hash-file'
+import type { SpreadsheetStoragePort } from '../../domain/services/spreadsheet-storage.port'
 
 export interface EnqueueImportInput {
   fileName: string
@@ -27,11 +28,18 @@ export type EnqueueImportResult = { duplicate: false; jobId: string } | { duplic
  * pelo `ImportHashConflictError` que o repository lança ao capturar a
  * violação de constraint do banco — nunca deixa estourar 500 pro cliente
  * (ver apps/api/src/modules/financeiro/CLAUDE.md).
+ *
+ * O arquivo original é gravado em disco via SpreadsheetStoragePort SEMPRE
+ * antes de criar/reabrir o ImportJob e antes de publicar na fila — o payload
+ * do BullMQ carrega só `{ importJobId }` (ver
+ * specs/dropzone-import-financeiro.md), nunca mais o conteúdo do arquivo em
+ * base64.
  */
 export class EnqueueImportUseCase {
   constructor(
     private readonly repository: ImportJobRepository,
     private readonly queue: ImportQueuePort,
+    private readonly storage: SpreadsheetStoragePort,
   ) {}
 
   async execute(input: EnqueueImportInput): Promise<EnqueueImportResult> {
@@ -40,12 +48,16 @@ export class EnqueueImportUseCase {
 
     if (existing) {
       if (existing.status === 'failed') {
+        const stored = await this.storage.store(input.fileBuffer, input.fileName)
         await this.repository.resetForRetry(existing.id)
-        await this.enqueueOrMarkFailed(existing.id, input.fileBuffer)
+        await this.repository.setStorageInfo(existing.id, stored.path, stored.compressed)
+        await this.enqueueOrMarkFailed(existing.id)
         return { duplicate: false, jobId: existing.id }
       }
       return { duplicate: true, job: existing }
     }
+
+    const stored = await this.storage.store(input.fileBuffer, input.fileName)
 
     try {
       const created = await this.repository.create({
@@ -53,8 +65,10 @@ export class EnqueueImportUseCase {
         fileHash,
         importType: input.importType,
         uploadedById: input.uploadedById,
+        storedFilePath: stored.path,
+        compressed: stored.compressed,
       })
-      await this.enqueueOrMarkFailed(created.id, input.fileBuffer)
+      await this.enqueueOrMarkFailed(created.id)
       return { duplicate: false, jobId: created.id }
     } catch (error) {
       if (error instanceof ImportHashConflictError) {
@@ -67,9 +81,9 @@ export class EnqueueImportUseCase {
     }
   }
 
-  private async enqueueOrMarkFailed(importJobId: string, fileBuffer: Buffer): Promise<void> {
+  private async enqueueOrMarkFailed(importJobId: string): Promise<void> {
     try {
-      await this.queue.enqueue({ importJobId, fileBase64: fileBuffer.toString('base64') })
+      await this.queue.enqueue({ importJobId })
     } catch (error) {
       await this.repository.markFailed(importJobId, 'Falha ao enfileirar job de importação')
       throw error

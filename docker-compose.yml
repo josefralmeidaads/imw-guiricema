@@ -42,3 +42,9 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  # Pro FINANCEIRO_UPLOADS_DIR (ver apps/api/.env.example e
+  # specs/dropzone-import-financeiro.md) quando a API for containerizada —
+  # monta em /app/uploads/financeiro no serviço "api" nesse momento. Sem
+  # isso, o .xlsx original persistido pela importação financeira se perderia
+  # a cada restart do container.
+  financeiro_uploads:

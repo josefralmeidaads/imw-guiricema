@@ -44,6 +44,8 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
       errorCount: 0,
       errorLog: null,
       finishedAt: null,
+      storedFilePath: input.storedFilePath,
+      compressed: input.compressed,
     })
 
     try {
@@ -115,5 +117,9 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
       errorLog: null,
       finishedAt: null,
     })
+  }
+
+  async setStorageInfo(id: string, storedFilePath: string, compressed: boolean): Promise<void> {
+    await this.importJobs.update(id, { storedFilePath, compressed })
   }
 }

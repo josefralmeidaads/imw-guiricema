@@ -24,11 +24,16 @@ import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/us
 import { GetMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/get-monthly-report.use-case'
 import { UpdateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/update-monthly-report.use-case'
 import { EnqueueImportUseCase } from '../modules/financeiro/application/use-cases/enqueue-import.use-case'
+import { ExportWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/export-worship-service.use-case'
+import { ExportMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/export-monthly-report.use-case'
 import { WorshipServiceController } from '../modules/financeiro/presentation/controllers/worship-service.controller'
 import { MonthlyReportController } from '../modules/financeiro/presentation/controllers/monthly-report.controller'
 import { ImportJobController } from '../modules/financeiro/presentation/controllers/import-job.controller'
+import { ExportController } from '../modules/financeiro/presentation/controllers/export.controller'
 import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
 import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
+import { registerExportRoutes } from '../modules/financeiro/presentation/routes/export.routes'
+import { ExceljsWorkbookExportAdapter } from '../modules/financeiro/infrastructure/export/exceljs-workbook-export.adapter'
 import { WebSocketJobRegistry } from '../shared-kernel/websocket/websocket-job-registry'
 import type { ImportProgressMessage } from '../modules/financeiro/infrastructure/queue/import-queue-events'
 
@@ -43,6 +48,7 @@ import {
   FakeFinancialAuditLogRepository,
   FakeImportJobRepository,
   FakeImportQueuePort,
+  FakeSpreadsheetStorageAdapter,
 } from './fakes/financeiro.fakes'
 import { FakeImageStorageAdapter } from './fakes/uploads.fakes'
 
@@ -62,6 +68,7 @@ export interface TestApp {
   auditLogRepository: FakeFinancialAuditLogRepository
   importJobRepository: FakeImportJobRepository
   importQueuePort: FakeImportQueuePort
+  spreadsheetStorage: FakeSpreadsheetStorageAdapter
   wsRegistry: WebSocketJobRegistry<ImportProgressMessage>
   imageStorage: FakeImageStorageAdapter
 }
@@ -107,8 +114,9 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
 
   const importJobRepository = new FakeImportJobRepository()
   const importQueuePort = new FakeImportQueuePort()
+  const spreadsheetStorage = new FakeSpreadsheetStorageAdapter()
   const importJobController = new ImportJobController(
-    new EnqueueImportUseCase(importJobRepository, importQueuePort),
+    new EnqueueImportUseCase(importJobRepository, importQueuePort, spreadsheetStorage),
     importJobRepository,
   )
   const wsRegistry = new WebSocketJobRegistry<ImportProgressMessage>()
@@ -125,9 +133,15 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
   await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } })
   await app.register(websocket)
 
+  const exportController = new ExportController(
+    new ExportWorshipServiceUseCase(worshipServiceRepository, new ExceljsWorkbookExportAdapter()),
+    new ExportMonthlyReportUseCase(monthlyReportRepository, new ExceljsWorkbookExportAdapter()),
+  )
+
   registerAuthRoutes(app, authController)
   registerFinanceiroRoutes(app, tokenService, worshipServiceController, monthlyReportController)
   registerImportRoutes(app, tokenService, importJobController, importJobRepository, wsRegistry)
+  registerExportRoutes(app, tokenService, exportController)
   registerUploadRoutes(app, tokenService, uploadController)
 
   await app.ready()
@@ -142,6 +156,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     auditLogRepository,
     importJobRepository,
     importQueuePort,
+    spreadsheetStorage,
     wsRegistry,
     imageStorage,
   }

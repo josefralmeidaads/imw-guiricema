@@ -6,6 +6,7 @@ import type { CreateWorshipServiceUseCase } from '../../application/use-cases/cr
 import type { CreateMonthlyReportUseCase } from '../../application/use-cases/create-monthly-report.use-case'
 import type { ImportJobRepository } from '../../domain/repositories/import-job.repository'
 import type { ImportRowError } from '../../domain/entities/import-job.entity'
+import type { SpreadsheetStoragePort } from '../../domain/services/spreadsheet-storage.port'
 import { parseWorshipServiceWorkbook } from '../parsers/excel-worship-service.parser'
 import { parseMonthlyReportWorkbook } from '../parsers/excel-monthly-report.parser'
 import { IMPORT_QUEUE_NAME, type ImportJobPayload } from './import-queue'
@@ -15,6 +16,7 @@ export interface ImportWorkerDependencies {
   importJobRepository: ImportJobRepository
   createWorshipServiceUseCase: CreateWorshipServiceUseCase
   createMonthlyReportUseCase: CreateMonthlyReportUseCase
+  spreadsheetStorage: SpreadsheetStoragePort
 }
 
 interface FinalizeOutcome {
@@ -44,10 +46,13 @@ export function createImportWorker(deps: ImportWorkerDependencies): Worker<Impor
   return new Worker<ImportJobPayload, void>(
     IMPORT_QUEUE_NAME,
     async (job: Job<ImportJobPayload>) => {
-      const { importJobId, fileBase64 } = job.data
+      const { importJobId } = job.data
       const importJob = await deps.importJobRepository.findById(importJobId)
       if (!importJob) {
         throw new Error(`ImportJob ${importJobId} não encontrado`)
+      }
+      if (!importJob.storedFilePath) {
+        throw new Error(`ImportJob ${importJobId} não tem arquivo armazenado (storedFilePath ausente)`)
       }
 
       try {
@@ -58,7 +63,10 @@ export function createImportWorker(deps: ImportWorkerDependencies): Worker<Impor
           await deps.importJobRepository.updateProgress(importJobId, { processedRows, totalRows })
         }
 
-        const buffer = Buffer.from(fileBase64, 'base64')
+        const buffer = await deps.spreadsheetStorage.read({
+          path: importJob.storedFilePath,
+          compressed: importJob.compressed,
+        })
         const workbook = new ExcelJS.Workbook()
         // exceljs declara, no topo do seu próprio index.d.ts (dentro do escopo
         // do módulo, já que o arquivo tem `export`), um `Buffer` LOCAL

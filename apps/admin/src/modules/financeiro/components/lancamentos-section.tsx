@@ -1,4 +1,4 @@
-import { FileText, Inbox, Pencil, Trash2, Upload } from 'lucide-react'
+import { Download, FileText, Inbox, Pencil, Trash2, Upload } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -15,11 +15,15 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  toast,
 } from '@imw/ui-kit'
 import type { UseWorshipServicesResult } from '../hooks/use-worship-services'
 import type { UseMonthlyReportResult } from '../hooks/use-monthly-report'
+import { exportMonthlyReportRequest, exportWorshipServiceRequest } from '../api'
 import { formatBRL } from '../lib/money'
 import { useFinanceiroUiStore, type LancamentosSubTab } from '../store'
+import { ImportPanel } from './import-panel'
+import type { MonthlyReportDto, WorshipServiceDto } from '../types'
 
 const MONTHS = [
   'Janeiro',
@@ -35,6 +39,18 @@ const MONTHS = [
   'Novembro',
   'Dezembro',
 ]
+
+/** Dispara o download de um blob via link temporário — padrão simples sem dependências extras. */
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
 
 function CultosTableSkeleton() {
   return (
@@ -72,6 +88,35 @@ export function LancamentosSection({ services, report }: LancamentosSectionProps
   const openEditRelatorio = useFinanceiroUiStore((state) => state.openEditRelatorio)
   const requestDeleteRelatorio = useFinanceiroUiStore((state) => state.requestDeleteRelatorio)
 
+  const openImportPanel = useFinanceiroUiStore((state) => state.openImportPanel)
+
+  const handleExportCulto = async (service: WorshipServiceDto): Promise<void> => {
+    try {
+      const blob = await exportWorshipServiceRequest(service.id)
+      const dateLabel = new Date(service.serviceDate).toISOString().slice(0, 10)
+      downloadBlob(blob, `culto-${dateLabel}.xlsx`)
+    } catch {
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao exportar culto',
+        description: 'Não foi possível gerar a planilha. Tente novamente.',
+      })
+    }
+  }
+
+  const handleExportRelatorio = async (target: MonthlyReportDto): Promise<void> => {
+    try {
+      const blob = await exportMonthlyReportRequest(target.id)
+      downloadBlob(blob, `relatorio-${String(target.month).padStart(2, '0')}-${target.year}.xlsx`)
+    } catch {
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao exportar relatório',
+        description: 'Não foi possível gerar a planilha. Tente novamente.',
+      })
+    }
+  }
+
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -84,9 +129,8 @@ export function LancamentosSection({ services, report }: LancamentosSectionProps
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled
-            title="Em breve"
-            className="flex items-center gap-2 rounded-sm border border-border bg-surface px-4 py-2.5 text-sm font-medium text-muted opacity-50"
+            onClick={openImportPanel}
+            className="flex items-center gap-2 rounded-sm border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
           >
             <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
             Importar planilha
@@ -99,6 +143,8 @@ export function LancamentosSection({ services, report }: LancamentosSectionProps
           </Button>
         </div>
       </div>
+
+      <ImportPanel onWorshipServicesChanged={services.reload} onMonthlyReportChanged={report.reload} />
 
       <Tabs value={lancamentosSubTab} onValueChange={(value) => setLancamentosSubTab(value as LancamentosSubTab)}>
         <TabsList>
@@ -157,6 +203,14 @@ export function LancamentosSection({ services, report }: LancamentosSectionProps
                       <TableCell className="text-right font-semibold">{formatBRL(service.netTotal)}</TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleExportCulto(service)}
+                            aria-label="Exportar lançamento de culto para planilha"
+                            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
+                          >
+                            <Download size={18} strokeWidth={1.75} aria-hidden="true" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => openEditCulto(service)}
@@ -253,6 +307,16 @@ export function LancamentosSection({ services, report }: LancamentosSectionProps
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (report.report) void handleExportRelatorio(report.report)
+                        }}
+                        aria-label="Exportar relatório mensal para planilha"
+                        className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
+                      >
+                        <Download size={18} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => report.report && openEditRelatorio(report.report)}

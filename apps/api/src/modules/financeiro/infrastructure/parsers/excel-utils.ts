@@ -87,6 +87,62 @@ export function monthNameToNumber(value: unknown): number | null {
   return MONTH_NAMES_PT[key] ?? null
 }
 
+// Nome "bonito" (capitalizado, com acento) por número de mês — inverso de
+// MONTH_NAMES_PT, usado pelo writer de export (monthly-report-workbook-writer.ts)
+// pra escrever de volta o mesmo formato de rótulo que o template original usa
+// (ex: "Fevereiro", ver docs/ExcellExample/relatorio_financeiro_imw_guiricema.xlsx
+// célula C4). MONTH_NAMES_PT continua sendo a única fonte de verdade da lista
+// de meses — este mapa é derivado dele em vez de duplicar os nomes.
+const MONTH_NUMBER_TO_NAME_PT: Record<number, string> = {
+  1: 'Janeiro',
+  2: 'Fevereiro',
+  3: 'Março',
+  4: 'Abril',
+  5: 'Maio',
+  6: 'Junho',
+  7: 'Julho',
+  8: 'Agosto',
+  9: 'Setembro',
+  10: 'Outubro',
+  11: 'Novembro',
+  12: 'Dezembro',
+}
+
+/** Inverso de monthNameToNumber — número 1-12 pro nome do mês por extenso em
+ *  português (capitalizado), no mesmo formato usado pelo template original. */
+export function monthNumberToNamePt(month: number): string {
+  const name = MONTH_NUMBER_TO_NAME_PT[month]
+  if (!name) {
+    throw new Error(`Mês inválido: ${month}`)
+  }
+  return name
+}
+
+/**
+ * Escaneia a coluna `labelCol` a partir de `startRow` até encontrar a linha
+ * cujo rótulo normalizado seja `totalLabel` (ex: "TOTAL DIZIMOS") e retorna o
+ * NÚMERO dessa linha — usado pelo writer de export (nunca pelo parser, que já
+ * tem seu próprio scanDynamicSection orientado a processar cada linha) pra
+ * descobrir a capacidade de uma seção dinâmica antes de escrever nela (ver
+ * skill excel-export-fidelity, "overflow nunca trunca dado financeiro").
+ * Lança erro se a planilha template não tiver a linha de total esperada.
+ */
+export function findDynamicSectionTotalRow(
+  sheet: ExcelJS.Worksheet,
+  startRow: number,
+  labelCol: number,
+  totalLabel: string,
+): number {
+  const MAX_SCAN_ROWS = 1000
+  for (let row = startRow; row < startRow + MAX_SCAN_ROWS; row += 1) {
+    const label = normalizeLabel(textCell(sheet.getCell(row, labelCol)))
+    if (label === totalLabel) {
+      return row
+    }
+  }
+  throw new Error(`Linha de total "${totalLabel}" não encontrada no template a partir da linha ${startRow}`)
+}
+
 /** Resolve o valor "de fato" de uma célula — para fórmulas, usa o resultado
  *  calculado (`.result`), nunca a string da fórmula em si. */
 export function resolveCellValue(cell: ExcelJS.Cell): unknown {

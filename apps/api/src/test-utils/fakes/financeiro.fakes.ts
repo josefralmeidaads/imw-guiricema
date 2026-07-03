@@ -22,6 +22,10 @@ import type {
 } from '../../modules/financeiro/domain/entities/financeiro.entities'
 import type { ImportJob } from '../../modules/financeiro/domain/entities/import-job.entity'
 import type { EnqueueImportJobInput, ImportQueuePort } from '../../modules/financeiro/domain/services/import-queue.port'
+import type {
+  SpreadsheetStoragePort,
+  StoredSpreadsheet,
+} from '../../modules/financeiro/domain/services/spreadsheet-storage.port'
 import { Money } from '../../modules/financeiro/domain/value-objects/money.vo'
 
 function buildWorshipService(id: string, input: CreateWorshipServiceInput, createdAt: Date): WorshipService {
@@ -310,6 +314,8 @@ export class FakeImportJobRepository implements ImportJobRepository {
       uploadedById: input.uploadedById,
       createdAt: new Date(),
       finishedAt: null,
+      storedFilePath: input.storedFilePath,
+      compressed: input.compressed,
     }
     this.jobs.set(job.id, job)
     return job
@@ -379,6 +385,11 @@ export class FakeImportJobRepository implements ImportJobRepository {
     }
   }
 
+  async setStorageInfo(id: string, storedFilePath: string, compressed: boolean): Promise<void> {
+    const job = this.jobs.get(id)
+    if (job) this.jobs.set(id, { ...job, storedFilePath, compressed })
+  }
+
   /** Insere um ImportJob já num estado terminal (done/failed) pra testar o
    *  endpoint REST de status sem depender de fila/worker real. */
   seed(job: ImportJob): void {
@@ -398,5 +409,31 @@ export class FakeImportQueuePort implements ImportQueuePort {
       throw new Error('Falha simulada ao publicar na fila')
     }
     this.enqueued.push(input)
+  }
+}
+
+/**
+ * Fake em memória de SpreadsheetStoragePort — mirror simples de
+ * FakeImageStorageAdapter (ver test-utils/fakes/uploads.fakes.ts). Guarda os
+ * buffers armazenados em memória (chave = path fake gerado), sem nenhum I/O
+ * real em disco — usado pra provar em teste que EnqueueImportUseCase chama
+ * store() antes de enfileirar (ver enqueue-import.use-case.spec.ts).
+ */
+export class FakeSpreadsheetStorageAdapter implements SpreadsheetStoragePort {
+  readonly stored: Array<{ path: string; fileName: string; buffer: Buffer; compressed: boolean }> = []
+  private readonly filesByPath = new Map<string, Buffer>()
+
+  async store(buffer: Buffer, fileName: string): Promise<StoredSpreadsheet> {
+    const path = `/fake-storage/${randomUUID()}.xlsx`
+    const compressed = false
+    this.filesByPath.set(path, buffer)
+    this.stored.push({ path, fileName, buffer, compressed })
+    return { path, compressed }
+  }
+
+  async read(stored: StoredSpreadsheet): Promise<Buffer> {
+    const buffer = this.filesByPath.get(stored.path)
+    if (!buffer) throw new Error(`Nenhum arquivo fake armazenado em ${stored.path}`)
+    return buffer
   }
 }

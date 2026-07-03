@@ -37,3 +37,9 @@ Não existe "rota manual" com validação mais fraca. O parser de Excel (`infras
 
 ## Dado sensível
 `TitheEntry.donorName` só é retornado pela API para requisições autenticadas como `financial_manager`/`super_admin`. Qualquer endpoint de relatório agregado (ex: totais por mês) nunca inclui nomes — só os endpoints específicos de listagem de dízimos, que já exigem o role checado.
+
+## Persistência em disco do import (ver specs/dropzone-import-financeiro.md)
+O arquivo `.xlsx` enviado numa importação é gravado em disco via `SpreadsheetStoragePort`/`LocalSpreadsheetStorageAdapter` (`FINANCEIRO_UPLOADS_DIR`, gzipado acima de 1MB) **antes** de enfileirar — o payload do BullMQ carrega só `{ importJobId }`, nunca o conteúdo do arquivo. `ImportJob.storedFilePath`/`compressed` guardam a referência; o worker lê de volta pelo mesmo port, nunca de um payload base64. Nome de arquivo em disco é sempre `randomUUID()`, nunca derivado do nome enviado pelo cliente (mesma razão de segurança do `LocalImageStorageAdapter` de `modules/uploads`).
+
+## Exportação fiel de planilha (ver specs/export-planilha-financeiro.md e a skill excel-export-fidelity)
+`GET /financeiro/worship-services/:id/export` e `GET /financeiro/monthly-reports/:id/export` (RBAC `financial_manager`/`super_admin`, nunca `content_admin`) devolvem um `.xlsx` gerado a partir dos templates reais commitados em `infrastructure/export/templates/` — nunca uma planilha gerada do zero. Os writers (`worship-service-workbook-writer.ts`, `monthly-report-workbook-writer.ts`) reaproveitam as MESMAS coordenadas de célula que os parsers de importação usam pra ler — import e export são simétricos, nunca duplique número mágico de linha/coluna. Se uma lista dinâmica (dízimos/despesas) exceder a capacidade de linhas do template original, a exportação falha com 400 (`SpreadsheetExportCapacityExceededError`) em vez de truncar dado financeiro ou inserir linha por cima de célula mesclada.

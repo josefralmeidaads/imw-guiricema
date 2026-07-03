@@ -48,4 +48,17 @@ export class ImportJobEntity {
 
   @Column({ name: 'finished_at', type: 'timestamptz', nullable: true })
   finishedAt!: Date | null
+
+  // Caminho em disco onde o .xlsx original (ver LocalSpreadsheetStorageAdapter
+  // e specs/dropzone-import-financeiro.md) foi gravado — nullable porque
+  // ImportJob's anteriores a essa funcionalidade nunca tiveram arquivo
+  // persistido.
+  @Column({ name: 'stored_file_path', type: 'varchar', nullable: true })
+  storedFilePath!: string | null
+
+  // true quando o arquivo foi gravado gzipado (buffer acima de
+  // COMPRESSION_THRESHOLD_BYTES) — necessário pro worker saber se precisa
+  // gunzip antes de reprocessar.
+  @Column({ type: 'boolean', default: false })
+  compressed!: boolean
 }

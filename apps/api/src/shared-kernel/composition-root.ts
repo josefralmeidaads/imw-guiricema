@@ -47,13 +47,19 @@ import { ListWorshipServicesUseCase } from '../modules/financeiro/application/us
 import { GetMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/get-monthly-report.use-case'
 import { UpdateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/update-monthly-report.use-case'
 import { EnqueueImportUseCase } from '../modules/financeiro/application/use-cases/enqueue-import.use-case'
+import { ExportWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/export-worship-service.use-case'
+import { ExportMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/export-monthly-report.use-case'
 import { WorshipServiceController } from '../modules/financeiro/presentation/controllers/worship-service.controller'
 import { MonthlyReportController } from '../modules/financeiro/presentation/controllers/monthly-report.controller'
 import { ImportJobController } from '../modules/financeiro/presentation/controllers/import-job.controller'
+import { ExportController } from '../modules/financeiro/presentation/controllers/export.controller'
 import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
 import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
+import { registerExportRoutes } from '../modules/financeiro/presentation/routes/export.routes'
+import { ExceljsWorkbookExportAdapter } from '../modules/financeiro/infrastructure/export/exceljs-workbook-export.adapter'
 import { createImportQueue, BullMqImportQueueAdapter } from '../modules/financeiro/infrastructure/queue/import-queue'
 import { createImportWorker } from '../modules/financeiro/infrastructure/queue/import-worker'
+import { LocalSpreadsheetStorageAdapter } from '../modules/financeiro/infrastructure/storage/local-spreadsheet-storage.adapter'
 import {
   createImportQueueEvents,
   type ImportProgressMessage,
@@ -139,6 +145,17 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   )
   registerFinanceiroRoutes(app, tokenService, worshipServiceController, monthlyReportController)
 
+  // financeiro — exportação de volta pra .xlsx visualmente idêntico aos
+  // templates originais da igreja (ver specs/export-planilha-financeiro.md e
+  // a skill excel-export-fidelity). NUNCA gera planilha do zero — sempre abre
+  // os templates commitados em infrastructure/export/templates.
+  const workbookExportPort = new ExceljsWorkbookExportAdapter()
+  const exportController = new ExportController(
+    new ExportWorshipServiceUseCase(worshipServiceRepository, workbookExportPort),
+    new ExportMonthlyReportUseCase(monthlyReportRepository, workbookExportPort),
+  )
+  registerExportRoutes(app, tokenService, exportController)
+
   // financeiro — importação de planilha (upload assíncrono + BullMQ + WebSocket
   // de progresso, ver specs/upload-import-financeiro.md). Worker e QueueEvents
   // requerem conexões Redis dedicadas com `maxRetriesPerRequest: null`
@@ -152,7 +169,11 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
 
   const importQueue = createImportQueue(importQueueConnection)
   const importQueuePort = new BullMqImportQueueAdapter(importQueue)
-  const enqueueImportUseCase = new EnqueueImportUseCase(importJobRepository, importQueuePort)
+  // Persiste o .xlsx original em disco (FINANCEIRO_UPLOADS_DIR, ver
+  // specs/dropzone-import-financeiro.md) — o EnqueueImportUseCase grava o
+  // arquivo ANTES de enfileirar; o worker abaixo lê pelo mesmo port.
+  const spreadsheetStorage = new LocalSpreadsheetStorageAdapter()
+  const enqueueImportUseCase = new EnqueueImportUseCase(importJobRepository, importQueuePort, spreadsheetStorage)
 
   // Worker roda no mesmo processo da API nesta fase do projeto (ver
   // apps/api/src/modules/financeiro/CLAUDE.md e specs/upload-import-financeiro.md)
@@ -162,6 +183,7 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
     importJobRepository,
     createWorshipServiceUseCase,
     createMonthlyReportUseCase,
+    spreadsheetStorage,
   })
 
   const wsRegistry = new WebSocketJobRegistry<ImportProgressMessage>()

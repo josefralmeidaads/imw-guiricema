@@ -6,7 +6,6 @@ export const IMPORT_QUEUE_NAME = 'financeiro-imports'
 
 export interface ImportJobPayload {
   importJobId: string
-  fileBase64: string
 }
 
 export function createImportQueue(connection: ConnectionOptions): Queue<ImportJobPayload> {
@@ -29,7 +28,7 @@ export class BullMqImportQueueAdapter implements ImportQueuePort {
   async enqueue(input: EnqueueImportJobInput): Promise<void> {
     await this.queue.add(
       'process-import',
-      { importJobId: input.importJobId, fileBase64: input.fileBase64 },
+      { importJobId: input.importJobId },
       { jobId: input.importJobId, removeOnComplete: 100, removeOnFail: 100 },
     )
   }

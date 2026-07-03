@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { EnqueueImportUseCase } from './enqueue-import.use-case'
-import { FakeImportJobRepository, FakeImportQueuePort } from '../../../../test-utils/fakes/financeiro.fakes'
+import {
+  FakeImportJobRepository,
+  FakeImportQueuePort,
+  FakeSpreadsheetStorageAdapter,
+} from '../../../../test-utils/fakes/financeiro.fakes'
 
 /**
  * Prova o critério de aceite "reenviar o mesmo arquivo (mesmo hash) não cria
@@ -12,12 +16,14 @@ import { FakeImportJobRepository, FakeImportQueuePort } from '../../../../test-u
 describe('EnqueueImportUseCase', () => {
   let repository: FakeImportJobRepository
   let queue: FakeImportQueuePort
+  let storage: FakeSpreadsheetStorageAdapter
   let useCase: EnqueueImportUseCase
 
   beforeEach(() => {
     repository = new FakeImportJobRepository()
     queue = new FakeImportQueuePort()
-    useCase = new EnqueueImportUseCase(repository, queue)
+    storage = new FakeSpreadsheetStorageAdapter()
+    useCase = new EnqueueImportUseCase(repository, queue, storage)
   })
 
   const input = {
@@ -38,6 +44,24 @@ describe('EnqueueImportUseCase', () => {
     expect(job?.status).toBe('queued')
     expect(queue.enqueued).toHaveLength(1)
     expect(queue.enqueued[0]?.importJobId).toBe(result.jobId)
+  })
+
+  it('grava o arquivo em disco (storage) ANTES de enfileirar, e persiste a referência no ImportJob', async () => {
+    const result = await useCase.execute(input)
+    if (result.duplicate) throw new Error('esperava duplicate: false')
+
+    // store() foi chamado — prova que o arquivo original é persistido, não
+    // mais carregado só como base64 no payload do BullMQ (ver
+    // specs/dropzone-import-financeiro.md).
+    expect(storage.stored).toHaveLength(1)
+    expect(storage.stored[0]?.buffer.equals(input.fileBuffer)).toBe(true)
+
+    // O payload enfileirado carrega só a referência, nunca o conteúdo do arquivo.
+    expect(queue.enqueued[0]).toEqual({ importJobId: result.jobId })
+
+    const job = await repository.findById(result.jobId)
+    expect(job?.storedFilePath).toBe(storage.stored[0]?.path)
+    expect(job?.compressed).toBe(false)
   })
 
   it('bloqueia reenvio do mesmo arquivo (mesmo hash) já em fila, sem enfileirar de novo', async () => {

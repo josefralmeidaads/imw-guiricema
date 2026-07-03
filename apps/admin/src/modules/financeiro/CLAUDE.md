@@ -39,3 +39,9 @@ Campos obrigatórios, na mesma ordem e agrupamento da planilha:
 - Nome de dizimista (`TitheEntry.donorName`) nunca aparece em texto plano por padrão — usar o padrão de revelação progressiva (blur + botão "revelar", ver preview de referência `dashboard-financeiro-imw.html`).
 - Formatação monetária sempre em `pt-BR` (`Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })`), nunca hardcoded.
 - Filtros por dia/mês/ano e comparativo (mês a mês, ano a ano) — ver `specs/dashboard-financeiro-filtros.md`.
+
+## Import de planilha e export (ver specs/dropzone-import-financeiro.md e specs/export-planilha-financeiro.md)
+- O botão "Importar planilha" (`lancamentos-section.tsx`) abre `ImportPanel` (`components/import-panel.tsx`): escolha do tipo, dropzone de `.xlsx`, fila de jobs em andamento.
+- Este é o **primeiro uso real do Redux Toolkit no admin** (`apps/admin/src/store`, `<Provider>` em `App.tsx`) — a fila de import (`modules/financeiro/store/import-jobs.slice.ts`) é estado de domínio compartilhado (múltiplos imports simultâneos, cada um com progresso via WebSocket), por isso é Redux e não Zustand, conforme a regra dos três tipos de estado do `apps/admin/CLAUDE.md`. `useFinanceiroUiStore` (Zustand) continua só com o estado de UI local do painel (aberto/fechado).
+- Client WebSocket em `modules/financeiro/lib/import-socket.ts`, seguindo a skill `websocket-progress-pattern` à risca: token só na primeira mensagem, nunca na URL; fallback pro `GET /financeiro/imports/:jobId/status` se a conexão cair.
+- Cada linha de culto/relatório em `lancamentos-section.tsx` tem um botão `Download` que baixa a planilha exportada (fiel ao template original) via `exportWorshipServiceRequest`/`exportMonthlyReportRequest` — já protegido pelo `RoleGuard` do módulo, reforçando (não substituindo) o RBAC do backend.

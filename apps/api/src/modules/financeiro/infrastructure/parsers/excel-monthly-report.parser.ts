@@ -29,37 +29,41 @@ import type { ImportRowError } from '../../domain/entities/import-job.entity'
  * CreateMonthlyReportUseCase.
  */
 
-const SHEET_NAME = 'Relatorio'
-const MONTH_CELL_ROW = 4
-const MONTH_CELL_COL = 3 // C
-const YEAR_CELL_ROW = 4
-const YEAR_CELL_COL = 5 // E
+// Coordenadas exportadas: são a MESMA fonte de verdade usada pelo writer de
+// export (infrastructure/export/monthly-report-workbook-writer.ts) — ver
+// skill excel-export-fidelity, "reaproveitar as coordenadas do parser, nunca
+// duplicar". Se o layout do template mudar, import e export quebram juntos.
+export const SHEET_NAME = 'Relatorio'
+export const MONTH_CELL_ROW = 4
+export const MONTH_CELL_COL = 3 // C
+export const YEAR_CELL_ROW = 4
+export const YEAR_CELL_COL = 5 // E
 
-const PREVIOUS_BALANCE_ROW = 9
-const AMOUNT_COL = 5 // E
+export const PREVIOUS_BALANCE_ROW = 9
+export const AMOUNT_COL = 5 // E
 
-const ENTRADA_START_ROW = 10
-const ENTRADA_TOTAL_LABEL = 'TOTAL ENTRADAS'
-const ENTRADA_DESCRIPTION_COL = 2 // B
+export const ENTRADA_START_ROW = 10
+export const ENTRADA_TOTAL_LABEL = 'TOTAL ENTRADAS'
+export const ENTRADA_DESCRIPTION_COL = 2 // B
 
-const SAIDA_START_ROW = 25
-const SAIDA_TOTAL_LABEL = 'TOTAL SAIDAS'
-const SAIDA_DESCRIPTION_COL = 2 // B
+export const SAIDA_START_ROW = 25
+export const SAIDA_TOTAL_LABEL = 'TOTAL SAIDAS'
+export const SAIDA_DESCRIPTION_COL = 2 // B
 
 const MAX_DYNAMIC_SCAN_ROWS = 1000
 
-type EntradaField = 'tithesTotal' | 'offeringsTotal' | 'specialOfferingTotal' | 'missionsOfferingTotal'
+export type EntradaField = 'tithesTotal' | 'offeringsTotal' | 'specialOfferingTotal' | 'missionsOfferingTotal'
 
-const ENTRADA_CATEGORY_MAP: Record<string, EntradaField> = {
+export const ENTRADA_CATEGORY_MAP: Record<string, EntradaField> = {
   DIZIMOS: 'tithesTotal',
   OFERTAS: 'offeringsTotal',
   'OFERTA ESPECIAL': 'specialOfferingTotal',
   'OFERTA MISSOES': 'missionsOfferingTotal',
 }
 
-type SaidaField = keyof CreateMonthlyReportDto['expenseBreakdown']
+export type SaidaField = keyof CreateMonthlyReportDto['expenseBreakdown']
 
-const SAIDA_CATEGORY_MAP: Record<string, SaidaField> = {
+export const SAIDA_CATEGORY_MAP: Record<string, SaidaField> = {
   'LUZ DA IGREJA': 'lightBill',
   'SUBSIDIO PASTORAL': 'pastoralSubsidy',
   'CAW PASTOR': 'pastoralCaw',
@@ -73,7 +77,7 @@ const SAIDA_CATEGORY_MAP: Record<string, SaidaField> = {
   INTERNET: 'internet',
 }
 
-const BUDGET_QUOTE_LABEL = 'COTA ORCAMENTARIA'
+export const BUDGET_QUOTE_LABEL = 'COTA ORCAMENTARIA'
 
 export async function parseMonthlyReportWorkbook(
   workbook: ExcelJS.Workbook,

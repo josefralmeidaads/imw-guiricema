@@ -26,4 +26,9 @@ export interface ImportJob {
   uploadedById: string
   createdAt: Date
   finishedAt: Date | null
+  /** Caminho em disco (ver SpreadsheetStoragePort) onde o .xlsx original
+   *  foi gravado — nullable pra ImportJob's anteriores a essa funcionalidade. */
+  storedFilePath: string | null
+  /** true quando o arquivo foi gravado gzipado — ver SpreadsheetStoragePort. */
+  compressed: boolean
 }

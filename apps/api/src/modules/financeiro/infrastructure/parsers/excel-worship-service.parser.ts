@@ -21,11 +21,15 @@ import type { ImportRowError } from '../../domain/entities/import-job.entity'
  * formulário manual antes de chamar CreateWorshipServiceUseCase.
  */
 
-const SHEET_NAME = 'Movimento Diário'
-const DATE_CELL_ROW = 3
-const DATE_CELL_COL = 3 // C
+// Coordenadas exportadas: são a MESMA fonte de verdade usada pelo writer de
+// export (infrastructure/export/worship-service-workbook-writer.ts) — ver
+// skill excel-export-fidelity, "reaproveitar as coordenadas do parser, nunca
+// duplicar". Se o layout do template mudar, import e export quebram juntos.
+export const SHEET_NAME = 'Movimento Diário'
+export const DATE_CELL_ROW = 3
+export const DATE_CELL_COL = 3 // C
 
-const OFFERING_ROWS: {
+export const OFFERING_ROWS: {
   row: number
   field: 'offeringsCulto' | 'offeringsSpecial' | 'offeringsConstruction' | 'offeringsMissions' | 'offeringsOther'
 }[] = [
@@ -36,20 +40,20 @@ const OFFERING_ROWS: {
   { row: 11, field: 'offeringsOther' },
 ]
 
-const OFFERING_LABEL_COL = 1 // A
-const OFFERING_VALUE_COL = 6 // F
+export const OFFERING_LABEL_COL = 1 // A
+export const OFFERING_VALUE_COL = 6 // F
 
-const TITHE_START_ROW = 16
-const TITHE_TOTAL_LABEL = 'TOTAL DIZIMOS'
-const TITHE_NAME_COL = 1 // A (merged A:D)
-const TITHE_ROL_COL = 5 // E
-const TITHE_VALUE_COL = 6 // F (merged F:G)
+export const TITHE_START_ROW = 16
+export const TITHE_TOTAL_LABEL = 'TOTAL DIZIMOS'
+export const TITHE_NAME_COL = 1 // A (merged A:D)
+export const TITHE_ROL_COL = 5 // E
+export const TITHE_VALUE_COL = 6 // F (merged F:G)
 
-const EXPENSE_START_ROW = 40
-const EXPENSE_TOTAL_LABEL = 'TOTAL DESPESAS'
-const EXPENSE_NAME_COL = 1 // A (merged A:D)
-const EXPENSE_DATE_COL = 5 // E
-const EXPENSE_VALUE_COL = 6 // F (merged F:G)
+export const EXPENSE_START_ROW = 40
+export const EXPENSE_TOTAL_LABEL = 'TOTAL DESPESAS'
+export const EXPENSE_NAME_COL = 1 // A (merged A:D)
+export const EXPENSE_DATE_COL = 5 // E
+export const EXPENSE_VALUE_COL = 6 // F (merged F:G)
 
 // Guarda de segurança contra planilha corrompida sem a linha "Total ..." —
 // evita loop infinito varrendo linhas indefinidamente.
