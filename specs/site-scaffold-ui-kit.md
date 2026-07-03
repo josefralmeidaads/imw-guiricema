@@ -33,9 +33,10 @@ públicas já prontas em `apps/api` (`GET /posts?type=news|event`, `GET /posts/:
 - Sem autenticação — nunca importar de módulo de auth do admin.
 
 ## Critérios de aceite
-- [ ] `pnpm --filter @imw/ui-kit typecheck` passa
-- [ ] `pnpm --filter @imw/site typecheck` passa
-- [ ] `pnpm --filter @imw/site build` passa (`tsc && vite build`)
-- [ ] Nenhum tipo/shape de resposta HTTP duplicado como schema Zod novo em
+- [x] `pnpm --filter @imw/ui-kit typecheck` passa
+- [x] `pnpm --filter @imw/site typecheck` passa
+- [x] `pnpm --filter @imw/site build` passa (`tsc && vite build`)
+- [x] Nenhum tipo/shape de resposta HTTP duplicado como schema Zod novo em
       `packages/shared` sem necessidade real (interface local no site é suficiente para
-      o shape de `to-http.ts`)
+      o shape de `to-http.ts`) — `apps/site/src/types/api.ts` só reaproveita `PostType`/`PostStatus`
+      de `@imw/shared`, sem schema Zod novo

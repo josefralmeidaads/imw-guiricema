@@ -17,9 +17,14 @@ Definir o fluxo de login e controle de acesso para os 3 perfis do sistema: visit
 | `super_admin` | Acesso total, incluindo gestão de usuários/roles |
 
 ## Critérios de aceite
-- [ ] Rota financeira sem token → `401`
-- [ ] Rota financeira com token de `content_admin` → `403`
-- [ ] Rota financeira com token de `financial_manager` → `200`
-- [ ] Front: `content_admin` não vê o item de menu "Financeiro", nem o bundle da rota é baixado
-- [ ] Refresh token expirado ou revogado força novo login, sem loop de erro silencioso
-- [ ] Usuário novo via Google OAuth não acessa nenhum módulo restrito até ter role atribuído
+- [x] Rota financeira sem token → `401` — `financeiro.routes.spec.ts`
+- [x] Rota financeira com token de `content_admin` → `403` — `financeiro.routes.spec.ts`
+- [x] Rota financeira com token de `financial_manager` → `200` — `financeiro.routes.spec.ts`
+- [x] Front: `content_admin` não vê o item de menu "Financeiro", nem o bundle da rota é baixado — `dashboard-layout.tsx` (`canSeeFinanceiro`) esconde o item, `router.tsx` usa `React.lazy` + `RoleGuard` com return antecipado, então o `import()` do chunk nunca é avaliado para quem não tem o role
+- [x] Refresh token expirado ou revogado força novo login, sem loop de erro silencioso — `refresh-session.routes.spec.ts`
+- [x] Usuário novo via Google OAuth não acessa nenhum módulo restrito até ter role atribuído — coberto em `financeiro.routes.spec.ts` (token com `role: null`, o mesmo caso de uma conta OAuth nova — ver `auth.entities.ts`)
+
+Testes de integração em `apps/api/src/modules/financeiro/presentation/routes/financeiro.routes.spec.ts` e
+`apps/api/src/modules/auth/presentation/routes/refresh-session.routes.spec.ts`, usando
+`apps/api/src/test-utils/build-test-app.ts` (Fastify real + `app.inject()` + repositórios fake em memória,
+sem Postgres/Redis).

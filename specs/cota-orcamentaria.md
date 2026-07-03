@@ -25,7 +25,7 @@ cota = base × alíquota
 | R$ 0,00 | R$ 0,00 | R$ 0,00 | 15% | R$ 0,00 |
 
 ## Critérios de aceite
-- [ ] Função de domínio pura, sem dependência de framework/banco, testável isoladamente
-- [ ] Valor da cota é `Money` (centavos inteiros), nunca `number` de ponto flutuante
-- [ ] Campo de cota nunca é aceito vindo do body da requisição — sempre recalculado no backend, mesmo em edição manual
-- [ ] Front exibe o valor como somente-leitura, com a alíquota aplicada visível ao lado
+- [x] Função de domínio pura, sem dependência de framework/banco, testável isoladamente — `domain/rules/calcular-cota-orcamentaria.ts`, coberta por `calcular-cota-orcamentaria.spec.ts` (4 testes, incluindo o limite exato de R$10.000,00)
+- [x] Valor da cota é `Money` (centavos inteiros), nunca `number` de ponto flutuante — assinatura usa `Money` em toda a cadeia (`dizimos: Money, ofertas: Money`)
+- [x] Campo de cota nunca é aceito vindo do body da requisição — sempre recalculado no backend, mesmo em edição manual — `packages/shared/schemas/financeiro.ts` não inclui `budgetQuoteAmount` no schema de entrada
+- [x] Front exibe o valor como somente-leitura, com a alíquota aplicada visível ao lado — `Input disabled readOnly` + `Badge` com a alíquota em `relatorio-form-sheet.tsx` e no dashboard
