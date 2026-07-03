@@ -220,6 +220,10 @@ export async function parseMonthlyReportWorkbook(
           specialOfferingTotal: entradas.specialOfferingTotal,
           missionsOfferingTotal: entradas.missionsOfferingTotal,
           expenseBreakdown,
+          // Import de planilha sempre resulta em `generatedFrom: 'imported'`
+          // (decidido por `importJobId`, não por este campo) — ver
+          // CreateMonthlyReportUseCase.
+          generatedFromAggregation: false,
         }
       : null
 

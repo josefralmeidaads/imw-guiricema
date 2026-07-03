@@ -4,9 +4,13 @@ import {
   createWorshipServiceSchema,
   updateWorshipServiceSchema,
   createMonthlyReportSchema,
+  updateMonthlyReportSchema,
+  monthYearQuerySchema,
   type CreateWorshipServiceDto,
   type UpdateWorshipServiceDto,
   type CreateMonthlyReportDto,
+  type UpdateMonthlyReportDto,
+  type MonthYearQuery,
 } from '@imw/shared'
 import type { WorshipServiceController } from '../controllers/worship-service.controller'
 import type { MonthlyReportController } from '../controllers/monthly-report.controller'
@@ -29,6 +33,11 @@ export function registerFinanceiroRoutes(
 ): void {
   const preHandler = [createAuthenticate(tokenService), requireRole('financial_manager', 'super_admin')]
 
+  app.get<{ Querystring: MonthYearQuery }>(
+    '/financeiro/worship-services',
+    { preHandler, schema: { querystring: monthYearQuerySchema } },
+    (request, reply) => worshipServiceController.list(request, reply),
+  )
   app.post<{ Body: CreateWorshipServiceDto }>(
     '/financeiro/worship-services',
     { preHandler, schema: { body: createWorshipServiceSchema } },
@@ -45,10 +54,20 @@ export function registerFinanceiroRoutes(
     (request, reply) => worshipServiceController.delete(request, reply),
   )
 
+  app.get<{ Querystring: MonthYearQuery }>(
+    '/financeiro/monthly-reports',
+    { preHandler, schema: { querystring: monthYearQuerySchema } },
+    (request, reply) => monthlyReportController.getByMonth(request, reply),
+  )
   app.post<{ Body: CreateMonthlyReportDto }>(
     '/financeiro/monthly-reports',
     { preHandler, schema: { body: createMonthlyReportSchema } },
     (request, reply) => monthlyReportController.createManual(request, reply),
+  )
+  app.patch<{ Params: { id: string }; Body: UpdateMonthlyReportDto }>(
+    '/financeiro/monthly-reports/:id',
+    { preHandler, schema: { params: idParamSchema, body: updateMonthlyReportSchema } },
+    (request, reply) => monthlyReportController.update(request, reply),
   )
   app.delete<{ Params: { id: string } }>(
     '/financeiro/monthly-reports/:id',

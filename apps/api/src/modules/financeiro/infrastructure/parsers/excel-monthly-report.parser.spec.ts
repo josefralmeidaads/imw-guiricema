@@ -69,6 +69,7 @@ describe('parseMonthlyReportWorkbook', () => {
         internet: 0,
         others: 0,
       },
+      generatedFromAggregation: false,
     })
   })
 

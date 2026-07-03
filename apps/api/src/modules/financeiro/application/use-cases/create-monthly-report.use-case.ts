@@ -28,6 +28,8 @@ import { calcularCotaOrcamentaria } from '../../domain/rules/calcular-cota-orcam
 export interface CreateMonthlyReportUseCaseInput
   extends Omit<CreateMonthlyReportInput, 'generatedFrom' | 'budgetQuoteRate' | 'budgetQuoteAmount'> {
   userId: string
+  /** Ver specs/lancamento-manual-financeiro.md — atalho "preencher a partir dos cultos lançados" do formulário manual. */
+  generatedFromAggregation?: boolean
 }
 
 export class CreateMonthlyReportUseCase {
@@ -36,9 +38,13 @@ export class CreateMonthlyReportUseCase {
     private readonly auditLog: FinancialAuditLogRepository,
   ) {}
 
-  async execute(input: CreateMonthlyReportUseCaseInput): Promise<MonthlyReport> {
+  async execute({ generatedFromAggregation, ...input }: CreateMonthlyReportUseCaseInput): Promise<MonthlyReport> {
     const cota = calcularCotaOrcamentaria(Money.fromReais(input.tithesTotal), Money.fromReais(input.offeringsTotal))
-    const generatedFrom: 'manual' | 'imported' = input.importJobId ? 'imported' : 'manual'
+    const generatedFrom: 'manual' | 'imported' | 'aggregated_from_services' = input.importJobId
+      ? 'imported'
+      : generatedFromAggregation
+        ? 'aggregated_from_services'
+        : 'manual'
 
     const report = await this.repository.create({
       ...input,

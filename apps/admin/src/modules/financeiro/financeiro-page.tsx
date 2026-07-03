@@ -1,18 +1,128 @@
-import { Wallet } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from '@imw/ui-kit'
+import { useWorshipServices } from './hooks/use-worship-services'
+import { useMonthlyReport } from './hooks/use-monthly-report'
+import { MonthYearFilter } from './components/month-year-filter'
+import { DashboardSection } from './components/dashboard-section'
+import { LancamentosSection } from './components/lancamentos-section'
+import { CultoFormSheet } from './components/culto-form-sheet'
+import { RelatorioFormSheet } from './components/relatorio-form-sheet'
+import { useFinanceiroUiStore, type MainTab } from './store'
 
-/** Placeholder — import de planilha, lançamento manual e relatórios são uma
- * rodada futura (ver src/modules/financeiro/CLAUDE.md). Exportado como
- * `default` de propósito: é carregado via `React.lazy` no router, e só é
- * baixado quando o `RoleGuard` (`financial_manager`/`super_admin`) já deixou
- * passar — perfil errado nunca dispara o import (ver rbac-guard-checklist). */
-export default function FinanceiroPlaceholderPage() {
+/**
+ * `/financeiro` — Dashboard + Lançamentos (ver
+ * apps/admin/src/modules/financeiro/CLAUDE.md, specs/lancamento-manual-financeiro.md
+ * e specs/dashboard-financeiro-filtros.md).
+ *
+ * `useWorshipServices`/`useMonthlyReport` são chamados uma única vez aqui
+ * (não dentro de cada seção) — tanto `DashboardSection` quanto
+ * `LancamentosSection` precisam dos mesmos dados do período selecionado,
+ * evitando um segundo fetch duplicado (mesmo padrão de `content-page.tsx`
+ * chamando `usePosts()` uma vez só).
+ */
+export default function FinanceiroPage() {
+  const selectedMonth = useFinanceiroUiStore((state) => state.selectedMonth)
+  const selectedYear = useFinanceiroUiStore((state) => state.selectedYear)
+  const activeMainTab = useFinanceiroUiStore((state) => state.activeMainTab)
+  const setActiveMainTab = useFinanceiroUiStore((state) => state.setActiveMainTab)
+
+  const cultoToDelete = useFinanceiroUiStore((state) => state.cultoToDelete)
+  const cancelDeleteCulto = useFinanceiroUiStore((state) => state.cancelDeleteCulto)
+  const relatorioToDelete = useFinanceiroUiStore((state) => state.relatorioToDelete)
+  const cancelDeleteRelatorio = useFinanceiroUiStore((state) => state.cancelDeleteRelatorio)
+
+  const services = useWorshipServices(selectedMonth, selectedYear)
+  const report = useMonthlyReport(selectedMonth, selectedYear)
+
+  const handleConfirmDeleteCulto = async (): Promise<void> => {
+    if (!cultoToDelete) return
+    try {
+      await services.deleteWorshipService(cultoToDelete)
+    } finally {
+      cancelDeleteCulto()
+    }
+  }
+
+  const handleConfirmDeleteRelatorio = async (): Promise<void> => {
+    if (!relatorioToDelete) return
+    try {
+      await report.deleteMonthlyReport(relatorioToDelete)
+    } finally {
+      cancelDeleteRelatorio()
+    }
+  }
+
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-border bg-surface py-20 text-center">
-      <Wallet size={34} strokeWidth={1.75} className="text-muted" aria-hidden="true" />
-      <h2 className="text-base font-semibold text-ink">Módulo financeiro — em construção</h2>
-      <p className="max-w-sm text-sm text-muted">
-        Importação de planilha, lançamento manual e relatórios chegam em uma próxima etapa.
-      </p>
+    <div className="flex flex-col gap-5">
+      <MonthYearFilter />
+
+      <Tabs value={activeMainTab} onValueChange={(value) => setActiveMainTab(value as MainTab)}>
+        <TabsList>
+          <TabsTrigger value="dashboard">Visão geral</TabsTrigger>
+          <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {activeMainTab === 'dashboard' ? (
+        <DashboardSection services={services} report={report} />
+      ) : (
+        <LancamentosSection services={services} report={report} />
+      )}
+
+      <CultoFormSheet
+        createWorshipService={services.createWorshipService}
+        updateWorshipService={services.updateWorshipService}
+      />
+      <RelatorioFormSheet
+        createMonthlyReport={report.createMonthlyReport}
+        updateMonthlyReport={report.updateMonthlyReport}
+      />
+
+      <AlertDialog open={cultoToDelete !== null} onOpenChange={(open) => { if (!open) cancelDeleteCulto() }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir lançamento de culto?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O lançamento sai da listagem e para de contar nos totais do período, mas não é apagado
+              fisicamente do banco — o registro completo continua guardado para fins de auditoria.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleConfirmDeleteCulto()}>Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={relatorioToDelete !== null}
+        onOpenChange={(open) => { if (!open) cancelDeleteRelatorio() }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir relatório mensal?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O relatório sai da listagem, mas não é apagado fisicamente do banco — o registro completo
+              continua guardado para fins de auditoria. Relatórios já assinados não podem ser excluídos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleConfirmDeleteRelatorio()}>Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

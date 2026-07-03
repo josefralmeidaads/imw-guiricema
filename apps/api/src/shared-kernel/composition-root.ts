@@ -38,6 +38,9 @@ import { UpdateWorshipServiceUseCase } from '../modules/financeiro/application/u
 import { DeleteWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/delete-worship-service.use-case'
 import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/create-monthly-report.use-case'
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
+import { ListWorshipServicesUseCase } from '../modules/financeiro/application/use-cases/list-worship-services.use-case'
+import { GetMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/get-monthly-report.use-case'
+import { UpdateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/update-monthly-report.use-case'
 import { EnqueueImportUseCase } from '../modules/financeiro/application/use-cases/enqueue-import.use-case'
 import { WorshipServiceController } from '../modules/financeiro/presentation/controllers/worship-service.controller'
 import { MonthlyReportController } from '../modules/financeiro/presentation/controllers/monthly-report.controller'
@@ -113,10 +116,13 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
     createWorshipServiceUseCase,
     new UpdateWorshipServiceUseCase(worshipServiceRepository, monthlyReportRepository, auditLogRepository),
     new DeleteWorshipServiceUseCase(worshipServiceRepository, auditLogRepository),
+    new ListWorshipServicesUseCase(worshipServiceRepository),
   )
   const monthlyReportController = new MonthlyReportController(
     createMonthlyReportUseCase,
     new DeleteMonthlyReportUseCase(monthlyReportRepository, auditLogRepository),
+    new GetMonthlyReportUseCase(monthlyReportRepository),
+    new UpdateMonthlyReportUseCase(monthlyReportRepository, auditLogRepository),
   )
   registerFinanceiroRoutes(app, tokenService, worshipServiceController, monthlyReportController)
 

@@ -6,6 +6,7 @@ import { WorshipServiceEntity } from '../../../../database/entities/worship-serv
 import { TitheEntryEntity } from '../../../../database/entities/tithe-entry.entity'
 import { ServiceExpenseEntity } from '../../../../database/entities/service-expense.entity'
 import { toDomainWorshipService } from './mappers'
+import { toDateOnlyString } from './date-only'
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 
 function groupByWorshipServiceId<T extends { worshipServiceId: string }>(rows: T[]): Map<string, T[]> {
@@ -40,7 +41,10 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
   async create(input: CreateWorshipServiceInput): Promise<WorshipService> {
     return this.dataSource.transaction(async (manager) => {
       const serviceEntity = manager.create(WorshipServiceEntity, {
-        serviceDate: input.serviceDate,
+        // `as unknown as Date` — grava a string `YYYY-MM-DD` diretamente na
+        // coluna `date` (ver toDateOnlyString), nunca o objeto `Date` cru,
+        // que o driver `pg` serializaria usando o horário local do processo.
+        serviceDate: toDateOnlyString(input.serviceDate) as unknown as Date,
         offeringsCultoCents: Money.fromReais(input.offeringsCulto).toCents(),
         offeringsSpecialCents: Money.fromReais(input.offeringsSpecial).toCents(),
         offeringsConstructionCents: Money.fromReais(input.offeringsConstruction).toCents(),
@@ -63,7 +67,7 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
         manager.create(ServiceExpenseEntity, {
           worshipServiceId: savedService.id,
           description: expense.description,
-          expenseDate: expense.expenseDate,
+          expenseDate: toDateOnlyString(expense.expenseDate) as unknown as Date,
           amountCents: Money.fromReais(expense.amount).toCents(),
         }),
       )
@@ -87,7 +91,7 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
       }
 
       const patch: Partial<WorshipServiceEntity> = {}
-      if (input.serviceDate !== undefined) patch.serviceDate = input.serviceDate
+      if (input.serviceDate !== undefined) patch.serviceDate = toDateOnlyString(input.serviceDate) as unknown as Date
       if (input.offeringsCulto !== undefined) patch.offeringsCultoCents = Money.fromReais(input.offeringsCulto).toCents()
       if (input.offeringsSpecial !== undefined)
         patch.offeringsSpecialCents = Money.fromReais(input.offeringsSpecial).toCents()
@@ -129,7 +133,7 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
               manager.create(ServiceExpenseEntity, {
                 worshipServiceId: id,
                 description: expense.description,
-                expenseDate: expense.expenseDate,
+                expenseDate: toDateOnlyString(expense.expenseDate) as unknown as Date,
                 amountCents: Money.fromReais(expense.amount).toCents(),
               }),
             ),
@@ -171,7 +175,10 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
 
   async findByDateRange(from: Date, to: Date): Promise<WorshipService[]> {
     const entities = await this.worshipServices.find({
-      where: { serviceDate: Between(from, to) },
+      // Strings `YYYY-MM-DD`, não `Date` cru — mesma razão de toDateOnlyString
+      // acima: evita o driver `pg` deslocar os limites do intervalo pelo
+      // timezone local do processo.
+      where: { serviceDate: Between(toDateOnlyString(from) as unknown as Date, toDateOnlyString(to) as unknown as Date) },
       order: { serviceDate: 'ASC' },
     })
     if (entities.length === 0) return []

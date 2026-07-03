@@ -1,0 +1,93 @@
+import { useEffect, useState } from 'react'
+import { fetchMonthlyReport } from '../api'
+
+export type FetchStatus = 'loading' | 'success' | 'error'
+
+export interface MonthlyTrendPoint {
+  label: string
+  income: number
+  expense: number
+}
+
+const MONTH_ABBREVIATIONS = [
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez',
+]
+
+function formatLabel(month: number, year: number): string {
+  return `${MONTH_ABBREVIATIONS[month - 1]}/${String(year).slice(-2)}`
+}
+
+/** Volta `count` pares (mês, ano) terminando em (month, year), do mais antigo para o mais recente. */
+function buildPeriods(month: number, year: number, count: number): { month: number; year: number }[] {
+  const periods: { month: number; year: number }[] = []
+  let m = month
+  let y = year
+  for (let i = 0; i < count; i += 1) {
+    periods.unshift({ month: m, year: y })
+    m -= 1
+    if (m < 1) {
+      m = 12
+      y -= 1
+    }
+  }
+  return periods
+}
+
+export interface UseMonthlyTrendResult {
+  points: MonthlyTrendPoint[]
+  status: FetchStatus
+}
+
+/**
+ * Série "Entradas x Saídas — últimos 6 meses" para o gráfico do dashboard.
+ * Quando o relatório de algum mês do período é `null` (ainda não fechado),
+ * usa `income: 0, expense: 0` para esse ponto — é uma simplificação aceitável
+ * para este gráfico secundário (o KPI "ao vivo" do mês corrente já mostra o
+ * total agregado dos WorshipService com destaque em outro lugar do dashboard).
+ */
+export function useMonthlyTrend(month: number, year: number): UseMonthlyTrendResult {
+  const [points, setPoints] = useState<MonthlyTrendPoint[]>([])
+  const [status, setStatus] = useState<FetchStatus>('loading')
+
+  useEffect(() => {
+    let cancelled = false
+    setStatus('loading')
+
+    const periods = buildPeriods(month, year, 6)
+    Promise.all(periods.map((period) => fetchMonthlyReport(period.month, period.year)))
+      .then((reports) => {
+        if (cancelled) return
+        setPoints(
+          reports.map((report, index) => {
+            const period = periods[index]!
+            return {
+              label: formatLabel(period.month, period.year),
+              income: report?.totalIncome ?? 0,
+              expense: report?.totalExpenses ?? 0,
+            }
+          }),
+        )
+        setStatus('success')
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [month, year])
+
+  return { points, status }
+}

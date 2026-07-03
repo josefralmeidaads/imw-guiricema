@@ -112,9 +112,13 @@ export function toDomainMonthlyReport(entity: MonthlyReportEntity): MonthlyRepor
   const missionsOfferingTotal = Money.fromCents(entity.missionsOfferingTotalCents)
   const budgetQuoteAmount = Money.fromCents(entity.budgetQuoteAmountCents)
 
+  // `entity.expenseBreakdown` é um JSONB que pode ter só um subconjunto das
+  // 12 categorias preenchido (ex: seed/lançamentos antigos que só gravaram as
+  // categorias com valor real) — categoria ausente vale 0, nunca deve
+  // quebrar a leitura.
   const expenseBreakdown = EXPENSE_BREAKDOWN_KEYS.reduce<MonthlyReportExpenseBreakdown>(
     (breakdown, key) => {
-      breakdown[key] = Money.fromCents(entity.expenseBreakdown[key])
+      breakdown[key] = Money.fromCents(entity.expenseBreakdown[key] ?? 0)
       return breakdown
     },
     {} as MonthlyReportExpenseBreakdown,
@@ -123,8 +127,14 @@ export function toDomainMonthlyReport(entity: MonthlyReportEntity): MonthlyRepor
   const totalIncome = (): Money =>
     previousBalance.add(tithesTotal).add(offeringsTotal).add(specialOfferingTotal).add(missionsOfferingTotal)
 
+  // Cota Orçamentária entra na soma (ver specs/lancamento-manual-financeiro.md,
+  // "Total Saídas" inclui as 12 categorias + budgetQuoteAmount) — ela não é
+  // uma das 12 chaves de `expenseBreakdown` porque nunca é digitada pelo
+  // usuário, mas ainda assim é uma saída real do mês.
   const totalExpenses = (): Money =>
-    EXPENSE_BREAKDOWN_KEYS.reduce((total, key) => total.add(expenseBreakdown[key]), Money.zero())
+    EXPENSE_BREAKDOWN_KEYS.reduce((total, key) => total.add(expenseBreakdown[key]), Money.zero()).add(
+      budgetQuoteAmount,
+    )
 
   const finalBalance = (): Money => totalIncome().subtract(totalExpenses())
 

@@ -1,8 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import type { CreateWorshipServiceDto, UpdateWorshipServiceDto } from '@imw/shared'
+import type { CreateWorshipServiceDto, UpdateWorshipServiceDto, MonthYearQuery } from '@imw/shared'
 import type { CreateWorshipServiceUseCase } from '../../application/use-cases/create-worship-service.use-case'
 import type { UpdateWorshipServiceUseCase } from '../../application/use-cases/update-worship-service.use-case'
 import type { DeleteWorshipServiceUseCase } from '../../application/use-cases/delete-worship-service.use-case'
+import type { ListWorshipServicesUseCase } from '../../application/use-cases/list-worship-services.use-case'
 import type { CreateWorshipServiceInput } from '../../domain/repositories/financeiro.repository'
 import { worshipServiceToHttp } from '../mappers/to-http'
 
@@ -11,7 +12,13 @@ export class WorshipServiceController {
     private readonly createUseCase: CreateWorshipServiceUseCase,
     private readonly updateUseCase: UpdateWorshipServiceUseCase,
     private readonly deleteUseCase: DeleteWorshipServiceUseCase,
+    private readonly listUseCase: ListWorshipServicesUseCase,
   ) {}
+
+  list = async (request: FastifyRequest<{ Querystring: MonthYearQuery }>, reply: FastifyReply): Promise<void> => {
+    const services = await this.listUseCase.execute(request.query)
+    reply.send(services.map(worshipServiceToHttp))
+  }
 
   create = async (request: FastifyRequest<{ Body: CreateWorshipServiceDto }>, reply: FastifyReply): Promise<void> => {
     const service = await this.createUseCase.execute({
