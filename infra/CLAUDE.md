@@ -7,6 +7,9 @@ VPS Hostinger (Ubuntu) + Docker Engine + Docker Compose plugin + Caddy (reverse 
 
 Um servidor só: push na `main` (depois do pipeline de CI em `.github/workflows/ci.yml` passar) dispara o deploy. `homolog` não tem deploy próprio — serve só para validar CI antes do merge (ver decisão em `specs/deploy-hostinger-cd.md`).
 
+## Provisionamento do servidor
+Passo a passo definitivo (criação do VPS na Hostinger, hardening, firewall, DNS, secrets) em `infra/RUNBOOK-provisioning.md` — siga-o do início antes de implementar qualquer coisa desta pasta. Servidor ainda não existe até esse runbook ser executado.
+
 ## O que vive aqui (quando implementado — ver spec antes)
 - `infra/docker-compose.prod.yml` — stack de produção. Diferente do `docker-compose.yml` da raiz (que é só para desenvolvimento local): aqui os serviços `api`/`admin`/`site` usam `image:` apontando pra tag publicada em `ghcr.io`, nunca `build:` — a imagem já vem pronta da CI, o servidor nunca compila nada.
 - `infra/Caddyfile` — roteamento por domínio (site, admin, api) + certificado TLS automático, renovado sozinho.
