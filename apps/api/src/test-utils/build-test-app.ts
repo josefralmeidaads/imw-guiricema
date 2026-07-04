@@ -8,6 +8,10 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod'
 
+import { GetAnalyticsSummaryUseCase } from '../modules/analytics/application/use-cases/get-analytics-summary.use-case'
+import { RecordVisitUseCase } from '../modules/analytics/application/use-cases/record-visit.use-case'
+import { AnalyticsController } from '../modules/analytics/presentation/controllers/analytics.controller'
+import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
@@ -52,6 +56,10 @@ import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upl
 import { globalErrorHandler } from '../shared-kernel/http/error-handler'
 import { WebSocketJobRegistry } from '../shared-kernel/websocket/websocket-job-registry'
 import {
+  FakeAnalyticsSummaryRepository,
+  FakeVisitCounterAdapter,
+} from './fakes/analytics.fakes'
+import {
   FakeGoogleIdTokenVerifier,
   FakeRefreshTokenRepository,
   FakeUserRepository,
@@ -86,6 +94,8 @@ export interface TestApp {
   spreadsheetStorage: FakeSpreadsheetStorageAdapter
   wsRegistry: WebSocketJobRegistry<ImportProgressMessage>
   imageStorage: FakeImageStorageAdapter
+  analyticsSummaryRepository: FakeAnalyticsSummaryRepository
+  visitCounterPort: FakeVisitCounterAdapter
 }
 
 /**
@@ -186,6 +196,16 @@ export async function buildTestApp(
     new UploadImageUseCase(imageStorage),
   )
 
+  const analyticsSummaryRepository = new FakeAnalyticsSummaryRepository()
+  const visitCounterPort = new FakeVisitCounterAdapter()
+  const analyticsController = new AnalyticsController(
+    new RecordVisitUseCase(visitCounterPort),
+    new GetAnalyticsSummaryUseCase(
+      analyticsSummaryRepository,
+      visitCounterPort,
+    ),
+  )
+
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>()
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
@@ -223,6 +243,7 @@ export async function buildTestApp(
   )
   registerExportRoutes(app, tokenService, exportController)
   registerUploadRoutes(app, tokenService, uploadController)
+  registerAnalyticsRoutes(app, tokenService, analyticsController)
 
   await app.ready()
 
@@ -240,5 +261,7 @@ export async function buildTestApp(
     spreadsheetStorage,
     wsRegistry,
     imageStorage,
+    analyticsSummaryRepository,
+    visitCounterPort,
   }
 }

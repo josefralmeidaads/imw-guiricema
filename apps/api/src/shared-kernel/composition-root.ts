@@ -2,6 +2,12 @@ import type { FastifyInstance } from 'fastify'
 import type { Redis } from 'ioredis'
 import type { DataSource } from 'typeorm'
 
+import { GetAnalyticsSummaryUseCase } from '../modules/analytics/application/use-cases/get-analytics-summary.use-case'
+import { RecordVisitUseCase } from '../modules/analytics/application/use-cases/record-visit.use-case'
+import { RedisVisitCounterAdapter } from '../modules/analytics/infrastructure/redis/redis-visit-counter.adapter'
+import { AnalyticsSummaryTypeOrmRepository } from '../modules/analytics/infrastructure/typeorm'
+import { AnalyticsController } from '../modules/analytics/presentation/controllers/analytics.controller'
+import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
@@ -313,4 +319,21 @@ export function registerRoutes(
     importJobRepository,
     wsRegistry,
   )
+
+  // analytics — POST /analytics/track (semi-pública) e GET /analytics/summary
+  // (super_admin), ver specs/analytics-backend.md. Reusa a conexão `redis`
+  // compartilhada (operações simples de hash, não precisa da conexão
+  // dedicada do BullMQ acima).
+  const analyticsSummaryRepository = new AnalyticsSummaryTypeOrmRepository(
+    dataSource,
+  )
+  const visitCounterPort = new RedisVisitCounterAdapter(redis)
+  const analyticsController = new AnalyticsController(
+    new RecordVisitUseCase(visitCounterPort),
+    new GetAnalyticsSummaryUseCase(
+      analyticsSummaryRepository,
+      visitCounterPort,
+    ),
+  )
+  registerAnalyticsRoutes(app, tokenService, analyticsController)
 }

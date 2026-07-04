@@ -22,6 +22,8 @@ import { CreateFinanceiroTables1700000000000 } from './migrations/1700000000000-
 import { CreateCoreTables1700000000001 } from './migrations/1700000000001-CreateCoreTables'
 import { AddIsStaleToMonthlyReport1700000000002 } from './migrations/1700000000002-AddIsStaleToMonthlyReport'
 import { AddStorageInfoToImportJob1700000000003 } from './migrations/1700000000003-AddStorageInfoToImportJob'
+import { AddUpdatedAtToCarouselImage1700000000004 } from './migrations/1700000000004-AddUpdatedAtToCarouselImage'
+import { AddUniqueIndexToAnalyticsSummary1700000000005 } from './migrations/1700000000005-AddUniqueIndexToAnalyticsSummary'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -66,5 +68,7 @@ export const AppDataSource = new DataSource({
     CreateCoreTables1700000000001,
     AddIsStaleToMonthlyReport1700000000002,
     AddStorageInfoToImportJob1700000000003,
+    AddUpdatedAtToCarouselImage1700000000004,
+    AddUniqueIndexToAnalyticsSummary1700000000005,
   ],
 })

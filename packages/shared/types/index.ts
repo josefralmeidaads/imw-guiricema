@@ -1,3 +1,4 @@
+export * from '../schemas/analytics'
 export * from '../schemas/content-freshness'
 export * from '../schemas/financeiro'
 export * from '../schemas/import-job'
