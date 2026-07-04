@@ -12,5 +12,9 @@ coverage/
 .vscode/*.log
 .claude/settings.local.json
 apps/api/uploads/
-docs/
 .chatgpt-context/
+
+# Planilhas reais da igreja usadas como referência de teste (dado sensível de
+# dizimista) — só os dois exemplos originais em docs/ExcellExample/ ficam
+# versionados, cópias/meses extras não.
+docs/ExcellExample/* - *.xlsx
