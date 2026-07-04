@@ -1,5 +1,13 @@
-import { useCallback, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react'
 import { AlertCircle, ImageIcon, Loader2, UploadCloud } from 'lucide-react'
+import {
+  type ChangeEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  useCallback,
+  useRef,
+  useState,
+} from 'react'
+
 import { cn } from '../lib/cn'
 
 export interface DropzoneProps {
@@ -133,8 +141,10 @@ export function Dropzone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         className={cn(
-          'flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-ink/20 bg-white px-4 py-6 text-center transition-colors',
-          isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-ink/40 hover:bg-subtle',
+          'border-ink/20 flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-sm border border-dashed bg-white px-4 py-6 text-center transition-colors',
+          isDisabled
+            ? 'cursor-not-allowed opacity-60'
+            : 'hover:border-ink/40 hover:bg-subtle cursor-pointer',
           isDragActive && !isDisabled ? 'border-ink/50 bg-subtle' : null,
         )}
       >
@@ -152,29 +162,49 @@ export function Dropzone({
           <img
             src={value}
             alt="Pré-visualização da imagem enviada"
-            className="h-24 w-24 rounded-sm border border-ink/10 object-cover"
+            className="border-ink/10 h-24 w-24 rounded-sm border object-cover"
           />
         ) : (
-          <ImageIcon className="h-8 w-8 text-ink/30" strokeWidth={1.75} aria-hidden="true" />
+          <ImageIcon
+            className="text-ink/30 h-8 w-8"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
         )}
 
         {isUploading ? (
-          <p className="flex items-center gap-1.5 text-sm text-ink/60">
-            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+          <p className="text-ink/60 flex items-center gap-1.5 text-sm">
+            <Loader2
+              className="h-4 w-4 animate-spin"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             Enviando imagem…
           </p>
         ) : (
-          <p className="flex items-center gap-1.5 text-sm text-ink/60">
-            <UploadCloud className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            {value ? 'Clique ou arraste para trocar a imagem' : 'Clique ou arraste uma imagem'}
+          <p className="text-ink/60 flex items-center gap-1.5 text-sm">
+            <UploadCloud
+              className="h-4 w-4"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            {value
+              ? 'Clique ou arraste para trocar a imagem'
+              : 'Clique ou arraste uma imagem'}
           </p>
         )}
-        <p className="text-xs text-ink/40">JPEG, PNG ou WEBP · até {formatMaxSize(maxSizeBytes)}</p>
+        <p className="text-ink/40 text-xs">
+          JPEG, PNG ou WEBP · até {formatMaxSize(maxSizeBytes)}
+        </p>
       </div>
 
       {error ? (
-        <p className="flex items-center gap-1.5 text-sm text-danger">
-          <AlertCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        <p className="text-danger flex items-center gap-1.5 text-sm">
+          <AlertCircle
+            className="h-4 w-4"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           {error}
         </p>
       ) : null}

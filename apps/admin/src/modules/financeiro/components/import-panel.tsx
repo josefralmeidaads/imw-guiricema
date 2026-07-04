@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react'
 import type { ImportJobType } from '@imw/shared'
 import {
   Badge,
@@ -13,12 +12,34 @@ import {
   SelectValue,
   toast,
 } from '@imw/ui-kit'
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, UploadCloud, X } from 'lucide-react'
-import { useAuth } from '../../auth/auth-context'
-import { useAppDispatch, useAppSelector } from '../../../store'
-import { fetchImportJobStatusRequest, uploadSpreadsheetRequest } from '../api'
-import { openImportJobSocket, type ImportSocketHandle } from '../lib/import-socket'
 import {
+  AlertTriangle,
+  CheckCircle2,
+  FileSpreadsheet,
+  Loader2,
+  UploadCloud,
+  X,
+} from 'lucide-react'
+import {
+  type ChangeEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+
+import { useAppDispatch, useAppSelector } from '../../../store'
+import { useAuth } from '../../auth/auth-context'
+import { fetchImportJobStatusRequest, uploadSpreadsheetRequest } from '../api'
+import {
+  type ImportSocketHandle,
+  openImportJobSocket,
+} from '../lib/import-socket'
+import { useFinanceiroUiStore } from '../store'
+import {
+  type ImportJobQueueItem,
   jobDismissed,
   statusReceived,
   uploadAccepted,
@@ -26,12 +47,11 @@ import {
   uploadFailed,
   uploadProgressChanged,
   uploadStarted,
-  type ImportJobQueueItem,
 } from '../store/import-jobs.slice'
-import { useFinanceiroUiStore } from '../store'
 
 const ACCEPTED_EXTENSION = '.xlsx'
-const ACCEPTED_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const ACCEPTED_MIME =
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 const IMPORT_TYPE_LABEL: Record<ImportJobType, string> = {
   worship_service: 'Movimento diário de culto',
@@ -47,21 +67,32 @@ export function statusLabel(job: ImportJobQueueItem): string {
       return 'Na fila de processamento...'
     case 'processing':
       return job.totalRows > 0
-        ? 'Processando planilha... ' + job.processedRows + '/' + job.totalRows + ' linhas'
+        ? 'Processando planilha... ' +
+            job.processedRows +
+            '/' +
+            job.totalRows +
+            ' linhas'
         : 'Processando planilha...'
     case 'done':
       return job.errorCount > 0
-        ? 'Concluído com ' + job.errorCount + ' erro(s) - ' + job.processedRows + ' linha(s) processada(s)'
+        ? 'Concluído com ' +
+            job.errorCount +
+            ' erro(s) - ' +
+            job.processedRows +
+            ' linha(s) processada(s)'
         : 'Concluído - ' + job.processedRows + ' linha(s) processada(s)'
     case 'failed':
-      return job.failedReason ? ('Falha na importação: ' + job.failedReason) : 'Falha na importação'
+      return job.failedReason
+        ? 'Falha na importação: ' + job.failedReason
+        : 'Falha na importação'
   }
 }
 
 export function progressPercent(job: ImportJobQueueItem): number {
   if (job.status === 'uploading') return job.uploadProgress
   if (job.status === 'done') return 100
-  if (job.totalRows > 0) return Math.round((job.processedRows / job.totalRows) * 100)
+  if (job.totalRows > 0)
+    return Math.round((job.processedRows / job.totalRows) * 100)
   return job.status === 'processing' || job.status === 'queued' ? 10 : 0
 }
 
@@ -73,14 +104,24 @@ interface ImportJobRowProps {
 function ImportJobRow({ job, onDismiss }: ImportJobRowProps) {
   const isSettled = job.status === 'done' || job.status === 'failed'
   const badgeVariant =
-    job.status === 'failed' ? 'warning' : job.duplicate ? 'neutral' : job.status === 'done' ? 'success' : 'info'
+    job.status === 'failed'
+      ? 'warning'
+      : job.duplicate
+        ? 'neutral'
+        : job.status === 'done'
+          ? 'success'
+          : 'info'
 
   return (
     <li className="flex flex-col gap-2 rounded-sm border border-border bg-surface p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate text-sm font-medium text-ink">{job.fileName}</p>
-          <p className="text-xs text-muted">{IMPORT_TYPE_LABEL[job.importType]}</p>
+          <p className="truncate text-sm font-medium text-ink">
+            {job.fileName}
+          </p>
+          <p className="text-xs text-muted">
+            {IMPORT_TYPE_LABEL[job.importType]}
+          </p>
         </div>
         <div className="flex items-center gap-1.5">
           <Badge variant={badgeVariant}>{statusLabel(job)}</Badge>
@@ -94,26 +135,46 @@ function ImportJobRow({ job, onDismiss }: ImportJobRowProps) {
               <X size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
           ) : (
-            <Loader2 size={16} strokeWidth={1.75} className="animate-spin text-muted" aria-hidden="true" />
+            <Loader2
+              size={16}
+              strokeWidth={1.75}
+              className="animate-spin text-muted"
+              aria-hidden="true"
+            />
           )}
         </div>
       </div>
 
       {!isSettled ? (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
-          <div className="h-1.5 rounded-full bg-ink transition-all" style={{ width: progressPercent(job) + '%' }} />
+          <div
+            className="h-1.5 rounded-full bg-ink transition-all"
+            style={{ width: progressPercent(job) + '%' }}
+          />
         </div>
       ) : null}
 
-      {job.status === 'done' && !job.duplicate && job.errorLog && job.errorLog.length > 0 ? (
+      {job.status === 'done' &&
+      !job.duplicate &&
+      job.errorLog &&
+      job.errorLog.length > 0 ? (
         <ul className="flex flex-col gap-1 rounded-sm bg-warning/10 p-2 text-xs text-warning">
           {job.errorLog.slice(0, 5).map((entry) => (
             <li key={entry.row} className="flex items-start gap-1.5">
-              <AlertTriangle size={14} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>Linha {entry.row}: {entry.message}</span>
+              <AlertTriangle
+                size={14}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                Linha {entry.row}: {entry.message}
+              </span>
             </li>
           ))}
-          {job.errorLog.length > 5 ? <li>+ {job.errorLog.length - 5} outro(s) erro(s)</li> : null}
+          {job.errorLog.length > 5 ? (
+            <li>+ {job.errorLog.length - 5} outro(s) erro(s)</li>
+          ) : null}
         </ul>
       ) : null}
 
@@ -132,9 +193,14 @@ interface ImportPanelProps {
   onMonthlyReportChanged: () => void
 }
 
-export function ImportPanel({ onWorshipServicesChanged, onMonthlyReportChanged }: ImportPanelProps) {
+export function ImportPanel({
+  onWorshipServicesChanged,
+  onMonthlyReportChanged,
+}: ImportPanelProps) {
   const open = useFinanceiroUiStore((state) => state.importPanelOpen)
-  const closeImportPanel = useFinanceiroUiStore((state) => state.closeImportPanel)
+  const closeImportPanel = useFinanceiroUiStore(
+    (state) => state.closeImportPanel,
+  )
   const bumpDataVersion = useFinanceiroUiStore((state) => state.bumpDataVersion)
 
   const [importType, setImportType] = useState<ImportJobType>('worship_service')
@@ -189,7 +255,8 @@ export function ImportPanel({ onWorshipServicesChanged, onMonthlyReportChanged }
               toast({
                 variant: 'destructive',
                 title: 'Erro ao buscar o resultado da importação',
-                description: 'O processamento terminou, mas não foi possível ler o resumo. Recarregue a lista manualmente.',
+                description:
+                  'O processamento terminou, mas não foi possível ler o resumo. Recarregue a lista manualmente.',
               })
             })
         },
@@ -224,7 +291,8 @@ export function ImportPanel({ onWorshipServicesChanged, onMonthlyReportChanged }
             dispatch(uploadDuplicateDetected({ clientId, ...response }))
             toast({
               title: 'Este arquivo já foi importado antes',
-              description: 'O sistema não reprocessa a mesma planilha duas vezes: veja o resumo do import original na fila abaixo.',
+              description:
+                'O sistema não reprocessa a mesma planilha duas vezes: veja o resumo do import original na fila abaixo.',
             })
             refreshListFor(importType)
             return
@@ -233,7 +301,12 @@ export function ImportPanel({ onWorshipServicesChanged, onMonthlyReportChanged }
           subscribeToJob(response.jobId, importType)
         })
         .catch(() => {
-          dispatch(uploadFailed({ clientId, message: 'Não foi possível enviar o arquivo.' }))
+          dispatch(
+            uploadFailed({
+              clientId,
+              message: 'Não foi possível enviar o arquivo.',
+            }),
+          )
           toast({
             variant: 'destructive',
             title: 'Erro ao enviar planilha',
@@ -302,13 +375,20 @@ export function ImportPanel({ onWorshipServicesChanged, onMonthlyReportChanged }
           <label htmlFor="import-type" className="text-sm font-medium text-ink">
             Tipo de planilha
           </label>
-          <Select value={importType} onValueChange={(value) => setImportType(value as ImportJobType)}>
+          <Select
+            value={importType}
+            onValueChange={(value) => setImportType(value as ImportJobType)}
+          >
             <SelectTrigger id="import-type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="worship_service">{IMPORT_TYPE_LABEL.worship_service}</SelectItem>
-              <SelectItem value="monthly_report">{IMPORT_TYPE_LABEL.monthly_report}</SelectItem>
+              <SelectItem value="worship_service">
+                {IMPORT_TYPE_LABEL.worship_service}
+              </SelectItem>
+              <SelectItem value="monthly_report">
+                {IMPORT_TYPE_LABEL.monthly_report}
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -330,20 +410,32 @@ export function ImportPanel({ onWorshipServicesChanged, onMonthlyReportChanged }
             className="hidden"
             onChange={handleInputChange}
           />
-          <FileSpreadsheet size={28} strokeWidth={1.75} className="text-muted" aria-hidden="true" />
+          <FileSpreadsheet
+            size={28}
+            strokeWidth={1.75}
+            className="text-muted"
+            aria-hidden="true"
+          />
           <p className="flex items-center gap-1.5 text-sm text-muted">
             <UploadCloud size={16} strokeWidth={1.75} aria-hidden="true" />
             Clique ou arraste um arquivo .xlsx
           </p>
           <p className="text-xs text-muted/70">
-            {IMPORT_TYPE_LABEL[importType]} - mesma regra de validação do lançamento manual
+            {IMPORT_TYPE_LABEL[importType]} - mesma regra de validação do
+            lançamento manual
           </p>
         </div>
 
         {jobs.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {jobs.map((job) => (
-              <ImportJobRow key={job.clientId} job={job} onDismiss={() => dispatch(jobDismissed({ clientId: job.clientId }))} />
+              <ImportJobRow
+                key={job.clientId}
+                job={job}
+                onDismiss={() =>
+                  dispatch(jobDismissed({ clientId: job.clientId }))
+                }
+              />
             ))}
           </ul>
         ) : null}

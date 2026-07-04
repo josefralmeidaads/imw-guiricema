@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
 import type { DataSource } from 'typeorm'
-import type { CreateMonthlyReportInput } from '../../domain/repositories/financeiro.repository'
+import { describe, expect, it, vi } from 'vitest'
+
 import { MonthlyReportPeriodConflictError } from '../../domain/errors/monthly-report-period-conflict.error'
+import type { CreateMonthlyReportInput } from '../../domain/repositories/financeiro.repository'
 import { MonthlyReportTypeOrmRepository } from './monthly-report.typeorm-repository'
 
 /**
@@ -35,7 +36,9 @@ function buildInput(): CreateMonthlyReportInput {
   }
 }
 
-function buildDataSourceMock(saveImpl: (entity: unknown) => Promise<unknown>): DataSource {
+function buildDataSourceMock(
+  saveImpl: (entity: unknown) => Promise<unknown>,
+): DataSource {
   const repository = {
     create: vi.fn((data: unknown) => data),
     save: vi.fn(saveImpl),
@@ -47,20 +50,29 @@ function buildDataSourceMock(saveImpl: (entity: unknown) => Promise<unknown>): D
 
 describe('MonthlyReportTypeOrmRepository.create — violação da constraint única (month, year)', () => {
   it('lança MonthlyReportPeriodConflictError (não o QueryFailedError cru) quando já existe relatório pro período', async () => {
-    const postgresUniqueViolationError = Object.assign(new Error('duplicate key value violates unique constraint "monthly_report_month_year_key"'), {
-      driverError: { code: '23505' },
-    })
+    const postgresUniqueViolationError = Object.assign(
+      new Error(
+        'duplicate key value violates unique constraint "monthly_report_month_year_key"',
+      ),
+      {
+        driverError: { code: '23505' },
+      },
+    )
 
     const dataSource = buildDataSourceMock(async () => {
       throw postgresUniqueViolationError
     })
     const repository = new MonthlyReportTypeOrmRepository(dataSource)
 
-    const error = await repository.create(buildInput()).catch((caught: unknown) => caught)
+    const error = await repository
+      .create(buildInput())
+      .catch((caught: unknown) => caught)
 
     expect(error).toBeInstanceOf(MonthlyReportPeriodConflictError)
     expect(error).not.toBe(postgresUniqueViolationError)
-    expect((error as MonthlyReportPeriodConflictError).message).toBe('Já existe um relatório mensal para Fevereiro/2026.')
+    expect((error as MonthlyReportPeriodConflictError).message).toBe(
+      'Já existe um relatório mensal para Fevereiro/2026.',
+    )
     expect((error as MonthlyReportPeriodConflictError).statusCode).toBe(409)
     expect((error as MonthlyReportPeriodConflictError).month).toBe(2)
     expect((error as MonthlyReportPeriodConflictError).year).toBe(2026)

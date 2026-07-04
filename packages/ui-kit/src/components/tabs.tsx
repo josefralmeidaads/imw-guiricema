@@ -1,5 +1,10 @@
-import { forwardRef, type ComponentPropsWithoutRef, type ElementRef } from 'react'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
+import {
+  type ComponentPropsWithoutRef,
+  type ElementRef,
+  forwardRef,
+} from 'react'
+
 import { cn } from '../lib/cn'
 
 /** Abas client-side (`@radix-ui/react-tabs`) — filtram dados já carregados, nunca disparam novo fetch. */
@@ -11,7 +16,7 @@ export const TabsList = forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className={cn('flex items-center gap-1 border-b border-border', className)}
+    className={cn('border-border flex items-center gap-1 border-b', className)}
     {...props}
   />
 ))
@@ -24,9 +29,9 @@ export const TabsTrigger = forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-muted transition-colors',
+      'text-muted border-b-2 border-transparent px-4 py-2.5 text-sm font-medium transition-colors',
       'hover:text-ink data-[state=active]:border-ink data-[state=active]:text-ink',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20',
+      'focus-visible:ring-ink/20 focus-visible:ring-2 focus-visible:outline-none',
       className,
     )}
     {...props}

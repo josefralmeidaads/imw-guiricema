@@ -2,7 +2,10 @@
   "name": "imw-guiricema",
   "private": true,
   "packageManager": "pnpm@9.0.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
@@ -11,6 +14,11 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
+    "@rocketseat/eslint-config": "^2.2.2",
+    "eslint": "^8.57.0",
+    "eslint-plugin-simple-import-sort": "^13.0.0",
+    "prettier": "^3.9.4",
+    "prettier-plugin-tailwindcss": "^0.8.0",
     "turbo": "^2.0.0",
     "typescript": "^5.5.0"
   },

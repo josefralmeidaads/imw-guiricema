@@ -1,12 +1,21 @@
-import { describe, expect, it } from 'vitest'
 import path from 'node:path'
-import { loadWorkbookTemplate, workbookToBuffer } from './load-workbook-template'
+
+import { describe, expect, it } from 'vitest'
+
 import { hasFullCalcOnLoad } from '../../../../test-utils/xlsx-workbook-xml'
+import {
+  loadWorkbookTemplate,
+  workbookToBuffer,
+} from './load-workbook-template'
 
 // Qualquer um dos dois templates reais serve pra este teste — o
 // comportamento testado (marcar fullCalcOnLoad antes de serializar) é do
 // helper compartilhado, não de um writer específico.
-const TEMPLATE_PATH = path.join(__dirname, 'templates', 'relatorio-financeiro.template.xlsx')
+const TEMPLATE_PATH = path.join(
+  __dirname,
+  'templates',
+  'relatorio-financeiro.template.xlsx',
+)
 
 describe('workbookToBuffer', () => {
   it('marca workbook.calcProperties.fullCalcOnLoad = true antes de serializar', async () => {

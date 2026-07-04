@@ -1,10 +1,12 @@
 import { Button } from '@imw/ui-kit'
 import { Chrome } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+
 import { useAuth } from './auth-context'
 import { useGoogleIdentityScript } from './use-google-identity-script'
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as
+  string | undefined
 
 // `google.accounts.id.initialize` só deve ser chamado uma vez por Client ID
 // (chamar de novo é um no-op inofensivo, mas não há motivo pra repetir a cada
@@ -40,7 +42,10 @@ export interface GoogleAuthButtonProps {
  * botão custom (complexidade não justificada aqui, e de qualquer forma
  * intestável neste ambiente sem um Client ID real do Google Cloud Console).
  */
-export function GoogleAuthButton({ label, onCredential }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({
+  label,
+  onCredential,
+}: GoogleAuthButtonProps) {
   const scriptStatus = useGoogleIdentityScript()
   const { loginWithGoogle } = useAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -79,7 +84,9 @@ export function GoogleAuthButton({ label, onCredential }: GoogleAuthButtonProps)
       return
     }
     if (scriptStatus === 'error') {
-      setError('Não foi possível carregar o Google. Verifique sua conexão e tente novamente.')
+      setError(
+        'Não foi possível carregar o Google. Verifique sua conexão e tente novamente.',
+      )
       return
     }
     if (scriptStatus === 'loading') {
@@ -92,7 +99,13 @@ export function GoogleAuthButton({ label, onCredential }: GoogleAuthButtonProps)
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Button type="button" variant="secondary" onClick={handleClick} disabled={isSubmitting} className="w-full">
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={handleClick}
+        disabled={isSubmitting}
+        className="w-full"
+      >
         <Chrome size={18} strokeWidth={1.75} aria-hidden="true" />
         {isSubmitting ? 'Entrando…' : label}
       </Button>

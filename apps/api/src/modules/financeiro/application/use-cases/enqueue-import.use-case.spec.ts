@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { EnqueueImportUseCase } from './enqueue-import.use-case'
+import { beforeEach, describe, expect, it } from 'vitest'
+
 import {
   FakeImportJobRepository,
   FakeImportQueuePort,
   FakeSpreadsheetStorageAdapter,
 } from '../../../../test-utils/fakes/financeiro.fakes'
+import { EnqueueImportUseCase } from './enqueue-import.use-case'
 
 /**
  * Prova o critério de aceite "reenviar o mesmo arquivo (mesmo hash) não cria
@@ -66,14 +67,19 @@ describe('EnqueueImportUseCase', () => {
 
   it('bloqueia reenvio do mesmo arquivo (mesmo hash) já em fila, sem enfileirar de novo', async () => {
     const first = await useCase.execute(input)
-    if (first.duplicate) throw new Error('esperava duplicate: false na primeira chamada')
+    if (first.duplicate)
+      throw new Error('esperava duplicate: false na primeira chamada')
 
     // Reenvio do MESMO conteúdo de arquivo (mesmo hash), inclusive com nome
     // de arquivo diferente — a idempotência é por conteúdo, não por nome.
-    const second = await useCase.execute({ ...input, fileName: 'copia-renomeada.xlsx' })
+    const second = await useCase.execute({
+      ...input,
+      fileName: 'copia-renomeada.xlsx',
+    })
 
     expect(second.duplicate).toBe(true)
-    if (!second.duplicate) throw new Error('esperava duplicate: true na segunda chamada')
+    if (!second.duplicate)
+      throw new Error('esperava duplicate: true na segunda chamada')
     expect(second.job.id).toBe(first.jobId)
     // Nenhuma segunda publicação na fila — não duplica processamento/lançamentos.
     expect(queue.enqueued).toHaveLength(1)
@@ -87,7 +93,12 @@ describe('EnqueueImportUseCase', () => {
     const whileProcessing = await useCase.execute(input)
     expect(whileProcessing.duplicate).toBe(true)
 
-    await repository.markDone(first.jobId, { totalRows: 10, processedRows: 10, errorCount: 0, errorLog: null })
+    await repository.markDone(first.jobId, {
+      totalRows: 10,
+      processedRows: 10,
+      errorCount: 0,
+      errorLog: null,
+    })
     const afterDone = await useCase.execute(input)
     expect(afterDone.duplicate).toBe(true)
 
@@ -114,10 +125,14 @@ describe('EnqueueImportUseCase', () => {
     const first = await useCase.execute(input)
     if (first.duplicate) throw new Error('esperava duplicate: false')
 
-    const second = await useCase.execute({ ...input, fileBuffer: Buffer.from('conteudo-completamente-diferente') })
+    const second = await useCase.execute({
+      ...input,
+      fileBuffer: Buffer.from('conteudo-completamente-diferente'),
+    })
 
     expect(second.duplicate).toBe(false)
-    if (second.duplicate) throw new Error('esperava duplicate: false pra conteúdo diferente')
+    if (second.duplicate)
+      throw new Error('esperava duplicate: false pra conteúdo diferente')
     expect(second.jobId).not.toBe(first.jobId)
     expect(queue.enqueued).toHaveLength(2)
   })

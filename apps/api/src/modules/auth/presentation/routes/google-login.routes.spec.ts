@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
+
 import { describe, expect, it } from 'vitest'
+
 import { buildTestApp } from '../../../../test-utils/build-test-app'
 import type { User } from '../../domain/entities/auth.entities'
 
@@ -64,8 +66,14 @@ describe('POST /auth/google', () => {
   })
 
   it('linka a conta local existente ao Google (por e-mail) em vez de duplicar', async () => {
-    const existing = buildUser({ email: 'conta.local@example.com', googleId: null, role: 'financial_manager' })
-    const { app, googleIdTokenVerifier, userRepository } = await buildTestApp({ users: [existing] })
+    const existing = buildUser({
+      email: 'conta.local@example.com',
+      googleId: null,
+      role: 'financial_manager',
+    })
+    const { app, googleIdTokenVerifier, userRepository } = await buildTestApp({
+      users: [existing],
+    })
     googleIdTokenVerifier.setNextPayload({
       sub: 'google-sub-456',
       email: 'conta.local@example.com',
@@ -79,7 +87,9 @@ describe('POST /auth/google', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    const body = response.json() as { user: { id: string; role: string | null } }
+    const body = response.json() as {
+      user: { id: string; role: string | null }
+    }
     expect(body.user.id).toBe(existing.id)
     // Manteve o role já existente — linkar não reseta aprovação já concedida.
     expect(body.user.role).toBe('financial_manager')
@@ -90,8 +100,13 @@ describe('POST /auth/google', () => {
   })
 
   it('encontra o usuário direto por googleId quando já logou via Google antes', async () => {
-    const existing = buildUser({ googleId: 'google-sub-789', passwordHash: null })
-    const { app, googleIdTokenVerifier, userRepository } = await buildTestApp({ users: [existing] })
+    const existing = buildUser({
+      googleId: 'google-sub-789',
+      passwordHash: null,
+    })
+    const { app, googleIdTokenVerifier, userRepository } = await buildTestApp({
+      users: [existing],
+    })
     googleIdTokenVerifier.setNextPayload({
       sub: 'google-sub-789',
       email: 'email-pode-ter-mudado@example.com',

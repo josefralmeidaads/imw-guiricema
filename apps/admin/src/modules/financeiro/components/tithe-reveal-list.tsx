@@ -1,5 +1,6 @@
-import { useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
+import { useState } from 'react'
+
 import { formatBRL } from '../lib/money'
 import type { TitheEntryDto } from '../types'
 
@@ -28,7 +29,11 @@ export function TitheRevealList({ tithes }: TitheRevealListProps) {
   }
 
   if (tithes.length === 0) {
-    return <p className="py-4 text-sm text-muted">Nenhum dízimo lançado neste culto.</p>
+    return (
+      <p className="py-4 text-sm text-muted">
+        Nenhum dízimo lançado neste culto.
+      </p>
+    )
   }
 
   return (
@@ -41,16 +46,29 @@ export function TitheRevealList({ tithes }: TitheRevealListProps) {
             className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface px-3 py-2"
           >
             <div className="min-w-0 flex-1">
-              <span className={'block truncate text-sm font-medium text-ink' + (isRevealed ? '' : ' blur-sm select-none')}>
+              <span
+                className={
+                  'block truncate text-sm font-medium text-ink' +
+                  (isRevealed ? '' : ' select-none blur-sm')
+                }
+              >
                 {tithe.donorName}
               </span>
-              {tithe.rol ? <span className="text-xs text-muted">Rol {tithe.rol}</span> : null}
+              {tithe.rol ? (
+                <span className="text-xs text-muted">Rol {tithe.rol}</span>
+              ) : null}
             </div>
-            <span className="text-sm font-medium text-ink">{formatBRL(tithe.amount)}</span>
+            <span className="text-sm font-medium text-ink">
+              {formatBRL(tithe.amount)}
+            </span>
             <button
               type="button"
               onClick={() => toggleRevealed(tithe.id)}
-              aria-label={isRevealed ? `Ocultar nome de ${tithe.donorName}` : 'Revelar nome do dizimista'}
+              aria-label={
+                isRevealed
+                  ? `Ocultar nome de ${tithe.donorName}`
+                  : 'Revelar nome do dizimista'
+              }
               className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:bg-subtle hover:text-ink"
             >
               {isRevealed ? (

@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
+
 import { describe, expect, it } from 'vitest'
+
 import { buildTestApp } from '../../../../test-utils/build-test-app'
 import type { User } from '../../domain/entities/auth.entities'
 
@@ -29,14 +31,23 @@ describe('POST /auth/register', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/auth/register',
-      payload: { name: 'Nova Pessoa', email: 'nova.pessoa@example.com', password: 'senha12345' },
+      payload: {
+        name: 'Nova Pessoa',
+        email: 'nova.pessoa@example.com',
+        password: 'senha12345',
+      },
     })
 
     expect(response.statusCode).toBe(201)
-    const body = response.json() as { accessToken: string; user: { id: string; role: string | null } }
+    const body = response.json() as {
+      accessToken: string
+      user: { id: string; role: string | null }
+    }
     expect(body.accessToken).toEqual(expect.any(String))
     expect(body.user.role).toBeNull()
-    expect(response.cookies.some((cookie) => cookie.name === 'refresh_token')).toBe(true)
+    expect(
+      response.cookies.some((cookie) => cookie.name === 'refresh_token'),
+    ).toBe(true)
 
     const stored = await userRepository.findByEmail('nova.pessoa@example.com')
     expect(stored?.role).toBeNull()
@@ -51,12 +62,18 @@ describe('POST /auth/register', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/auth/register',
-      payload: { name: 'Outra Pessoa', email: 'ja.existe@example.com', password: 'outrasenha123' },
+      payload: {
+        name: 'Outra Pessoa',
+        email: 'ja.existe@example.com',
+        password: 'outrasenha123',
+      },
     })
 
     expect(response.statusCode).toBe(409)
     const allUsers = await userRepository.findAll()
-    expect(allUsers.filter((user) => user.email === 'ja.existe@example.com')).toHaveLength(1)
+    expect(
+      allUsers.filter((user) => user.email === 'ja.existe@example.com'),
+    ).toHaveLength(1)
   })
 
   it('nunca aceita role vindo do body — nasce null mesmo se o cliente mandar role', async () => {

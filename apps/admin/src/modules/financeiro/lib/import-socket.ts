@@ -1,10 +1,20 @@
 import type { ImportJobStatusResponse } from '@imw/shared'
+
 import type { AppDispatch } from '../../../store'
-import { jobFailed, progressReceived, statusReceived } from '../store/import-jobs.slice'
+import {
+  jobFailed,
+  progressReceived,
+  statusReceived,
+} from '../store/import-jobs.slice'
 
 type ImportSocketMessage =
   | ({ type: 'status' } & ImportJobStatusResponse)
-  | { type: 'progress'; jobId: string; processedRows: number; totalRows: number }
+  | {
+      type: 'progress'
+      jobId: string
+      processedRows: number
+      totalRows: number
+    }
   | { type: 'completed'; jobId: string }
   | { type: 'failed'; jobId: string; failedReason: string }
   | { type: 'error'; message: string }
@@ -74,7 +84,12 @@ export function openImportJobSocket(
         callbacks.onCompleted(message.jobId)
         break
       case 'failed':
-        dispatch(jobFailed({ jobId: message.jobId, failedReason: message.failedReason }))
+        dispatch(
+          jobFailed({
+            jobId: message.jobId,
+            failedReason: message.failedReason,
+          }),
+        )
         break
       case 'error':
         callbacks.onSocketIssue?.(message.message)
@@ -90,7 +105,9 @@ export function openImportJobSocket(
   }
 
   socket.onerror = () => {
-    callbacks.onSocketIssue?.('Não foi possível acompanhar o progresso em tempo real.')
+    callbacks.onSocketIssue?.(
+      'Não foi possível acompanhar o progresso em tempo real.',
+    )
   }
 
   return {

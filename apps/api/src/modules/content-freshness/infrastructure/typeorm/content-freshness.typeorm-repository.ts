@@ -1,7 +1,8 @@
 import type { DataSource } from 'typeorm'
-import type { ContentFreshnessRepository } from '../../domain/repositories/content-freshness.repository'
-import { PostEntity } from '../../../../database/entities/post.entity'
+
 import { CarouselImageEntity } from '../../../../database/entities/carousel-image.entity'
+import { PostEntity } from '../../../../database/entities/post.entity'
+import type { ContentFreshnessRepository } from '../../domain/repositories/content-freshness.repository'
 
 /**
  * Única implementação deste módulo autorizada a importar TypeORM/DataSource

@@ -1,4 +1,9 @@
-import type { CarouselImage, Post, PostStatus, PostType } from '../entities/posts-events.entities'
+import type {
+  CarouselImage,
+  Post,
+  PostStatus,
+  PostType,
+} from '../entities/posts-events.entities'
 
 /**
  * Nunca inclui `status`/`publishedAt` — todo post nasce `draft` (o schema Zod
@@ -28,7 +33,11 @@ export interface PostRepository {
   create(input: CreatePostInput): Promise<Post>
   update(id: string, input: UpdatePostInput): Promise<Post>
   /** Único ponto que grava status/publishedAt — ver PublishPostUseCase. */
-  updateStatus(id: string, status: PostStatus, publishedAt: Date | null): Promise<Post>
+  updateStatus(
+    id: string,
+    status: PostStatus,
+    publishedAt: Date | null,
+  ): Promise<Post>
   softDelete(id: string): Promise<void>
   findById(id: string): Promise<Post | null>
   /** Filtra status = 'published' na própria query — usado pela rota pública de detalhe,

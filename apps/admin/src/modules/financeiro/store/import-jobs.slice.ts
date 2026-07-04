@@ -1,5 +1,5 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { ImportJobStatusResponse, ImportJobType } from '@imw/shared'
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 /**
  * Fila de importação de planilha em andamento — estado de DOMÍNIO
@@ -18,7 +18,8 @@ import type { ImportJobStatusResponse, ImportJobType } from '@imw/shared'
  *   (`jobId` preenchido), progresso vem de `processedRows`/`totalRows` via
  *   WebSocket (ou do fallback REST `GET /financeiro/imports/:jobId/status`).
  */
-export type ImportJobPhase = 'uploading' | 'queued' | 'processing' | 'done' | 'failed'
+export type ImportJobPhase =
+  'uploading' | 'queued' | 'processing' | 'done' | 'failed'
 
 export interface ImportJobErrorEntry {
   row: number
@@ -52,11 +53,17 @@ export interface ImportJobsState {
 
 const initialState: ImportJobsState = { items: [] }
 
-function findByClientId(state: ImportJobsState, clientId: string): ImportJobQueueItem | undefined {
+function findByClientId(
+  state: ImportJobsState,
+  clientId: string,
+): ImportJobQueueItem | undefined {
   return state.items.find((item) => item.clientId === clientId)
 }
 
-function findByJobId(state: ImportJobsState, jobId: string): ImportJobQueueItem | undefined {
+function findByJobId(
+  state: ImportJobsState,
+  jobId: string,
+): ImportJobQueueItem | undefined {
   return state.items.find((item) => item.jobId === jobId)
 }
 
@@ -67,7 +74,11 @@ const importJobsSlice = createSlice({
     /** Upload iniciado — item entra na fila antes mesmo do backend confirmar o recebimento. */
     uploadStarted(
       state,
-      action: PayloadAction<{ clientId: string; fileName: string; importType: ImportJobType }>,
+      action: PayloadAction<{
+        clientId: string
+        fileName: string
+        importType: ImportJobType
+      }>,
     ) {
       state.items.unshift({
         clientId: action.payload.clientId,
@@ -87,13 +98,19 @@ const importJobsSlice = createSlice({
     },
 
     /** Progresso de transferência de bytes (`onUploadProgress` do Axios). */
-    uploadProgressChanged(state, action: PayloadAction<{ clientId: string; progress: number }>) {
+    uploadProgressChanged(
+      state,
+      action: PayloadAction<{ clientId: string; progress: number }>,
+    ) {
       const item = findByClientId(state, action.payload.clientId)
       if (item) item.uploadProgress = action.payload.progress
     },
 
     /** A própria chamada HTTP de upload falhou (rede, 4xx/5xx) — nunca chegou a existir um `ImportJob` no backend. */
-    uploadFailed(state, action: PayloadAction<{ clientId: string; message: string }>) {
+    uploadFailed(
+      state,
+      action: PayloadAction<{ clientId: string; message: string }>,
+    ) {
       const item = findByClientId(state, action.payload.clientId)
       if (item) {
         item.status = 'failed'
@@ -102,7 +119,10 @@ const importJobsSlice = createSlice({
     },
 
     /** 202 do POST /financeiro/imports — upload novo, job enfileirado. */
-    uploadAccepted(state, action: PayloadAction<{ clientId: string; jobId: string }>) {
+    uploadAccepted(
+      state,
+      action: PayloadAction<{ clientId: string; jobId: string }>,
+    ) {
       const item = findByClientId(state, action.payload.clientId)
       if (item) {
         item.jobId = action.payload.jobId
@@ -127,7 +147,9 @@ const importJobsSlice = createSlice({
         item.processedRows = action.payload.processedRows
         item.errorCount = action.payload.errorCount
         item.errorLog = action.payload.errorLog
-        item.finishedAt = action.payload.finishedAt ? action.payload.finishedAt.toString() : null
+        item.finishedAt = action.payload.finishedAt
+          ? action.payload.finishedAt.toString()
+          : null
         item.duplicate = true
       }
     },
@@ -135,7 +157,11 @@ const importJobsSlice = createSlice({
     /** Mensagem `progress` do WebSocket — granularidade por lote, nunca por linha individual (ver skill websocket-progress-pattern). */
     progressReceived(
       state,
-      action: PayloadAction<{ jobId: string; processedRows: number; totalRows: number }>,
+      action: PayloadAction<{
+        jobId: string
+        processedRows: number
+        totalRows: number
+      }>,
     ) {
       const item = findByJobId(state, action.payload.jobId)
       if (item) {
@@ -160,12 +186,17 @@ const importJobsSlice = createSlice({
         item.processedRows = action.payload.processedRows
         item.errorCount = action.payload.errorCount
         item.errorLog = action.payload.errorLog
-        item.finishedAt = action.payload.finishedAt ? action.payload.finishedAt.toString() : null
+        item.finishedAt = action.payload.finishedAt
+          ? action.payload.finishedAt.toString()
+          : null
       }
     },
 
     /** Mensagem `failed` do WebSocket (job do BullMQ falhou) ou `error` de autenticação da inscrição. */
-    jobFailed(state, action: PayloadAction<{ jobId: string; failedReason: string }>) {
+    jobFailed(
+      state,
+      action: PayloadAction<{ jobId: string; failedReason: string }>,
+    ) {
       const item = findByJobId(state, action.payload.jobId)
       if (item) {
         item.status = 'failed'
@@ -175,7 +206,9 @@ const importJobsSlice = createSlice({
 
     /** Dispensa um item da fila (fechar o card de resumo) — sempre por `clientId`, estável em todas as fases. */
     jobDismissed(state, action: PayloadAction<{ clientId: string }>) {
-      state.items = state.items.filter((item) => item.clientId !== action.payload.clientId)
+      state.items = state.items.filter(
+        (item) => item.clientId !== action.payload.clientId,
+      )
     },
   },
 })

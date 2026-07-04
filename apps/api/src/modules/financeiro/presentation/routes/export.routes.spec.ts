@@ -1,10 +1,16 @@
-import { describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
-import ExcelJS from 'exceljs'
-import { buildTestApp } from '../../../../test-utils/build-test-app'
-import type { CreateWorshipServiceInput, CreateMonthlyReportInput } from '../../domain/repositories/financeiro.repository'
 
-const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+import ExcelJS from 'exceljs'
+import { describe, expect, it } from 'vitest'
+
+import { buildTestApp } from '../../../../test-utils/build-test-app'
+import type {
+  CreateMonthlyReportInput,
+  CreateWorshipServiceInput,
+} from '../../domain/repositories/financeiro.repository'
+
+const XLSX_CONTENT_TYPE =
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 const worshipServiceInput: CreateWorshipServiceInput = {
   serviceDate: new Date('2026-06-28T00:00:00.000Z'),
@@ -13,7 +19,9 @@ const worshipServiceInput: CreateWorshipServiceInput = {
   offeringsConstruction: 55.97,
   offeringsMissions: 25,
   offeringsOther: 125.84,
-  tithes: [{ donorName: 'Jose Francisco de Almeida Filho', rol: null, amount: 1000 }],
+  tithes: [
+    { donorName: 'Jose Francisco de Almeida Filho', rol: null, amount: 1000 },
+  ],
   expenses: [],
   importJobId: null,
   createdById: 'user-tesoureiro',
@@ -57,7 +65,10 @@ describe('GET /financeiro/worship-services/:id/export', () => {
   it('retorna 200 com o .xlsx anexado pra financial_manager', async () => {
     const { app, tokenService, worshipServiceRepository } = await buildTestApp()
     const service = await worshipServiceRepository.create(worshipServiceInput)
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -67,7 +78,9 @@ describe('GET /financeiro/worship-services/:id/export', () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.headers['content-type']).toBe(XLSX_CONTENT_TYPE)
-    expect(response.headers['content-disposition']).toBe('attachment; filename="movimento_diario_culto_2026-06-28.xlsx"')
+    expect(response.headers['content-disposition']).toBe(
+      'attachment; filename="movimento_diario_culto_2026-06-28.xlsx"',
+    )
 
     const workbook = new ExcelJS.Workbook()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -79,7 +92,10 @@ describe('GET /financeiro/worship-services/:id/export', () => {
   it('retorna 200 pra super_admin também', async () => {
     const { app, tokenService, worshipServiceRepository } = await buildTestApp()
     const service = await worshipServiceRepository.create(worshipServiceInput)
-    const token = tokenService.signAccessToken({ sub: 'user-super-admin', role: 'super_admin' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-super-admin',
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -94,7 +110,10 @@ describe('GET /financeiro/worship-services/:id/export', () => {
     const { app, worshipServiceRepository } = await buildTestApp()
     const service = await worshipServiceRepository.create(worshipServiceInput)
 
-    const response = await app.inject({ method: 'GET', url: `/financeiro/worship-services/${service.id}/export` })
+    const response = await app.inject({
+      method: 'GET',
+      url: `/financeiro/worship-services/${service.id}/export`,
+    })
 
     expect(response.statusCode).toBe(401)
   })
@@ -102,7 +121,10 @@ describe('GET /financeiro/worship-services/:id/export', () => {
   it('retorna 403 quando o token é de um content_admin', async () => {
     const { app, tokenService, worshipServiceRepository } = await buildTestApp()
     const service = await worshipServiceRepository.create(worshipServiceInput)
-    const token = tokenService.signAccessToken({ sub: 'user-content-admin', role: 'content_admin' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-content-admin',
+      role: 'content_admin',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -115,7 +137,10 @@ describe('GET /financeiro/worship-services/:id/export', () => {
 
   it('retorna 404 quando o id não existe', async () => {
     const { app, tokenService } = await buildTestApp()
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -133,8 +158,14 @@ describe('GET /financeiro/worship-services/:id/export', () => {
       rol: null,
       amount: 10,
     }))
-    const service = await worshipServiceRepository.create({ ...worshipServiceInput, tithes: tooManyTithes })
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const service = await worshipServiceRepository.create({
+      ...worshipServiceInput,
+      tithes: tooManyTithes,
+    })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -144,7 +175,8 @@ describe('GET /financeiro/worship-services/:id/export', () => {
 
     expect(response.statusCode).toBe(400)
     expect(response.json()).toMatchObject({
-      message: 'Este culto tem mais dizimistas (25) do que a planilha original suporta (20)',
+      message:
+        'Este culto tem mais dizimistas (25) do que a planilha original suporta (20)',
     })
   })
 })
@@ -153,7 +185,10 @@ describe('GET /financeiro/monthly-reports/:id/export', () => {
   it('retorna 200 com o .xlsx anexado pra financial_manager', async () => {
     const { app, tokenService, monthlyReportRepository } = await buildTestApp()
     const report = await monthlyReportRepository.create(monthlyReportInput)
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -163,7 +198,9 @@ describe('GET /financeiro/monthly-reports/:id/export', () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.headers['content-type']).toBe(XLSX_CONTENT_TYPE)
-    expect(response.headers['content-disposition']).toBe('attachment; filename="relatorio_financeiro_02-2026.xlsx"')
+    expect(response.headers['content-disposition']).toBe(
+      'attachment; filename="relatorio_financeiro_02-2026.xlsx"',
+    )
 
     const workbook = new ExcelJS.Workbook()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -175,7 +212,10 @@ describe('GET /financeiro/monthly-reports/:id/export', () => {
   it('retorna 200 pra super_admin também', async () => {
     const { app, tokenService, monthlyReportRepository } = await buildTestApp()
     const report = await monthlyReportRepository.create(monthlyReportInput)
-    const token = tokenService.signAccessToken({ sub: 'user-super-admin', role: 'super_admin' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-super-admin',
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -190,7 +230,10 @@ describe('GET /financeiro/monthly-reports/:id/export', () => {
     const { app, monthlyReportRepository } = await buildTestApp()
     const report = await monthlyReportRepository.create(monthlyReportInput)
 
-    const response = await app.inject({ method: 'GET', url: `/financeiro/monthly-reports/${report.id}/export` })
+    const response = await app.inject({
+      method: 'GET',
+      url: `/financeiro/monthly-reports/${report.id}/export`,
+    })
 
     expect(response.statusCode).toBe(401)
   })
@@ -198,7 +241,10 @@ describe('GET /financeiro/monthly-reports/:id/export', () => {
   it('retorna 403 quando o token é de um content_admin', async () => {
     const { app, tokenService, monthlyReportRepository } = await buildTestApp()
     const report = await monthlyReportRepository.create(monthlyReportInput)
-    const token = tokenService.signAccessToken({ sub: 'user-content-admin', role: 'content_admin' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-content-admin',
+      role: 'content_admin',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -211,7 +257,10 @@ describe('GET /financeiro/monthly-reports/:id/export', () => {
 
   it('retorna 404 quando o id não existe', async () => {
     const { app, tokenService } = await buildTestApp()
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',

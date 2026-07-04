@@ -1,8 +1,11 @@
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 import type { WorshipServiceRepository } from '../../domain/repositories/financeiro.repository'
 import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
-import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 
-interface Input { id: string; userId: string }
+interface Input {
+  id: string
+  userId: string
+}
 
 export class DeleteWorshipServiceUseCase {
   constructor(

@@ -20,6 +20,7 @@ import {
 } from '@imw/ui-kit'
 import { UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
+
 import { useAuth } from '../auth/auth-context'
 import { CreateUserSheet } from './components/create-user-sheet'
 import { useUsers } from './hooks/use-users'
@@ -83,7 +84,8 @@ export function UsersPage() {
         <div>
           <h2 className="text-lg font-semibold text-ink">Usuários</h2>
           <p className="text-sm text-muted">
-            Aprove cadastros pendentes e gerencie o perfil de acesso de cada usuário.
+            Aprove cadastros pendentes e gerencie o perfil de acesso de cada
+            usuário.
           </p>
         </div>
         <Button variant="secondary" onClick={() => setIsCreateSheetOpen(true)}>
@@ -92,7 +94,11 @@ export function UsersPage() {
         </Button>
       </div>
 
-      <CreateUserSheet open={isCreateSheetOpen} onOpenChange={setIsCreateSheetOpen} createUser={createUser} />
+      <CreateUserSheet
+        open={isCreateSheetOpen}
+        onOpenChange={setIsCreateSheetOpen}
+        createUser={createUser}
+      />
 
       <Card>
         {status === 'error' ? (
@@ -124,31 +130,45 @@ export function UsersPage() {
               <TableBody>
                 {users.map((user) => (
                   <TableRow key={user.id}>
-                    <TableCell className="font-medium text-ink">{user.name}</TableCell>
+                    <TableCell className="font-medium text-ink">
+                      {user.name}
+                    </TableCell>
                     <TableCell className="text-muted">{user.email}</TableCell>
                     <TableCell>
                       {user.role === null ? (
                         <Badge variant="warning">Pendente</Badge>
                       ) : (
                         <Badge variant="neutral">
-                          {ROLE_OPTIONS.find((option) => option.value === user.role)?.label ?? user.role}
+                          {ROLE_OPTIONS.find(
+                            (option) => option.value === user.role,
+                          )?.label ?? user.role}
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted">{formatLastLogin(user.lastLoginAt)}</TableCell>
+                    <TableCell className="text-muted">
+                      {formatLastLogin(user.lastLoginAt)}
+                    </TableCell>
                     <TableCell>
                       <div className="flex justify-end">
                         <Select
                           value={user.role ?? ''}
-                          onValueChange={(value) => handleRoleChange(user.id, value as UserRole)}
+                          onValueChange={(value) =>
+                            handleRoleChange(user.id, value as UserRole)
+                          }
                           disabled={user.id === loggedInUser?.id}
                         >
-                          <SelectTrigger className="w-44" aria-label={`Alterar perfil de ${user.name}`}>
+                          <SelectTrigger
+                            className="w-44"
+                            aria-label={`Alterar perfil de ${user.name}`}
+                          >
                             <SelectValue placeholder="Selecionar perfil" />
                           </SelectTrigger>
                           <SelectContent>
                             {ROLE_OPTIONS.map((option) => (
-                              <SelectItem key={option.value} value={option.value}>
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
                                 {option.label}
                               </SelectItem>
                             ))}

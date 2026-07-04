@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import type { SpreadsheetStoragePort, StoredSpreadsheet } from '../../domain/services/spreadsheet-storage.port'
+
+import type {
+  SpreadsheetStoragePort,
+  StoredSpreadsheet,
+} from '../../domain/services/spreadsheet-storage.port'
 
 /**
  * Planilhas acima deste tamanho são gravadas gzipadas (ver
@@ -26,7 +30,10 @@ export const COMPRESSION_THRESHOLD_BYTES = 1 * 1024 * 1024
  * em LocalImageStorageAdapter: path traversal / nome de arquivo malicioso).
  */
 export class LocalSpreadsheetStorageAdapter implements SpreadsheetStoragePort {
-  constructor(private readonly baseDir: string = process.env.FINANCEIRO_UPLOADS_DIR ?? './uploads/financeiro') {}
+  constructor(
+    private readonly baseDir: string = process.env.FINANCEIRO_UPLOADS_DIR ??
+      './uploads/financeiro',
+  ) {}
 
   async store(buffer: Buffer, _fileName: string): Promise<StoredSpreadsheet> {
     const compressed = buffer.length > COMPRESSION_THRESHOLD_BYTES

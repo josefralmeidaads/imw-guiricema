@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
 import ExcelJS from 'exceljs'
+import { describe, expect, it } from 'vitest'
+
 import { parseMonthlyReportWorkbook } from './excel-monthly-report.parser'
 
 /**
@@ -7,19 +8,31 @@ import { parseMonthlyReportWorkbook } from './excel-monthly-report.parser'
  * relatorio_financeiro_imw_guiricema.xlsx (ver inspeção da planilha real em
  * docs/ExcellExample) — não depende de ler o arquivo do disco.
  */
-function buildWorkbook(configure: (sheet: ExcelJS.Worksheet) => void): ExcelJS.Workbook {
+function buildWorkbook(
+  configure: (sheet: ExcelJS.Worksheet) => void,
+): ExcelJS.Workbook {
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet('Relatorio')
   configure(sheet)
   return workbook
 }
 
-function setEntrada(sheet: ExcelJS.Worksheet, row: number, description: string, value?: number): void {
+function setEntrada(
+  sheet: ExcelJS.Worksheet,
+  row: number,
+  description: string,
+  value?: number,
+): void {
   sheet.getCell(row, 2).value = description
   if (value !== undefined) sheet.getCell(row, 5).value = value
 }
 
-function setSaida(sheet: ExcelJS.Worksheet, row: number, description: string, value?: number): void {
+function setSaida(
+  sheet: ExcelJS.Worksheet,
+  row: number,
+  description: string,
+  value?: number,
+): void {
   sheet.getCell(row, 2).value = description
   if (value !== undefined) sheet.getCell(row, 5).value = value
 }
@@ -84,7 +97,10 @@ describe('parseMonthlyReportWorkbook', () => {
     const result = await parseMonthlyReportWorkbook(workbook)
 
     expect(result.dto).toBeNull()
-    expect(result.errors).toContainEqual({ row: 4, message: 'Mês do relatório ausente ou não reconhecido' })
+    expect(result.errors).toContainEqual({
+      row: 4,
+      message: 'Mês do relatório ausente ou não reconhecido',
+    })
   })
 
   it('categoria de entrada desconhecida gera erro de linha sem quebrar o resto', async () => {
@@ -103,7 +119,8 @@ describe('parseMonthlyReportWorkbook', () => {
     expect(result.dto?.tithesTotal).toBe(1_000)
     expect(result.errors).toContainEqual({
       row: 11,
-      message: 'Categoria de entrada "DOAÇÃO ESPECIAL DE NATAL" não reconhecida',
+      message:
+        'Categoria de entrada "DOAÇÃO ESPECIAL DE NATAL" não reconhecida',
     })
   })
 
@@ -124,4 +141,3 @@ describe('parseMonthlyReportWorkbook', () => {
     expect(result.dto?.expenseBreakdown.others).toBe(300)
   })
 })
-

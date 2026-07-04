@@ -4,7 +4,11 @@ import { BadRequestError } from '../../../../shared-kernel/errors/domain-errors'
 // specs/upload-imagens-posts.md e apps/admin/src/modules/content/CLAUDE.md)
 // — o back nunca confia só nessa checagem do front, por isso ela é
 // reaplicada aqui, do zero, como regra de domínio pura.
-export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const
 export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number]
 
 export const MAX_IMAGE_FILE_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
@@ -33,6 +37,8 @@ export function validateImageFile(file: ImageFileToValidate): void {
   }
 
   if (file.sizeInBytes > MAX_IMAGE_FILE_SIZE_BYTES) {
-    throw new BadRequestError('Arquivo excede o tamanho máximo permitido de 5MB')
+    throw new BadRequestError(
+      'Arquivo excede o tamanho máximo permitido de 5MB',
+    )
   }
 }

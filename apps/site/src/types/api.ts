@@ -1,4 +1,8 @@
-import type { ContentFreshnessResponseDto, PostStatus, PostType } from '@imw/shared'
+import type {
+  ContentFreshnessResponseDto,
+  PostStatus,
+  PostType,
+} from '@imw/shared'
 
 /**
  * Shape da resposta HTTP pública de `/posts` e `/posts/:id`, espelhando

@@ -1,4 +1,4 @@
-import { clsx, type ClassValue } from 'clsx'
+import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 
 /** Combina classes condicionais (clsx) e resolve conflitos de utilitárias Tailwind (tailwind-merge). */

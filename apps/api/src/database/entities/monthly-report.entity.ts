@@ -1,4 +1,11 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm'
+import {
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  Entity,
+  Index,
+  PrimaryGeneratedColumn,
+} from 'typeorm'
 
 export interface MonthlyReportExpenseBreakdownRaw {
   lightBill: number
@@ -53,7 +60,10 @@ export class MonthlyReportEntity {
     type: 'numeric',
     precision: 4,
     scale: 2,
-    transformer: { to: (value: number) => value, from: (value: string) => Number(value) },
+    transformer: {
+      to: (value: number) => value,
+      from: (value: string) => Number(value),
+    },
   })
   budgetQuoteRate!: number
 

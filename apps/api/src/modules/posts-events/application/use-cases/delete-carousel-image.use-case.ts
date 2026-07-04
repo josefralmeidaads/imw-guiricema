@@ -1,5 +1,5 @@
-import type { CarouselImageRepository } from '../../domain/repositories/posts-events.repository'
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { CarouselImageRepository } from '../../domain/repositories/posts-events.repository'
 
 interface Input {
   id: string

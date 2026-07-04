@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+
 import type { MonthlyReportDto, WorshipServiceDto } from './types'
 
 /**
@@ -92,7 +93,8 @@ const now = new Date()
 export const useFinanceiroUiStore = create<FinanceiroUiState>((set) => ({
   selectedMonth: now.getMonth() + 1,
   selectedYear: now.getFullYear(),
-  setSelectedPeriod: (month, year) => set({ selectedMonth: month, selectedYear: year }),
+  setSelectedPeriod: (month, year) =>
+    set({ selectedMonth: month, selectedYear: year }),
 
   comparisonMode: 'none',
   setComparisonMode: (mode) => set({ comparisonMode: mode }),
@@ -106,12 +108,18 @@ export const useFinanceiroUiStore = create<FinanceiroUiState>((set) => ({
   cultoSheet: { open: false, service: null },
   openCreateCulto: () => set({ cultoSheet: { open: true, service: null } }),
   openEditCulto: (service) => set({ cultoSheet: { open: true, service } }),
-  closeCultoSheet: () => set((state) => ({ cultoSheet: { ...state.cultoSheet, open: false } })),
+  closeCultoSheet: () =>
+    set((state) => ({ cultoSheet: { ...state.cultoSheet, open: false } })),
 
   relatorioSheet: { open: false, report: null },
-  openCreateRelatorio: () => set({ relatorioSheet: { open: true, report: null } }),
-  openEditRelatorio: (report) => set({ relatorioSheet: { open: true, report } }),
-  closeRelatorioSheet: () => set((state) => ({ relatorioSheet: { ...state.relatorioSheet, open: false } })),
+  openCreateRelatorio: () =>
+    set({ relatorioSheet: { open: true, report: null } }),
+  openEditRelatorio: (report) =>
+    set({ relatorioSheet: { open: true, report } }),
+  closeRelatorioSheet: () =>
+    set((state) => ({
+      relatorioSheet: { ...state.relatorioSheet, open: false },
+    })),
 
   cultoToDelete: null,
   requestDeleteCulto: (service) => set({ cultoToDelete: service }),
@@ -126,5 +134,6 @@ export const useFinanceiroUiStore = create<FinanceiroUiState>((set) => ({
   closeImportPanel: () => set({ importPanelOpen: false }),
 
   dataVersion: 0,
-  bumpDataVersion: () => set((state) => ({ dataVersion: state.dataVersion + 1 })),
+  bumpDataVersion: () =>
+    set((state) => ({ dataVersion: state.dataVersion + 1 })),
 }))

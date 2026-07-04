@@ -1,9 +1,7 @@
-import { useEffect } from 'react'
-import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
-  createWorshipServiceSchema,
   type CreateWorshipServiceDto,
+  createWorshipServiceSchema,
   type UpdateWorshipServiceDto,
 } from '@imw/shared'
 import {
@@ -18,6 +16,9 @@ import {
   SheetTitle,
 } from '@imw/ui-kit'
 import { Plus, Trash2 } from 'lucide-react'
+import { useEffect } from 'react'
+import { Controller, useFieldArray, useForm } from 'react-hook-form'
+
 import { formatBRL } from '../lib/money'
 import { useFinanceiroUiStore } from '../store'
 import type { WorshipServiceDto } from '../types'
@@ -64,17 +65,27 @@ function toDateInputValue(value: Date | undefined): string {
 }
 
 interface CultoFormSheetProps {
-  createWorshipService: (payload: CreateWorshipServiceDto) => Promise<WorshipServiceDto>
-  updateWorshipService: (id: string, payload: UpdateWorshipServiceDto) => Promise<WorshipServiceDto>
+  createWorshipService: (
+    payload: CreateWorshipServiceDto,
+  ) => Promise<WorshipServiceDto>
+  updateWorshipService: (
+    id: string,
+    payload: UpdateWorshipServiceDto,
+  ) => Promise<WorshipServiceDto>
 }
 
 /**
  * Formulário A — Lançamento de Culto (espelha `movimento_diario_culto_guiricema.xlsx`).
  * Ver specs/lancamento-manual-financeiro.md e apps/admin/src/modules/financeiro/CLAUDE.md.
  */
-export function CultoFormSheet({ createWorshipService, updateWorshipService }: CultoFormSheetProps) {
+export function CultoFormSheet({
+  createWorshipService,
+  updateWorshipService,
+}: CultoFormSheetProps) {
   const open = useFinanceiroUiStore((state) => state.cultoSheet.open)
-  const editingService = useFinanceiroUiStore((state) => state.cultoSheet.service)
+  const editingService = useFinanceiroUiStore(
+    (state) => state.cultoSheet.service,
+  )
   const closeCultoSheet = useFinanceiroUiStore((state) => state.closeCultoSheet)
 
   const mode = editingService ? 'edit' : 'create'
@@ -109,14 +120,29 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só precisa re-sincronizar quando o Sheet abre ou o alvo muda
   }, [open, editingService])
 
-  const offerings = watch(['offeringsCulto', 'offeringsSpecial', 'offeringsConstruction', 'offeringsMissions', 'offeringsOther'])
-  const totalOfferings = offerings.reduce((sum, value) => sum + (Number(value) || 0), 0)
+  const offerings = watch([
+    'offeringsCulto',
+    'offeringsSpecial',
+    'offeringsConstruction',
+    'offeringsMissions',
+    'offeringsOther',
+  ])
+  const totalOfferings = offerings.reduce(
+    (sum, value) => sum + (Number(value) || 0),
+    0,
+  )
 
   const tithesWatch = watch('tithes')
-  const totalTithes = tithesWatch.reduce((sum, tithe) => sum + (Number(tithe.amount) || 0), 0)
+  const totalTithes = tithesWatch.reduce(
+    (sum, tithe) => sum + (Number(tithe.amount) || 0),
+    0,
+  )
 
   const expensesWatch = watch('expenses')
-  const totalExpenses = expensesWatch.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0)
+  const totalExpenses = expensesWatch.reduce(
+    (sum, expense) => sum + (Number(expense.amount) || 0),
+    0,
+  )
 
   const netTotal = totalOfferings + totalTithes - totalExpenses
 
@@ -134,16 +160,29 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
   })
 
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (!next) closeCultoSheet() }}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) closeCultoSheet()
+      }}
+    >
       <SheetContent className="max-w-lg overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>{mode === 'create' ? 'Novo lançamento de culto' : 'Editar lançamento de culto'}</SheetTitle>
+          <SheetTitle>
+            {mode === 'create'
+              ? 'Novo lançamento de culto'
+              : 'Editar lançamento de culto'}
+          </SheetTitle>
           <SheetDescription>
             Reproduz os mesmos campos da planilha de movimento diário do culto.
           </SheetDescription>
         </SheetHeader>
 
-        <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-6 overflow-y-auto pr-1">
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          className="flex flex-1 flex-col gap-6 overflow-y-auto pr-1"
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="culto-service-date">Data do culto</Label>
             <Controller
@@ -154,11 +193,21 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
                   id="culto-service-date"
                   type="date"
                   value={toDateInputValue(field.value)}
-                  onChange={(event) => field.onChange(event.target.value ? new Date(event.target.value) : undefined)}
+                  onChange={(event) =>
+                    field.onChange(
+                      event.target.value
+                        ? new Date(event.target.value)
+                        : undefined,
+                    )
+                  }
                 />
               )}
             />
-            {errors.serviceDate ? <p className="text-sm text-danger">{errors.serviceDate.message}</p> : null}
+            {errors.serviceDate ? (
+              <p className="text-sm text-danger">
+                {errors.serviceDate.message}
+              </p>
+            ) : null}
           </div>
 
           <section className="flex flex-col gap-3">
@@ -166,23 +215,61 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="culto-offerings-culto">Ofertas de Culto</Label>
-                <Input id="culto-offerings-culto" type="number" step="0.01" min="0" {...register('offeringsCulto', { valueAsNumber: true })} />
+                <Input
+                  id="culto-offerings-culto"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...register('offeringsCulto', { valueAsNumber: true })}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="culto-offerings-special">Ofertas Especiais</Label>
-                <Input id="culto-offerings-special" type="number" step="0.01" min="0" {...register('offeringsSpecial', { valueAsNumber: true })} />
+                <Label htmlFor="culto-offerings-special">
+                  Ofertas Especiais
+                </Label>
+                <Input
+                  id="culto-offerings-special"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...register('offeringsSpecial', { valueAsNumber: true })}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="culto-offerings-construction">Ofertas Construção e Reforma</Label>
-                <Input id="culto-offerings-construction" type="number" step="0.01" min="0" {...register('offeringsConstruction', { valueAsNumber: true })} />
+                <Label htmlFor="culto-offerings-construction">
+                  Ofertas Construção e Reforma
+                </Label>
+                <Input
+                  id="culto-offerings-construction"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...register('offeringsConstruction', {
+                    valueAsNumber: true,
+                  })}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="culto-offerings-missions">Ofertas Missões</Label>
-                <Input id="culto-offerings-missions" type="number" step="0.01" min="0" {...register('offeringsMissions', { valueAsNumber: true })} />
+                <Label htmlFor="culto-offerings-missions">
+                  Ofertas Missões
+                </Label>
+                <Input
+                  id="culto-offerings-missions"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...register('offeringsMissions', { valueAsNumber: true })}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="culto-offerings-other">Ofertas Outras</Label>
-                <Input id="culto-offerings-other" type="number" step="0.01" min="0" {...register('offeringsOther', { valueAsNumber: true })} />
+                <Input
+                  id="culto-offerings-other"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...register('offeringsOther', { valueAsNumber: true })}
+                />
               </div>
             </div>
             <div className="flex items-center justify-between rounded-md bg-subtle px-3 py-2 text-sm font-semibold text-ink">
@@ -193,10 +280,14 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
 
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-ink">Dízimos por envelope</h3>
+              <h3 className="text-sm font-semibold text-ink">
+                Dízimos por envelope
+              </h3>
               <button
                 type="button"
-                onClick={() => appendTithe({ donorName: '', rol: '', amount: 0 })}
+                onClick={() =>
+                  appendTithe({ donorName: '', rol: '', amount: 0 })
+                }
                 className="flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle"
               >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -205,16 +296,26 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
             </div>
 
             {titheFields.length === 0 ? (
-              <p className="text-sm text-muted">Nenhum dízimo lançado neste culto.</p>
+              <p className="text-sm text-muted">
+                Nenhum dízimo lançado neste culto.
+              </p>
             ) : (
               <div className="flex flex-col gap-3">
                 {titheFields.map((field, index) => (
-                  <div key={field.id} className="flex items-end gap-2 rounded-md border border-border p-3">
+                  <div
+                    key={field.id}
+                    className="flex items-end gap-2 rounded-md border border-border p-3"
+                  >
                     <div className="flex flex-1 flex-col gap-1.5">
                       <Label htmlFor={`tithe-name-${field.id}`}>Nome</Label>
-                      <Input id={`tithe-name-${field.id}`} {...register(`tithes.${index}.donorName` as const)} />
+                      <Input
+                        id={`tithe-name-${field.id}`}
+                        {...register(`tithes.${index}.donorName` as const)}
+                      />
                       {errors.tithes?.[index]?.donorName ? (
-                        <p className="text-sm text-danger">{errors.tithes[index]?.donorName?.message}</p>
+                        <p className="text-sm text-danger">
+                          {errors.tithes[index]?.donorName?.message}
+                        </p>
                       ) : null}
                     </div>
                     <div className="flex w-20 flex-col gap-1.5">
@@ -222,7 +323,8 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
                       <Input
                         id={`tithe-rol-${field.id}`}
                         {...register(`tithes.${index}.rol` as const, {
-                          setValueAs: (v: string) => (v.trim() === '' ? null : v),
+                          setValueAs: (v: string) =>
+                            v.trim() === '' ? null : v,
                         })}
                       />
                     </div>
@@ -233,7 +335,9 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
                         type="number"
                         step="0.01"
                         min="0"
-                        {...register(`tithes.${index}.amount` as const, { valueAsNumber: true })}
+                        {...register(`tithes.${index}.amount` as const, {
+                          valueAsNumber: true,
+                        })}
                       />
                     </div>
                     <button
@@ -257,10 +361,18 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
 
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-ink">Despesas do culto</h3>
+              <h3 className="text-sm font-semibold text-ink">
+                Despesas do culto
+              </h3>
               <button
                 type="button"
-                onClick={() => appendExpense({ description: '', expenseDate: new Date(), amount: 0 })}
+                onClick={() =>
+                  appendExpense({
+                    description: '',
+                    expenseDate: new Date(),
+                    amount: 0,
+                  })
+                }
                 className="flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle"
               >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -269,19 +381,28 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
             </div>
 
             {expenseFields.length === 0 ? (
-              <p className="text-sm text-muted">Nenhuma despesa lançada neste culto.</p>
+              <p className="text-sm text-muted">
+                Nenhuma despesa lançada neste culto.
+              </p>
             ) : (
               <div className="flex flex-col gap-3">
                 {expenseFields.map((field, index) => (
-                  <div key={field.id} className="flex items-end gap-2 rounded-md border border-border p-3">
+                  <div
+                    key={field.id}
+                    className="flex items-end gap-2 rounded-md border border-border p-3"
+                  >
                     <div className="flex flex-1 flex-col gap-1.5">
-                      <Label htmlFor={`expense-description-${field.id}`}>Descrição</Label>
+                      <Label htmlFor={`expense-description-${field.id}`}>
+                        Descrição
+                      </Label>
                       <Input
                         id={`expense-description-${field.id}`}
                         {...register(`expenses.${index}.description` as const)}
                       />
                       {errors.expenses?.[index]?.description ? (
-                        <p className="text-sm text-danger">{errors.expenses[index]?.description?.message}</p>
+                        <p className="text-sm text-danger">
+                          {errors.expenses[index]?.description?.message}
+                        </p>
                       ) : null}
                     </div>
                     <div className="flex w-36 flex-col gap-1.5">
@@ -295,20 +416,28 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
                             type="date"
                             value={toDateInputValue(dateField.value)}
                             onChange={(event) =>
-                              dateField.onChange(event.target.value ? new Date(event.target.value) : undefined)
+                              dateField.onChange(
+                                event.target.value
+                                  ? new Date(event.target.value)
+                                  : undefined,
+                              )
                             }
                           />
                         )}
                       />
                     </div>
                     <div className="flex w-28 flex-col gap-1.5">
-                      <Label htmlFor={`expense-amount-${field.id}`}>Valor</Label>
+                      <Label htmlFor={`expense-amount-${field.id}`}>
+                        Valor
+                      </Label>
                       <Input
                         id={`expense-amount-${field.id}`}
                         type="number"
                         step="0.01"
                         min="0"
-                        {...register(`expenses.${index}.amount` as const, { valueAsNumber: true })}
+                        {...register(`expenses.${index}.amount` as const, {
+                          valueAsNumber: true,
+                        })}
                       />
                     </div>
                     <button
@@ -343,7 +472,12 @@ export function CultoFormSheet({ createWorshipService, updateWorshipService }: C
             >
               Cancelar
             </button>
-            <Button type="submit" variant="secondary" className="flex-1" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="flex-1"
+              disabled={isSubmitting}
+            >
               {isSubmitting ? 'Salvando…' : 'Salvar lançamento'}
             </Button>
           </SheetFooter>

@@ -1,8 +1,11 @@
+import type {
+  ImportJob,
+  ImportJobType,
+} from '../../domain/entities/import-job.entity'
 import type { ImportJobRepository } from '../../domain/repositories/import-job.repository'
 import { ImportHashConflictError } from '../../domain/repositories/import-job.repository'
-import type { ImportQueuePort } from '../../domain/services/import-queue.port'
-import type { ImportJob, ImportJobType } from '../../domain/entities/import-job.entity'
 import { hashFileContent } from '../../domain/services/hash-file'
+import type { ImportQueuePort } from '../../domain/services/import-queue.port'
 import type { SpreadsheetStoragePort } from '../../domain/services/spreadsheet-storage.port'
 
 export interface EnqueueImportInput {
@@ -12,7 +15,8 @@ export interface EnqueueImportInput {
   uploadedById: string
 }
 
-export type EnqueueImportResult = { duplicate: false; jobId: string } | { duplicate: true; job: ImportJob }
+export type EnqueueImportResult =
+  { duplicate: false; jobId: string } | { duplicate: true; job: ImportJob }
 
 /**
  * Único ponto de entrada pra enfileirar uma importação de planilha.
@@ -48,9 +52,16 @@ export class EnqueueImportUseCase {
 
     if (existing) {
       if (existing.status === 'failed') {
-        const stored = await this.storage.store(input.fileBuffer, input.fileName)
+        const stored = await this.storage.store(
+          input.fileBuffer,
+          input.fileName,
+        )
         await this.repository.resetForRetry(existing.id)
-        await this.repository.setStorageInfo(existing.id, stored.path, stored.compressed)
+        await this.repository.setStorageInfo(
+          existing.id,
+          stored.path,
+          stored.compressed,
+        )
         await this.enqueueOrMarkFailed(existing.id)
         return { duplicate: false, jobId: existing.id }
       }
@@ -85,7 +96,10 @@ export class EnqueueImportUseCase {
     try {
       await this.queue.enqueue({ importJobId })
     } catch (error) {
-      await this.repository.markFailed(importJobId, 'Falha ao enfileirar job de importação')
+      await this.repository.markFailed(
+        importJobId,
+        'Falha ao enfileirar job de importação',
+      )
       throw error
     }
   }

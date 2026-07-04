@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify'
-import type { UploadController } from '../controllers/upload.controller'
+
 import { createAuthenticate } from '../../../../shared-kernel/http/middlewares/authenticate'
 import { requireRole } from '../../../../shared-kernel/http/middlewares/require-role'
 import type { TokenService } from '../../../auth/domain/services/token.service'
+import type { UploadController } from '../controllers/upload.controller'
 
 /**
  * Rota de upload de imagem (posts/carousel — ver specs/upload-imagens-posts.md).
@@ -20,7 +21,12 @@ export function registerUploadRoutes(
   tokenService: TokenService,
   uploadController: UploadController,
 ): void {
-  const preHandler = [createAuthenticate(tokenService), requireRole('content_admin', 'super_admin')]
+  const preHandler = [
+    createAuthenticate(tokenService),
+    requireRole('content_admin', 'super_admin'),
+  ]
 
-  app.post('/uploads/images', { preHandler }, (request, reply) => uploadController.upload(request, reply))
+  app.post('/uploads/images', { preHandler }, (request, reply) =>
+    uploadController.upload(request, reply),
+  )
 }

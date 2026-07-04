@@ -1,4 +1,15 @@
 import { randomUUID } from 'node:crypto'
+
+import type {
+  ImportOrigin,
+  MonthlyReport,
+  MonthlyReportExpenseBreakdown,
+  ServiceExpense,
+  TitheEntry,
+  WorshipService,
+} from '../../modules/financeiro/domain/entities/financeiro.entities'
+import type { ImportJob } from '../../modules/financeiro/domain/entities/import-job.entity'
+import { MonthlyReportPeriodConflictError } from '../../modules/financeiro/domain/errors/monthly-report-period-conflict.error'
 import type {
   CreateMonthlyReportInput,
   CreateWorshipServiceInput,
@@ -12,25 +23,22 @@ import type {
   MarkImportJobDoneInput,
 } from '../../modules/financeiro/domain/repositories/import-job.repository'
 import { ImportHashConflictError } from '../../modules/financeiro/domain/repositories/import-job.repository'
-import { MonthlyReportPeriodConflictError } from '../../modules/financeiro/domain/errors/monthly-report-period-conflict.error'
-import { monthNumberToNamePt } from '../../modules/financeiro/infrastructure/parsers/excel-utils'
 import type {
-  ImportOrigin,
-  MonthlyReport,
-  MonthlyReportExpenseBreakdown,
-  ServiceExpense,
-  TitheEntry,
-  WorshipService,
-} from '../../modules/financeiro/domain/entities/financeiro.entities'
-import type { ImportJob } from '../../modules/financeiro/domain/entities/import-job.entity'
-import type { EnqueueImportJobInput, ImportQueuePort } from '../../modules/financeiro/domain/services/import-queue.port'
+  EnqueueImportJobInput,
+  ImportQueuePort,
+} from '../../modules/financeiro/domain/services/import-queue.port'
 import type {
   SpreadsheetStoragePort,
   StoredSpreadsheet,
 } from '../../modules/financeiro/domain/services/spreadsheet-storage.port'
 import { Money } from '../../modules/financeiro/domain/value-objects/money.vo'
+import { monthNumberToNamePt } from '../../modules/financeiro/infrastructure/parsers/excel-utils'
 
-function buildWorshipService(id: string, input: CreateWorshipServiceInput, createdAt: Date): WorshipService {
+function buildWorshipService(
+  id: string,
+  input: CreateWorshipServiceInput,
+  createdAt: Date,
+): WorshipService {
   const offeringsCulto = Money.fromReais(input.offeringsCulto)
   const offeringsSpecial = Money.fromReais(input.offeringsSpecial)
   const offeringsConstruction = Money.fromReais(input.offeringsConstruction)
@@ -56,10 +64,17 @@ function buildWorshipService(id: string, input: CreateWorshipServiceInput, creat
   }))
 
   const totalOfferings = (): Money =>
-    offeringsCulto.add(offeringsSpecial).add(offeringsConstruction).add(offeringsMissions).add(offeringsOther)
-  const totalTithes = (): Money => tithes.reduce((total, tithe) => total.add(tithe.amount), Money.zero())
-  const totalExpenses = (): Money => expenses.reduce((total, expense) => total.add(expense.amount), Money.zero())
-  const netTotal = (): Money => totalOfferings().add(totalTithes()).subtract(totalExpenses())
+    offeringsCulto
+      .add(offeringsSpecial)
+      .add(offeringsConstruction)
+      .add(offeringsMissions)
+      .add(offeringsOther)
+  const totalTithes = (): Money =>
+    tithes.reduce((total, tithe) => total.add(tithe.amount), Money.zero())
+  const totalExpenses = (): Money =>
+    expenses.reduce((total, expense) => total.add(expense.amount), Money.zero())
+  const netTotal = (): Money =>
+    totalOfferings().add(totalTithes()).subtract(totalExpenses())
   const origin = (): ImportOrigin => (input.importJobId ? 'imported' : 'manual')
 
   return {
@@ -93,20 +108,31 @@ export class FakeWorshipServiceRepository implements WorshipServiceRepository {
     return service
   }
 
-  async update(id: string, input: Partial<CreateWorshipServiceInput>): Promise<WorshipService> {
+  async update(
+    id: string,
+    input: Partial<CreateWorshipServiceInput>,
+  ): Promise<WorshipService> {
     const existing = this.services.get(id)
-    if (!existing) throw new Error(`WorshipService ${id} nao encontrado no fake repository`)
+    if (!existing)
+      throw new Error(`WorshipService ${id} nao encontrado no fake repository`)
 
     const merged: CreateWorshipServiceInput = {
       serviceDate: input.serviceDate ?? existing.serviceDate,
       offeringsCulto: input.offeringsCulto ?? existing.offeringsCulto.toReais(),
-      offeringsSpecial: input.offeringsSpecial ?? existing.offeringsSpecial.toReais(),
-      offeringsConstruction: input.offeringsConstruction ?? existing.offeringsConstruction.toReais(),
-      offeringsMissions: input.offeringsMissions ?? existing.offeringsMissions.toReais(),
+      offeringsSpecial:
+        input.offeringsSpecial ?? existing.offeringsSpecial.toReais(),
+      offeringsConstruction:
+        input.offeringsConstruction ?? existing.offeringsConstruction.toReais(),
+      offeringsMissions:
+        input.offeringsMissions ?? existing.offeringsMissions.toReais(),
       offeringsOther: input.offeringsOther ?? existing.offeringsOther.toReais(),
       tithes:
         input.tithes ??
-        existing.tithes.map((tithe) => ({ donorName: tithe.donorName, rol: tithe.rol, amount: tithe.amount.toReais() })),
+        existing.tithes.map((tithe) => ({
+          donorName: tithe.donorName,
+          rol: tithe.rol,
+          amount: tithe.amount.toReais(),
+        })),
       expenses:
         input.expenses ??
         existing.expenses.map((expense) => ({
@@ -137,13 +163,18 @@ export class FakeWorshipServiceRepository implements WorshipServiceRepository {
   async findByMonth(month: number, year: number): Promise<WorshipService[]> {
     return [...this.services.values()].filter(
       (service) =>
-        !service.deletedAt && service.serviceDate.getMonth() + 1 === month && service.serviceDate.getFullYear() === year,
+        !service.deletedAt &&
+        service.serviceDate.getMonth() + 1 === month &&
+        service.serviceDate.getFullYear() === year,
     )
   }
 
   async findByDateRange(from: Date, to: Date): Promise<WorshipService[]> {
     return [...this.services.values()].filter(
-      (service) => !service.deletedAt && service.serviceDate >= from && service.serviceDate <= to,
+      (service) =>
+        !service.deletedAt &&
+        service.serviceDate >= from &&
+        service.serviceDate <= to,
     )
   }
 
@@ -152,22 +183,27 @@ export class FakeWorshipServiceRepository implements WorshipServiceRepository {
   }
 }
 
-const EXPENSE_BREAKDOWN_KEYS: readonly (keyof MonthlyReportExpenseBreakdown)[] = [
-  'lightBill',
-  'pastoralSubsidy',
-  'pastoralCaw',
-  'pastoralInss',
-  'pastoralGas',
-  'pastoralAnuenio11',
-  'pastoralExpedient10',
-  'missionaryOffering',
-  'constructionMaterials',
-  'water',
-  'internet',
-  'others',
-]
+const EXPENSE_BREAKDOWN_KEYS: readonly (keyof MonthlyReportExpenseBreakdown)[] =
+  [
+    'lightBill',
+    'pastoralSubsidy',
+    'pastoralCaw',
+    'pastoralInss',
+    'pastoralGas',
+    'pastoralAnuenio11',
+    'pastoralExpedient10',
+    'missionaryOffering',
+    'constructionMaterials',
+    'water',
+    'internet',
+    'others',
+  ]
 
-function buildMonthlyReport(id: string, input: CreateMonthlyReportInput, createdAt: Date): MonthlyReport {
+function buildMonthlyReport(
+  id: string,
+  input: CreateMonthlyReportInput,
+  createdAt: Date,
+): MonthlyReport {
   const previousBalance = Money.fromReais(input.previousBalance)
   const tithesTotal = Money.fromReais(input.tithesTotal)
   const offeringsTotal = Money.fromReais(input.offeringsTotal)
@@ -175,15 +211,26 @@ function buildMonthlyReport(id: string, input: CreateMonthlyReportInput, created
   const missionsOfferingTotal = Money.fromReais(input.missionsOfferingTotal)
   const budgetQuoteAmount = Money.fromReais(input.budgetQuoteAmount)
 
-  const expenseBreakdown = EXPENSE_BREAKDOWN_KEYS.reduce<MonthlyReportExpenseBreakdown>((breakdown, key) => {
-    breakdown[key] = Money.fromReais(input.expenseBreakdown[key] ?? 0)
-    return breakdown
-  }, {} as MonthlyReportExpenseBreakdown)
+  const expenseBreakdown =
+    EXPENSE_BREAKDOWN_KEYS.reduce<MonthlyReportExpenseBreakdown>(
+      (breakdown, key) => {
+        breakdown[key] = Money.fromReais(input.expenseBreakdown[key] ?? 0)
+        return breakdown
+      },
+      {} as MonthlyReportExpenseBreakdown,
+    )
 
   const totalIncome = (): Money =>
-    previousBalance.add(tithesTotal).add(offeringsTotal).add(specialOfferingTotal).add(missionsOfferingTotal)
+    previousBalance
+      .add(tithesTotal)
+      .add(offeringsTotal)
+      .add(specialOfferingTotal)
+      .add(missionsOfferingTotal)
   const totalExpenses = (): Money =>
-    EXPENSE_BREAKDOWN_KEYS.reduce((total, key) => total.add(expenseBreakdown[key]), Money.zero()).add(budgetQuoteAmount)
+    EXPENSE_BREAKDOWN_KEYS.reduce(
+      (total, key) => total.add(expenseBreakdown[key]),
+      Money.zero(),
+    ).add(budgetQuoteAmount)
   const finalBalance = (): Money => totalIncome().subtract(totalExpenses())
 
   return {
@@ -225,10 +272,17 @@ export class FakeMonthlyReportRepository implements MonthlyReportRepository {
 
   async create(input: CreateMonthlyReportInput): Promise<MonthlyReport> {
     const alreadyExists = [...this.reports.values()].some(
-      (report) => !report.deletedAt && report.month === input.month && report.year === input.year,
+      (report) =>
+        !report.deletedAt &&
+        report.month === input.month &&
+        report.year === input.year,
     )
     if (alreadyExists) {
-      throw new MonthlyReportPeriodConflictError(input.month, input.year, monthNumberToNamePt(input.month))
+      throw new MonthlyReportPeriodConflictError(
+        input.month,
+        input.year,
+        monthNumberToNamePt(input.month),
+      )
     }
 
     const report = buildMonthlyReport(randomUUID(), input, new Date())
@@ -236,26 +290,37 @@ export class FakeMonthlyReportRepository implements MonthlyReportRepository {
     return report
   }
 
-  async update(id: string, input: Partial<CreateMonthlyReportInput>): Promise<MonthlyReport> {
+  async update(
+    id: string,
+    input: Partial<CreateMonthlyReportInput>,
+  ): Promise<MonthlyReport> {
     const existing = this.reports.get(id)
-    if (!existing) throw new Error(`MonthlyReport ${id} nao encontrado no fake repository`)
+    if (!existing)
+      throw new Error(`MonthlyReport ${id} nao encontrado no fake repository`)
 
     const merged: CreateMonthlyReportInput = {
       month: input.month ?? existing.month,
       year: input.year ?? existing.year,
-      previousBalance: input.previousBalance ?? existing.previousBalance.toReais(),
+      previousBalance:
+        input.previousBalance ?? existing.previousBalance.toReais(),
       tithesTotal: input.tithesTotal ?? existing.tithesTotal.toReais(),
       offeringsTotal: input.offeringsTotal ?? existing.offeringsTotal.toReais(),
-      specialOfferingTotal: input.specialOfferingTotal ?? existing.specialOfferingTotal.toReais(),
-      missionsOfferingTotal: input.missionsOfferingTotal ?? existing.missionsOfferingTotal.toReais(),
+      specialOfferingTotal:
+        input.specialOfferingTotal ?? existing.specialOfferingTotal.toReais(),
+      missionsOfferingTotal:
+        input.missionsOfferingTotal ?? existing.missionsOfferingTotal.toReais(),
       expenseBreakdown:
         input.expenseBreakdown ??
-        EXPENSE_BREAKDOWN_KEYS.reduce<Record<string, number>>((breakdown, key) => {
-          breakdown[key] = existing.expenseBreakdown[key].toReais()
-          return breakdown
-        }, {}),
+        EXPENSE_BREAKDOWN_KEYS.reduce<Record<string, number>>(
+          (breakdown, key) => {
+            breakdown[key] = existing.expenseBreakdown[key].toReais()
+            return breakdown
+          },
+          {},
+        ),
       budgetQuoteRate: input.budgetQuoteRate ?? existing.budgetQuoteRate,
-      budgetQuoteAmount: input.budgetQuoteAmount ?? existing.budgetQuoteAmount.toReais(),
+      budgetQuoteAmount:
+        input.budgetQuoteAmount ?? existing.budgetQuoteAmount.toReais(),
       generatedFrom: input.generatedFrom ?? existing.generatedFrom,
       importJobId: input.importJobId ?? existing.importJobId,
     }
@@ -276,9 +341,13 @@ export class FakeMonthlyReportRepository implements MonthlyReportRepository {
     return this.reports.get(id) ?? null
   }
 
-  async findByMonthYear(month: number, year: number): Promise<MonthlyReport | null> {
+  async findByMonthYear(
+    month: number,
+    year: number,
+  ): Promise<MonthlyReport | null> {
     for (const report of this.reports.values()) {
-      if (!report.deletedAt && report.month === month && report.year === year) return report
+      if (!report.deletedAt && report.month === month && report.year === year)
+        return report
     }
     return null
   }
@@ -296,9 +365,17 @@ export class FakeMonthlyReportRepository implements MonthlyReportRepository {
 }
 
 export class FakeFinancialAuditLogRepository implements FinancialAuditLogRepository {
-  readonly entries: { userId: string; action: string; details: Record<string, unknown> }[] = []
+  readonly entries: {
+    userId: string
+    action: string
+    details: Record<string, unknown>
+  }[] = []
 
-  async record(entry: { userId: string; action: string; details: Record<string, unknown> }): Promise<void> {
+  async record(entry: {
+    userId: string
+    action: string
+    details: Record<string, unknown>
+  }): Promise<void> {
     this.entries.push(entry)
   }
 }
@@ -314,7 +391,9 @@ export class FakeImportJobRepository implements ImportJobRepository {
   private readonly jobs = new Map<string, ImportJob>()
 
   async create(input: CreateImportJobInput): Promise<ImportJob> {
-    const alreadyExists = [...this.jobs.values()].some((job) => job.fileHash === input.fileHash)
+    const alreadyExists = [...this.jobs.values()].some(
+      (job) => job.fileHash === input.fileHash,
+    )
     if (alreadyExists) {
       throw new ImportHashConflictError(input.fileHash)
     }
@@ -355,9 +434,17 @@ export class FakeImportJobRepository implements ImportJobRepository {
     if (job) this.jobs.set(id, { ...job, status: 'processing' })
   }
 
-  async updateProgress(id: string, progress: { processedRows: number; totalRows: number }): Promise<void> {
+  async updateProgress(
+    id: string,
+    progress: { processedRows: number; totalRows: number },
+  ): Promise<void> {
     const job = this.jobs.get(id)
-    if (job) this.jobs.set(id, { ...job, processedRows: progress.processedRows, totalRows: progress.totalRows })
+    if (job)
+      this.jobs.set(id, {
+        ...job,
+        processedRows: progress.processedRows,
+        totalRows: progress.totalRows,
+      })
   }
 
   async markDone(id: string, result: MarkImportJobDoneInput): Promise<void> {
@@ -403,7 +490,11 @@ export class FakeImportJobRepository implements ImportJobRepository {
     }
   }
 
-  async setStorageInfo(id: string, storedFilePath: string, compressed: boolean): Promise<void> {
+  async setStorageInfo(
+    id: string,
+    storedFilePath: string,
+    compressed: boolean,
+  ): Promise<void> {
     const job = this.jobs.get(id)
     if (job) this.jobs.set(id, { ...job, storedFilePath, compressed })
   }
@@ -438,7 +529,13 @@ export class FakeImportQueuePort implements ImportQueuePort {
  * store() antes de enfileirar (ver enqueue-import.use-case.spec.ts).
  */
 export class FakeSpreadsheetStorageAdapter implements SpreadsheetStoragePort {
-  readonly stored: Array<{ path: string; fileName: string; buffer: Buffer; compressed: boolean }> = []
+  readonly stored: Array<{
+    path: string
+    fileName: string
+    buffer: Buffer
+    compressed: boolean
+  }> = []
+
   private readonly filesByPath = new Map<string, Buffer>()
 
   async store(buffer: Buffer, fileName: string): Promise<StoredSpreadsheet> {
@@ -451,7 +548,8 @@ export class FakeSpreadsheetStorageAdapter implements SpreadsheetStoragePort {
 
   async read(stored: StoredSpreadsheet): Promise<Buffer> {
     const buffer = this.filesByPath.get(stored.path)
-    if (!buffer) throw new Error(`Nenhum arquivo fake armazenado em ${stored.path}`)
+    if (!buffer)
+      throw new Error(`Nenhum arquivo fake armazenado em ${stored.path}`)
     return buffer
   }
 }

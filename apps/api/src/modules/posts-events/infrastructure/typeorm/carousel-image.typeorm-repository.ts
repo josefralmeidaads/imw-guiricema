@@ -1,4 +1,8 @@
 import { DataSource, Repository } from 'typeorm'
+
+import { CarouselImageEntity } from '../../../../database/entities/carousel-image.entity'
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { CarouselImage } from '../../domain/entities/posts-events.entities'
 import type {
   CarouselImageRepository,
   CreateCarouselImageInput,
@@ -6,10 +10,7 @@ import type {
   ReorderCarouselItem,
   UpdateCarouselImageInput,
 } from '../../domain/repositories/posts-events.repository'
-import type { CarouselImage } from '../../domain/entities/posts-events.entities'
-import { CarouselImageEntity } from '../../../../database/entities/carousel-image.entity'
 import { toDomainCarouselImage } from './mappers'
-import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 
 /**
  * Única implementação deste módulo autorizada a importar TypeORM/DataSource
@@ -29,9 +30,13 @@ export class CarouselImageTypeOrmRepository implements CarouselImageRepository {
     return toDomainCarouselImage(saved)
   }
 
-  async update(id: string, input: UpdateCarouselImageInput): Promise<CarouselImage> {
+  async update(
+    id: string,
+    input: UpdateCarouselImageInput,
+  ): Promise<CarouselImage> {
     const existing = await this.carouselImages.findOne({ where: { id } })
-    if (!existing) throw new NotFoundError(`Item do carousel ${id} não encontrado`)
+    if (!existing)
+      throw new NotFoundError(`Item do carousel ${id} não encontrado`)
 
     await this.carouselImages.update(id, input)
     const updated = await this.carouselImages.findOneOrFail({ where: { id } })
@@ -61,7 +66,11 @@ export class CarouselImageTypeOrmRepository implements CarouselImageRepository {
     // 1 única transação para todos os itens — nunca N requisições/updates
     // isolados (ver specs/posts-eventos-crud.md).
     await this.dataSource.transaction(async (manager) => {
-      await Promise.all(items.map((item) => manager.update(CarouselImageEntity, item.id, { order: item.order })))
+      await Promise.all(
+        items.map((item) =>
+          manager.update(CarouselImageEntity, item.id, { order: item.order }),
+        ),
+      )
     })
   }
 }

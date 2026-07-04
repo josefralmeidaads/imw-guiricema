@@ -1,10 +1,16 @@
+import {
+  type CreateUserDto,
+  createUserSchema,
+  type UpdateUserRoleDto,
+  updateUserRoleSchema,
+} from '@imw/shared'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { createUserSchema, updateUserRoleSchema, type CreateUserDto, type UpdateUserRoleDto } from '@imw/shared'
-import type { UserManagementController } from '../controllers/user-management.controller'
+
 import { createAuthenticate } from '../../../../shared-kernel/http/middlewares/authenticate'
 import { requireRole } from '../../../../shared-kernel/http/middlewares/require-role'
 import type { TokenService } from '../../domain/services/token.service'
+import type { UserManagementController } from '../controllers/user-management.controller'
 
 const idParamSchema = z.object({ id: z.string().uuid() })
 
@@ -22,9 +28,16 @@ export function registerUserManagementRoutes(
   tokenService: TokenService,
   controller: UserManagementController,
 ): void {
-  const superAdminPreHandler = [createAuthenticate(tokenService), requireRole('super_admin')]
+  const superAdminPreHandler = [
+    createAuthenticate(tokenService),
+    requireRole('super_admin'),
+  ]
 
-  app.get('/admin/users', { preHandler: superAdminPreHandler }, (request, reply) => controller.list(request, reply))
+  app.get(
+    '/admin/users',
+    { preHandler: superAdminPreHandler },
+    (request, reply) => controller.list(request, reply),
+  )
 
   app.post<{ Body: CreateUserDto }>(
     '/admin/users',
@@ -34,7 +47,10 @@ export function registerUserManagementRoutes(
 
   app.patch<{ Params: { id: string }; Body: UpdateUserRoleDto }>(
     '/admin/users/:id/role',
-    { preHandler: superAdminPreHandler, schema: { params: idParamSchema, body: updateUserRoleSchema } },
+    {
+      preHandler: superAdminPreHandler,
+      schema: { params: idParamSchema, body: updateUserRoleSchema },
+    },
     (request, reply) => controller.updateRole(request, reply),
   )
 }

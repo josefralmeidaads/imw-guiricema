@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
+
 import { describe, expect, it } from 'vitest'
+
 import { buildTestApp } from '../../../../test-utils/build-test-app'
 import type { User } from '../../domain/entities/auth.entities'
 
@@ -44,9 +46,17 @@ describe('GET /admin/users', () => {
 
   it('retorna 200 com a lista de usuários, sem expor passwordHash, quando o token é de um super_admin', async () => {
     const pending = buildUser({ email: 'pendente@example.com', role: null })
-    const superAdmin = buildUser({ email: 'super@example.com', role: 'super_admin' })
-    const { app, tokenService } = await buildTestApp({ users: [pending, superAdmin] })
-    const token = tokenService.signAccessToken({ sub: superAdmin.id, role: 'super_admin' })
+    const superAdmin = buildUser({
+      email: 'super@example.com',
+      role: 'super_admin',
+    })
+    const { app, tokenService } = await buildTestApp({
+      users: [pending, superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -60,7 +70,11 @@ describe('GET /admin/users', () => {
     for (const user of body) {
       expect(user.passwordHash).toBeUndefined()
     }
-    expect(body.some((user) => user.email === 'pendente@example.com' && user.role === null)).toBe(true)
+    expect(
+      body.some(
+        (user) => user.email === 'pendente@example.com' && user.role === null,
+      ),
+    ).toBe(true)
   })
 })
 
@@ -71,7 +85,12 @@ describe('POST /admin/users', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/admin/users',
-      payload: { name: 'Tesoureiro Novo', email: 'tesoureiro@example.com', password: 'senha12345', role: 'financial_manager' },
+      payload: {
+        name: 'Tesoureiro Novo',
+        email: 'tesoureiro@example.com',
+        password: 'senha12345',
+        role: 'financial_manager',
+      },
     })
 
     expect(response.statusCode).toBe(401)
@@ -79,13 +98,21 @@ describe('POST /admin/users', () => {
 
   it('retorna 403 quando quem chama não é super_admin', async () => {
     const { app, tokenService } = await buildTestApp()
-    const token = tokenService.signAccessToken({ sub: randomUUID(), role: 'content_admin' })
+    const token = tokenService.signAccessToken({
+      sub: randomUUID(),
+      role: 'content_admin',
+    })
 
     const response = await app.inject({
       method: 'POST',
       url: '/admin/users',
       headers: { authorization: `Bearer ${token}` },
-      payload: { name: 'Tesoureiro Novo', email: 'tesoureiro@example.com', password: 'senha12345', role: 'financial_manager' },
+      payload: {
+        name: 'Tesoureiro Novo',
+        email: 'tesoureiro@example.com',
+        password: 'senha12345',
+        role: 'financial_manager',
+      },
     })
 
     expect(response.statusCode).toBe(403)
@@ -93,8 +120,13 @@ describe('POST /admin/users', () => {
 
   it('cria o usuário já com o role do payload (não null), sem devolver sessão', async () => {
     const superAdmin = buildUser({ role: 'super_admin' })
-    const { app, tokenService, userRepository } = await buildTestApp({ users: [superAdmin] })
-    const token = tokenService.signAccessToken({ sub: superAdmin.id, role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'POST',
@@ -109,10 +141,15 @@ describe('POST /admin/users', () => {
     })
 
     expect(response.statusCode).toBe(201)
-    const body = response.json() as { role: string | null; passwordHash?: string }
+    const body = response.json() as {
+      role: string | null
+      passwordHash?: string
+    }
     expect(body.role).toBe('financial_manager')
     expect(body.passwordHash).toBeUndefined()
-    expect(response.cookies.some((cookie) => cookie.name === 'refresh_token')).toBe(false)
+    expect(
+      response.cookies.some((cookie) => cookie.name === 'refresh_token'),
+    ).toBe(false)
 
     const stored = await userRepository.findByEmail('tesoureiro@example.com')
     expect(stored?.role).toBe('financial_manager')
@@ -121,8 +158,13 @@ describe('POST /admin/users', () => {
   it('retorna 409 e não cria duplicata quando o e-mail já está cadastrado', async () => {
     const superAdmin = buildUser({ role: 'super_admin' })
     const existing = buildUser({ email: 'ja.existe@example.com' })
-    const { app, tokenService, userRepository } = await buildTestApp({ users: [superAdmin, existing] })
-    const token = tokenService.signAccessToken({ sub: superAdmin.id, role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [superAdmin, existing],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'POST',
@@ -138,7 +180,9 @@ describe('POST /admin/users', () => {
 
     expect(response.statusCode).toBe(409)
     const allUsers = await userRepository.findAll()
-    expect(allUsers.filter((user) => user.email === 'ja.existe@example.com')).toHaveLength(1)
+    expect(
+      allUsers.filter((user) => user.email === 'ja.existe@example.com'),
+    ).toHaveLength(1)
   })
 })
 
@@ -146,7 +190,10 @@ describe('PATCH /admin/users/:id/role', () => {
   it('retorna 403 quando quem chama não é super_admin', async () => {
     const pending = buildUser({ role: null })
     const { app, tokenService } = await buildTestApp({ users: [pending] })
-    const token = tokenService.signAccessToken({ sub: randomUUID(), role: 'content_admin' })
+    const token = tokenService.signAccessToken({
+      sub: randomUUID(),
+      role: 'content_admin',
+    })
 
     const response = await app.inject({
       method: 'PATCH',
@@ -161,8 +208,13 @@ describe('PATCH /admin/users/:id/role', () => {
   it('promove um usuário pendente (role: null) para content_admin quando chamado por um super_admin', async () => {
     const pending = buildUser({ role: null })
     const superAdmin = buildUser({ role: 'super_admin' })
-    const { app, tokenService, userRepository } = await buildTestApp({ users: [pending, superAdmin] })
-    const token = tokenService.signAccessToken({ sub: superAdmin.id, role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [pending, superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'PATCH',
@@ -178,8 +230,13 @@ describe('PATCH /admin/users/:id/role', () => {
 
   it('retorna 400 quando um super_admin tenta rebaixar o próprio role', async () => {
     const superAdmin = buildUser({ role: 'super_admin' })
-    const { app, tokenService, userRepository } = await buildTestApp({ users: [superAdmin] })
-    const token = tokenService.signAccessToken({ sub: superAdmin.id, role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'PATCH',
@@ -196,7 +253,10 @@ describe('PATCH /admin/users/:id/role', () => {
   it('permite um super_admin "rebaixar" o próprio role pra super_admin (no-op, não é um demote de verdade)', async () => {
     const superAdmin = buildUser({ role: 'super_admin' })
     const { app, tokenService } = await buildTestApp({ users: [superAdmin] })
-    const token = tokenService.signAccessToken({ sub: superAdmin.id, role: 'super_admin' })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'PATCH',
@@ -211,8 +271,13 @@ describe('PATCH /admin/users/:id/role', () => {
   it('permite um super_admin rebaixar OUTRO super_admin (só o self-demote é bloqueado)', async () => {
     const superAdminA = buildUser({ role: 'super_admin' })
     const superAdminB = buildUser({ role: 'super_admin' })
-    const { app, tokenService, userRepository } = await buildTestApp({ users: [superAdminA, superAdminB] })
-    const token = tokenService.signAccessToken({ sub: superAdminA.id, role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [superAdminA, superAdminB],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdminA.id,
+      role: 'super_admin',
+    })
 
     const response = await app.inject({
       method: 'PATCH',

@@ -1,15 +1,21 @@
 import { Between, DataSource, In, Repository } from 'typeorm'
-import type { CreateWorshipServiceInput, WorshipServiceRepository } from '../../domain/repositories/financeiro.repository'
-import type { WorshipService } from '../../domain/entities/financeiro.entities'
-import { Money } from '../../domain/value-objects/money.vo'
-import { WorshipServiceEntity } from '../../../../database/entities/worship-service.entity'
-import { TitheEntryEntity } from '../../../../database/entities/tithe-entry.entity'
-import { ServiceExpenseEntity } from '../../../../database/entities/service-expense.entity'
-import { toDomainWorshipService } from './mappers'
-import { toDateOnlyString } from './date-only'
-import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 
-function groupByWorshipServiceId<T extends { worshipServiceId: string }>(rows: T[]): Map<string, T[]> {
+import { ServiceExpenseEntity } from '../../../../database/entities/service-expense.entity'
+import { TitheEntryEntity } from '../../../../database/entities/tithe-entry.entity'
+import { WorshipServiceEntity } from '../../../../database/entities/worship-service.entity'
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { WorshipService } from '../../domain/entities/financeiro.entities'
+import type {
+  CreateWorshipServiceInput,
+  WorshipServiceRepository,
+} from '../../domain/repositories/financeiro.repository'
+import { Money } from '../../domain/value-objects/money.vo'
+import { toDateOnlyString } from './date-only'
+import { toDomainWorshipService } from './mappers'
+
+function groupByWorshipServiceId<T extends { worshipServiceId: string }>(
+  rows: T[],
+): Map<string, T[]> {
   const grouped = new Map<string, T[]>()
   for (const row of rows) {
     const bucket = grouped.get(row.worshipServiceId)
@@ -46,14 +52,23 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
         // que o driver `pg` serializaria usando o horário local do processo.
         serviceDate: toDateOnlyString(input.serviceDate) as unknown as Date,
         offeringsCultoCents: Money.fromReais(input.offeringsCulto).toCents(),
-        offeringsSpecialCents: Money.fromReais(input.offeringsSpecial).toCents(),
-        offeringsConstructionCents: Money.fromReais(input.offeringsConstruction).toCents(),
-        offeringsMissionsCents: Money.fromReais(input.offeringsMissions).toCents(),
+        offeringsSpecialCents: Money.fromReais(
+          input.offeringsSpecial,
+        ).toCents(),
+        offeringsConstructionCents: Money.fromReais(
+          input.offeringsConstruction,
+        ).toCents(),
+        offeringsMissionsCents: Money.fromReais(
+          input.offeringsMissions,
+        ).toCents(),
         offeringsOtherCents: Money.fromReais(input.offeringsOther).toCents(),
         importJobId: input.importJobId,
         createdById: input.createdById,
       })
-      const savedService = await manager.save(WorshipServiceEntity, serviceEntity)
+      const savedService = await manager.save(
+        WorshipServiceEntity,
+        serviceEntity,
+      )
 
       const titheEntities = input.tithes.map((tithe) =>
         manager.create(TitheEntryEntity, {
@@ -73,7 +88,9 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
       )
 
       const [savedTithes, savedExpenses] = await Promise.all([
-        titheEntities.length ? manager.save(TitheEntryEntity, titheEntities) : Promise.resolve<TitheEntryEntity[]>([]),
+        titheEntities.length
+          ? manager.save(TitheEntryEntity, titheEntities)
+          : Promise.resolve<TitheEntryEntity[]>([]),
         expenseEntities.length
           ? manager.save(ServiceExpenseEntity, expenseEntities)
           : Promise.resolve<ServiceExpenseEntity[]>([]),
@@ -83,23 +100,43 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
     })
   }
 
-  async update(id: string, input: Partial<CreateWorshipServiceInput>): Promise<WorshipService> {
+  async update(
+    id: string,
+    input: Partial<CreateWorshipServiceInput>,
+  ): Promise<WorshipService> {
     return this.dataSource.transaction(async (manager) => {
-      const existing = await manager.findOne(WorshipServiceEntity, { where: { id } })
+      const existing = await manager.findOne(WorshipServiceEntity, {
+        where: { id },
+      })
       if (!existing) {
         throw new NotFoundError(`WorshipService ${id} não encontrado`)
       }
 
       const patch: Partial<WorshipServiceEntity> = {}
-      if (input.serviceDate !== undefined) patch.serviceDate = toDateOnlyString(input.serviceDate) as unknown as Date
-      if (input.offeringsCulto !== undefined) patch.offeringsCultoCents = Money.fromReais(input.offeringsCulto).toCents()
+      if (input.serviceDate !== undefined)
+        patch.serviceDate = toDateOnlyString(
+          input.serviceDate,
+        ) as unknown as Date
+      if (input.offeringsCulto !== undefined)
+        patch.offeringsCultoCents = Money.fromReais(
+          input.offeringsCulto,
+        ).toCents()
       if (input.offeringsSpecial !== undefined)
-        patch.offeringsSpecialCents = Money.fromReais(input.offeringsSpecial).toCents()
+        patch.offeringsSpecialCents = Money.fromReais(
+          input.offeringsSpecial,
+        ).toCents()
       if (input.offeringsConstruction !== undefined)
-        patch.offeringsConstructionCents = Money.fromReais(input.offeringsConstruction).toCents()
+        patch.offeringsConstructionCents = Money.fromReais(
+          input.offeringsConstruction,
+        ).toCents()
       if (input.offeringsMissions !== undefined)
-        patch.offeringsMissionsCents = Money.fromReais(input.offeringsMissions).toCents()
-      if (input.offeringsOther !== undefined) patch.offeringsOtherCents = Money.fromReais(input.offeringsOther).toCents()
+        patch.offeringsMissionsCents = Money.fromReais(
+          input.offeringsMissions,
+        ).toCents()
+      if (input.offeringsOther !== undefined)
+        patch.offeringsOtherCents = Money.fromReais(
+          input.offeringsOther,
+        ).toCents()
       if (input.importJobId !== undefined) patch.importJobId = input.importJobId
       if (input.createdById !== undefined) patch.createdById = input.createdById
 
@@ -133,7 +170,9 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
               manager.create(ServiceExpenseEntity, {
                 worshipServiceId: id,
                 description: expense.description,
-                expenseDate: toDateOnlyString(expense.expenseDate) as unknown as Date,
+                expenseDate: toDateOnlyString(
+                  expense.expenseDate,
+                ) as unknown as Date,
                 amountCents: Money.fromReais(expense.amount).toCents(),
               }),
             ),
@@ -178,7 +217,12 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
       // Strings `YYYY-MM-DD`, não `Date` cru — mesma razão de toDateOnlyString
       // acima: evita o driver `pg` deslocar os limites do intervalo pelo
       // timezone local do processo.
-      where: { serviceDate: Between(toDateOnlyString(from) as unknown as Date, toDateOnlyString(to) as unknown as Date) },
+      where: {
+        serviceDate: Between(
+          toDateOnlyString(from) as unknown as Date,
+          toDateOnlyString(to) as unknown as Date,
+        ),
+      },
       order: { serviceDate: 'ASC' },
     })
     if (entities.length === 0) return []
@@ -193,7 +237,11 @@ export class WorshipServiceTypeOrmRepository implements WorshipServiceRepository
     const expensesByService = groupByWorshipServiceId(expenses)
 
     return entities.map((entity) =>
-      toDomainWorshipService(entity, tithesByService.get(entity.id) ?? [], expensesByService.get(entity.id) ?? []),
+      toDomainWorshipService(
+        entity,
+        tithesByService.get(entity.id) ?? [],
+        expensesByService.get(entity.id) ?? [],
+      ),
     )
   }
 }

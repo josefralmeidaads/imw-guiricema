@@ -1,7 +1,10 @@
-import type { UserRepository, RefreshTokenRepository } from '../../domain/repositories/auth.repository'
-import type { TokenService } from '../../domain/services/token.service'
-import type { User } from '../../domain/entities/auth.entities'
 import { UnauthorizedError } from '../../../../shared-kernel/errors/domain-errors'
+import type { User } from '../../domain/entities/auth.entities'
+import type {
+  RefreshTokenRepository,
+  UserRepository,
+} from '../../domain/repositories/auth.repository'
+import type { TokenService } from '../../domain/services/token.service'
 import { REFRESH_TOKEN_TTL_DAYS } from '../constants'
 
 interface Input {
@@ -58,9 +61,14 @@ export class RefreshSessionUseCase {
       throw new UnauthorizedError('Sessão expirada, faça login novamente')
     }
 
-    const accessToken = this.tokenService.signAccessToken({ sub: user.id, role: user.role })
+    const accessToken = this.tokenService.signAccessToken({
+      sub: user.id,
+      role: user.role,
+    })
     const newRefreshToken = this.tokenService.generateRefreshToken()
-    const refreshTokenExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000)
+    const refreshTokenExpiresAt = new Date(
+      Date.now() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+    )
 
     await this.refreshTokens.create({
       userId: user.id,
@@ -68,6 +76,11 @@ export class RefreshSessionUseCase {
       expiresAt: refreshTokenExpiresAt,
     })
 
-    return { user, accessToken, refreshToken: newRefreshToken.value, refreshTokenExpiresAt }
+    return {
+      user,
+      accessToken,
+      refreshToken: newRefreshToken.value,
+      refreshTokenExpiresAt,
+    }
   }
 }

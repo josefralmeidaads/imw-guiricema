@@ -1,8 +1,11 @@
-import type { WorshipServiceRepository, CreateWorshipServiceInput } from '../../domain/repositories/financeiro.repository'
-import type { MonthlyReportRepository } from '../../domain/repositories/financeiro.repository'
-import type { WorshipService } from '../../domain/entities/financeiro.entities'
-import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { WorshipService } from '../../domain/entities/financeiro.entities'
+import type {
+  CreateWorshipServiceInput,
+  MonthlyReportRepository,
+  WorshipServiceRepository,
+} from '../../domain/repositories/financeiro.repository'
+import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
 
 interface Input {
   id: string
@@ -23,7 +26,11 @@ export class UpdateWorshipServiceUseCase {
     private readonly auditLog: FinancialAuditLogRepository,
   ) {}
 
-  async execute({ id, changes, userId }: Input): Promise<UpdateWorshipServiceResult> {
+  async execute({
+    id,
+    changes,
+    userId,
+  }: Input): Promise<UpdateWorshipServiceResult> {
     const before = await this.repository.findById(id)
     if (!before) throw new NotFoundError('WorshipService não encontrado')
 
@@ -39,10 +46,16 @@ export class UpdateWorshipServiceUseCase {
     // alimentou um relatório mensal agregado exige recalcular ou avisar.
     const month = service.serviceDate.getMonth() + 1
     const year = service.serviceDate.getFullYear()
-    const existingReport = await this.monthlyReports.findByMonthYear(month, year)
+    const existingReport = await this.monthlyReports.findByMonthYear(
+      month,
+      year,
+    )
 
     let affectedMonthlyReportId: string | null = null
-    if (existingReport && existingReport.generatedFrom === 'aggregated_from_services') {
+    if (
+      existingReport &&
+      existingReport.generatedFrom === 'aggregated_from_services'
+    ) {
       await this.monthlyReports.markStale(existingReport.id)
       affectedMonthlyReportId = existingReport.id
     }

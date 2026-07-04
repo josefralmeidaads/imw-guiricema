@@ -1,5 +1,11 @@
 import { Button } from '@imw/ui-kit'
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import {
+  type CSSProperties,
+  type MouseEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 
@@ -38,8 +44,10 @@ export function Hero() {
       ticking = true
       requestAnimationFrame(() => {
         const y = window.scrollY
-        if (farRef.current) farRef.current.style.transform = `translateY(${y * 0.1}px)`
-        if (midRef.current) midRef.current.style.transform = `translateY(${y * 0.22}px)`
+        if (farRef.current)
+          farRef.current.style.transform = `translateY(${y * 0.1}px)`
+        if (midRef.current)
+          midRef.current.style.transform = `translateY(${y * 0.22}px)`
         ticking = false
       })
     }
@@ -82,7 +90,8 @@ export function Hero() {
       id="hero"
       className="hero-section relative flex min-h-[100svh] items-center overflow-hidden text-parchment"
       style={{
-        background: 'linear-gradient(180deg, #0E1322 0%, var(--ink) 55%, var(--ink-soft) 100%)',
+        background:
+          'linear-gradient(180deg, #0E1322 0%, var(--ink) 55%, var(--ink-soft) 100%)',
         perspective: '1200px',
       }}
       onMouseMove={handleMouseMove}
@@ -106,11 +115,42 @@ export function Hero() {
         ))}
       </div>
 
-      <svg className="arch-window" viewBox="0 0 200 280" fill="none" aria-hidden="true">
-        <path d="M10 280 V120 A90 90 0 0 1 190 120 V280 Z" stroke="#D9A441" strokeWidth={2} opacity={0.55} />
-        <path d="M40 280 V130 A60 60 0 0 1 160 130 V280 Z" stroke="#6B8F71" strokeWidth={1.4} opacity={0.45} />
-        <line x1="100" y1="40" x2="100" y2="280" stroke="#D9A441" strokeWidth={1} opacity={0.35} />
-        <line x1="10" y1="190" x2="190" y2="190" stroke="#D9A441" strokeWidth={1} opacity={0.25} />
+      <svg
+        className="arch-window"
+        viewBox="0 0 200 280"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M10 280 V120 A90 90 0 0 1 190 120 V280 Z"
+          stroke="#D9A441"
+          strokeWidth={2}
+          opacity={0.55}
+        />
+        <path
+          d="M40 280 V130 A60 60 0 0 1 160 130 V280 Z"
+          stroke="#6B8F71"
+          strokeWidth={1.4}
+          opacity={0.45}
+        />
+        <line
+          x1="100"
+          y1="40"
+          x2="100"
+          y2="280"
+          stroke="#D9A441"
+          strokeWidth={1}
+          opacity={0.35}
+        />
+        <line
+          x1="10"
+          y1="190"
+          x2="190"
+          y2="190"
+          stroke="#D9A441"
+          strokeWidth={1}
+          opacity={0.25}
+        />
       </svg>
 
       <div className="relative z-[2] mx-auto max-w-[1180px] px-[6vw]">
@@ -121,8 +161,8 @@ export function Hero() {
           Comunidade que celebra, serve e cresce em fé
         </h1>
         <p className="hero-rise-p max-w-[46ch] text-[1.05rem] leading-relaxed text-[#D7D9E6]">
-          Acompanhe os próximos cultos, eventos da comunidade e as notícias da nossa igreja — tudo em um só
-          lugar.
+          Acompanhe os próximos cultos, eventos da comunidade e as notícias da
+          nossa igreja — tudo em um só lugar.
         </p>
         <div className="hero-rise-cta mt-9 flex flex-wrap gap-4">
           <Button type="button" variant="primary" onClick={scrollToEvents}>

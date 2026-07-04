@@ -1,4 +1,7 @@
-import type { MonthlyReport, WorshipService } from '../entities/financeiro.entities'
+import type {
+  MonthlyReport,
+  WorshipService,
+} from '../entities/financeiro.entities'
 
 /**
  * Port de exportação de entidades financeiras de volta para `.xlsx`

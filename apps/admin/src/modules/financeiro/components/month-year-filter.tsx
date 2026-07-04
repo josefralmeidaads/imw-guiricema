@@ -1,7 +1,14 @@
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@imw/ui-kit'
 import { GitCompare } from 'lucide-react'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@imw/ui-kit'
-import { useFinanceiroUiStore } from '../store'
+
 import type { ComparisonMode } from '../store'
+import { useFinanceiroUiStore } from '../store'
 
 const COMPARISON_LABELS: Record<ComparisonMode, string> = {
   none: 'Sem comparativo',
@@ -36,15 +43,21 @@ const YEAR_OPTIONS = buildYearOptions()
 export function MonthYearFilter() {
   const selectedMonth = useFinanceiroUiStore((state) => state.selectedMonth)
   const selectedYear = useFinanceiroUiStore((state) => state.selectedYear)
-  const setSelectedPeriod = useFinanceiroUiStore((state) => state.setSelectedPeriod)
+  const setSelectedPeriod = useFinanceiroUiStore(
+    (state) => state.setSelectedPeriod,
+  )
   const comparisonMode = useFinanceiroUiStore((state) => state.comparisonMode)
-  const setComparisonMode = useFinanceiroUiStore((state) => state.setComparisonMode)
+  const setComparisonMode = useFinanceiroUiStore(
+    (state) => state.setComparisonMode,
+  )
 
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Select
         value={String(selectedMonth)}
-        onValueChange={(value) => setSelectedPeriod(Number(value), selectedYear)}
+        onValueChange={(value) =>
+          setSelectedPeriod(Number(value), selectedYear)
+        }
       >
         <SelectTrigger className="w-44" aria-label="Mês">
           <SelectValue />
@@ -60,7 +73,9 @@ export function MonthYearFilter() {
 
       <Select
         value={String(selectedYear)}
-        onValueChange={(value) => setSelectedPeriod(selectedMonth, Number(value))}
+        onValueChange={(value) =>
+          setSelectedPeriod(selectedMonth, Number(value))
+        }
       >
         <SelectTrigger className="w-28" aria-label="Ano">
           <SelectValue />

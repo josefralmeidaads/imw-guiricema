@@ -10,6 +10,11 @@ export const POSTGRES_UNIQUE_VIOLATION = '23505'
 
 export function isUniqueViolation(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false
-  const driverError = (error as { driverError?: { code?: unknown } }).driverError
-  return typeof driverError === 'object' && driverError !== null && driverError.code === POSTGRES_UNIQUE_VIOLATION
+  const driverError = (error as { driverError?: { code?: unknown } })
+    .driverError
+  return (
+    typeof driverError === 'object' &&
+    driverError !== null &&
+    driverError.code === POSTGRES_UNIQUE_VIOLATION
+  )
 }

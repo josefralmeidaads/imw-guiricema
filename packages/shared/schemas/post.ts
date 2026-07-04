@@ -11,7 +11,11 @@ const basePostSchema = z.object({
   title: z.string().min(1, 'Título é obrigatório'),
   subtitle: z.string().nullable().default(null),
   description: z.string().min(1, 'Descrição é obrigatória'),
-  coverImageUrl: z.string().url('URL da imagem de capa inválida').nullable().default(null),
+  coverImageUrl: z
+    .string()
+    .url('URL da imagem de capa inválida')
+    .nullable()
+    .default(null),
   eventDate: z.coerce.date().nullable().default(null),
   eventLocation: z.string().nullable().default(null),
 })
@@ -51,6 +55,8 @@ export type UpdateCarouselImageDto = z.infer<typeof updateCarouselImageSchema>
 
 // Reordenar N itens gera 1 requisição, não N (ver specs/posts-eventos-crud.md).
 export const reorderCarouselSchema = z.object({
-  items: z.array(z.object({ id: z.string().uuid(), order: z.number().int().min(0) })).min(1),
+  items: z
+    .array(z.object({ id: z.string().uuid(), order: z.number().int().min(0) }))
+    .min(1),
 })
 export type ReorderCarouselDto = z.infer<typeof reorderCarouselSchema>

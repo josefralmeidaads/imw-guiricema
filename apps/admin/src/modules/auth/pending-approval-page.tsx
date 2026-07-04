@@ -1,6 +1,14 @@
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@imw/ui-kit'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@imw/ui-kit'
 import { Clock, LogOut } from 'lucide-react'
 import { Navigate, useNavigate } from 'react-router-dom'
+
 import { useAuth } from './auth-context'
 
 /**
@@ -31,18 +39,26 @@ export function PendingApprovalPage() {
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <Clock className="mb-2 h-9 w-9 text-muted" strokeWidth={1.5} aria-hidden="true" />
+          <Clock
+            className="mb-2 h-9 w-9 text-muted"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
           <CardTitle>Conta aguardando aprovação</CardTitle>
           <CardDescription>
-            {user
-              ? `Olá, ${user.name}. `
-              : ''}
-            Sua conta foi criada com sucesso, mas ainda não tem um perfil de acesso liberado. Um
-            super-administrador precisa aprovar seu cadastro antes que você consiga acessar o painel.
+            {user ? `Olá, ${user.name}. ` : ''}
+            Sua conta foi criada com sucesso, mas ainda não tem um perfil de
+            acesso liberado. Um super-administrador precisa aprovar seu cadastro
+            antes que você consiga acessar o painel.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button type="button" variant="secondary" onClick={() => void handleLogout()} className="w-full">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void handleLogout()}
+            className="w-full"
+          >
             <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
             Sair
           </Button>

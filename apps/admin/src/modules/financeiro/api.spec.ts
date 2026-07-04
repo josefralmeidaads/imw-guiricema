@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { exportMonthlyReportRequest, exportWorshipServiceRequest, uploadSpreadsheetRequest } from './api'
+
+import {
+  exportMonthlyReportRequest,
+  exportWorshipServiceRequest,
+  uploadSpreadsheetRequest,
+} from './api'
 
 // vi.mock e hoisted para o topo do arquivo - a referencia ao mock precisa
 // vir de vi.hoisted() para nao ser um "Cannot access before initialization".
@@ -39,7 +44,11 @@ describe('uploadSpreadsheetRequest', () => {
     await uploadSpreadsheetRequest(file, 'worship_service')
 
     expect(postMock).toHaveBeenCalledTimes(1)
-    const [url, formData, config] = postMock.mock.calls[0] as [string, FormData, { headers: Record<string, string> }]
+    const [url, formData, config] = postMock.mock.calls[0] as [
+      string,
+      FormData,
+      { headers: Record<string, string> },
+    ]
 
     expect(url).toBe('/financeiro/imports')
     expect([...formData.keys()]).toEqual(['importType', 'file'])
@@ -52,7 +61,9 @@ describe('uploadSpreadsheetRequest', () => {
     const file = new File(['conteudo'], 'relatorio.xlsx')
     const progressValues: number[] = []
 
-    await uploadSpreadsheetRequest(file, 'monthly_report', (percent) => progressValues.push(percent))
+    await uploadSpreadsheetRequest(file, 'monthly_report', (percent) =>
+      progressValues.push(percent),
+    )
 
     const [, , config] = postMock.mock.calls.at(-1) as [
       string,
@@ -76,9 +87,12 @@ describe('exportWorshipServiceRequest', () => {
   it('chama GET .../worship-services/:id/export com responseType "blob" e devolve o Blob bruto', async () => {
     const blob = await exportWorshipServiceRequest('service-1')
 
-    expect(getMock).toHaveBeenCalledWith('/financeiro/worship-services/service-1/export', {
-      responseType: 'blob',
-    })
+    expect(getMock).toHaveBeenCalledWith(
+      '/financeiro/worship-services/service-1/export',
+      {
+        responseType: 'blob',
+      },
+    )
     expect(blob).toBeInstanceOf(Blob)
   })
 })
@@ -87,9 +101,12 @@ describe('exportMonthlyReportRequest', () => {
   it('chama GET .../monthly-reports/:id/export com responseType "blob" e devolve o Blob bruto', async () => {
     const blob = await exportMonthlyReportRequest('report-1')
 
-    expect(getMock).toHaveBeenCalledWith('/financeiro/monthly-reports/report-1/export', {
-      responseType: 'blob',
-    })
+    expect(getMock).toHaveBeenCalledWith(
+      '/financeiro/monthly-reports/report-1/export',
+      {
+        responseType: 'blob',
+      },
+    )
     expect(blob).toBeInstanceOf(Blob)
   })
 })

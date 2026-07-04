@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { buildTestApp } from '../../../../test-utils/build-test-app'
 
 /**
@@ -32,9 +33,15 @@ describe('POST/PATCH /financeiro/monthly-reports — cota orçamentária nunca v
   const expectedRate = 0.19
   const expectedAmount = 2_090
 
-  async function authHeader(): Promise<{ headers: { authorization: string }; app: Awaited<ReturnType<typeof buildTestApp>>['app'] }> {
+  async function authHeader(): Promise<{
+    headers: { authorization: string }
+    app: Awaited<ReturnType<typeof buildTestApp>>['app']
+  }> {
     const { app, tokenService } = await buildTestApp()
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
     return { app, headers: { authorization: `Bearer ${token}` } }
   }
 
@@ -54,7 +61,10 @@ describe('POST/PATCH /financeiro/monthly-reports — cota orçamentária nunca v
     })
 
     expect(response.statusCode).toBe(201)
-    const body = response.json() as { budgetQuoteAmount: number; budgetQuoteRate: number }
+    const body = response.json() as {
+      budgetQuoteAmount: number
+      budgetQuoteRate: number
+    }
     expect(body.budgetQuoteRate).toBe(expectedRate)
     expect(body.budgetQuoteAmount).toBe(expectedAmount)
   })
@@ -85,7 +95,10 @@ describe('POST/PATCH /financeiro/monthly-reports — cota orçamentária nunca v
     })
 
     expect(updated.statusCode).toBe(200)
-    const body = updated.json() as { budgetQuoteAmount: number; budgetQuoteRate: number }
+    const body = updated.json() as {
+      budgetQuoteAmount: number
+      budgetQuoteRate: number
+    }
     expect(body.budgetQuoteRate).toBe(expectedRate)
     expect(body.budgetQuoteAmount).toBe(expectedAmount)
   })

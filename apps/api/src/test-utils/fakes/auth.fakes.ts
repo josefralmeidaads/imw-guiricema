@@ -1,13 +1,25 @@
 import { randomUUID } from 'node:crypto'
+
+import type {
+  RefreshToken,
+  User,
+  UserRole,
+} from '../../modules/auth/domain/entities/auth.entities'
 import type {
   CreateRefreshTokenInput,
   CreateUserInput,
   RefreshTokenRepository,
   UserRepository,
 } from '../../modules/auth/domain/repositories/auth.repository'
-import type { RefreshToken, User, UserRole } from '../../modules/auth/domain/entities/auth.entities'
-import type { GoogleIdTokenPayload, GoogleIdTokenVerifier } from '../../modules/auth/domain/services/google-id-token-verifier'
-import { ConflictError, NotFoundError, UnauthorizedError } from '../../shared-kernel/errors/domain-errors'
+import type {
+  GoogleIdTokenPayload,
+  GoogleIdTokenVerifier,
+} from '../../modules/auth/domain/services/google-id-token-verifier'
+import {
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../../shared-kernel/errors/domain-errors'
 
 /**
  * Implementação em memória de UserRepository — usada só em testes de
@@ -174,7 +186,9 @@ export class FakeGoogleIdTokenVerifier implements GoogleIdTokenVerifier {
   }
 
   setNextInvalid(): void {
-    this.nextError = new UnauthorizedError('Token do Google inválido ou expirado')
+    this.nextError = new UnauthorizedError(
+      'Token do Google inválido ou expirado',
+    )
     this.nextPayload = null
   }
 

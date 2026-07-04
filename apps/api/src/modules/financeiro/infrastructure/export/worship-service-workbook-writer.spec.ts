@@ -1,14 +1,20 @@
-import { describe, expect, it } from 'vitest'
-import ExcelJS from 'exceljs'
 import path from 'node:path'
-import { writeWorshipServiceWorkbook } from './worship-service-workbook-writer'
-import { SpreadsheetExportCapacityExceededError } from '../../domain/errors/spreadsheet-export-capacity-exceeded.error'
+
+import ExcelJS from 'exceljs'
+import { describe, expect, it } from 'vitest'
+
 import { FakeWorshipServiceRepository } from '../../../../test-utils/fakes/financeiro.fakes'
 import { hasFullCalcOnLoad } from '../../../../test-utils/xlsx-workbook-xml'
-import type { CreateWorshipServiceInput } from '../../domain/repositories/financeiro.repository'
 import type { WorshipService } from '../../domain/entities/financeiro.entities'
+import { SpreadsheetExportCapacityExceededError } from '../../domain/errors/spreadsheet-export-capacity-exceeded.error'
+import type { CreateWorshipServiceInput } from '../../domain/repositories/financeiro.repository'
+import { writeWorshipServiceWorkbook } from './worship-service-workbook-writer'
 
-const TEMPLATE_PATH = path.join(__dirname, 'templates', 'movimento-diario-culto.template.xlsx')
+const TEMPLATE_PATH = path.join(
+  __dirname,
+  'templates',
+  'movimento-diario-culto.template.xlsx',
+)
 
 async function loadOriginalTemplate(): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook()
@@ -25,7 +31,9 @@ async function reload(buffer: Buffer): Promise<ExcelJS.Workbook> {
 
 /** Ver specs/export-planilha-financeiro.md — mesmos valores reais anexados
  *  na spec (movimento diário: 3 dízimos, 3 despesas, 5 ofertas). */
-async function buildRealWorshipService(overrides: Partial<CreateWorshipServiceInput> = {}): Promise<WorshipService> {
+async function buildRealWorshipService(
+  overrides: Partial<CreateWorshipServiceInput> = {},
+): Promise<WorshipService> {
   const repository = new FakeWorshipServiceRepository()
   const input: CreateWorshipServiceInput = {
     serviceDate: new Date('2026-06-28T00:00:00.000Z'),
@@ -40,9 +48,21 @@ async function buildRealWorshipService(overrides: Partial<CreateWorshipServiceIn
       { donorName: 'Pastor Claudio Flores', rol: null, amount: 400 },
     ],
     expenses: [
-      { description: 'Água', expenseDate: new Date('2026-06-28T00:00:00.000Z'), amount: 45 },
-      { description: 'Luz', expenseDate: new Date('2026-06-28T00:00:00.000Z'), amount: 100 },
-      { description: 'Internet', expenseDate: new Date('2026-06-28T00:00:00.000Z'), amount: 99.9 },
+      {
+        description: 'Água',
+        expenseDate: new Date('2026-06-28T00:00:00.000Z'),
+        amount: 45,
+      },
+      {
+        description: 'Luz',
+        expenseDate: new Date('2026-06-28T00:00:00.000Z'),
+        amount: 100,
+      },
+      {
+        description: 'Internet',
+        expenseDate: new Date('2026-06-28T00:00:00.000Z'),
+        amount: 99.9,
+      },
     ],
     importJobId: null,
     createdById: 'user-tesoureiro',
@@ -60,7 +80,9 @@ describe('writeWorshipServiceWorkbook', () => {
     const sheet = workbook.getWorksheet('Movimento Diário')
     expect(sheet).toBeDefined()
 
-    expect((sheet!.getCell(3, 3).value as Date).toISOString().slice(0, 10)).toBe('2026-06-28')
+    expect(
+      (sheet!.getCell(3, 3).value as Date).toISOString().slice(0, 10),
+    ).toBe('2026-06-28')
 
     expect(sheet!.getCell(7, 6).value).toBe(235.25)
     expect(sheet!.getCell(8, 6).value).toBe(100)
@@ -109,7 +131,11 @@ describe('writeWorshipServiceWorkbook', () => {
     const service = await buildRealWorshipService()
 
     const original = await loadOriginalTemplate()
-    expect(await hasFullCalcOnLoad(await original.xlsx.writeBuffer().then((buf) => Buffer.from(buf)))).toBe(false)
+    expect(
+      await hasFullCalcOnLoad(
+        await original.xlsx.writeBuffer().then((buf) => Buffer.from(buf)),
+      ),
+    ).toBe(false)
 
     const buffer = await writeWorshipServiceWorkbook(service)
     expect(await hasFullCalcOnLoad(buffer)).toBe(true)
@@ -132,18 +158,24 @@ describe('writeWorshipServiceWorkbook', () => {
     // Mesclagens preservadas (o MESMO conjunto do template original — o
     // xlsx writer do exceljs reordena a lista ao serializar, então compara
     // por conjunto ordenado, não por ordem de array).
-    expect([...sheet.model.merges].sort()).toEqual([...originalSheet.model.merges].sort())
+    expect([...sheet.model.merges].sort()).toEqual(
+      [...originalSheet.model.merges].sort(),
+    )
 
     // Formatação numérica da célula de valor preservada (número de dízimo
     // formatado como moeda, exatamente como o template original define).
-    expect(sheet.getCell(16, 6).numFmt).toBe(originalSheet.getCell(16, 6).numFmt)
+    expect(sheet.getCell(16, 6).numFmt).toBe(
+      originalSheet.getCell(16, 6).numFmt,
+    )
     expect(sheet.getCell(7, 6).numFmt).toBe(originalSheet.getCell(7, 6).numFmt)
 
     // A aba "Resumo" e as fórmulas de total do template (Total Ofertas,
     // Total Dízimos, Total Despesas, Total Líquido) nunca são tocadas —
     // continuam fórmulas, recalculadas pelo Excel ao abrir o arquivo a
     // partir das células de dado que este writer escreveu.
-    expect(sheet.getCell(12, 6).formula).toBe(originalSheet.getCell(12, 6).formula)
+    expect(sheet.getCell(12, 6).formula).toBe(
+      originalSheet.getCell(12, 6).formula,
+    )
     expect(workbook.getWorksheet('Resumo')).toBeDefined()
   })
 
@@ -155,7 +187,9 @@ describe('writeWorshipServiceWorkbook', () => {
     }))
     const service = await buildRealWorshipService({ tithes: tooManyTithes })
 
-    await expect(writeWorshipServiceWorkbook(service)).rejects.toThrow(SpreadsheetExportCapacityExceededError)
+    await expect(writeWorshipServiceWorkbook(service)).rejects.toThrow(
+      SpreadsheetExportCapacityExceededError,
+    )
     await expect(writeWorshipServiceWorkbook(service)).rejects.toThrow(
       'Este culto tem mais dizimistas (25) do que a planilha original suporta (20)',
     )
@@ -169,7 +203,9 @@ describe('writeWorshipServiceWorkbook', () => {
     }))
     const service = await buildRealWorshipService({ expenses: tooManyExpenses })
 
-    await expect(writeWorshipServiceWorkbook(service)).rejects.toThrow(SpreadsheetExportCapacityExceededError)
+    await expect(writeWorshipServiceWorkbook(service)).rejects.toThrow(
+      SpreadsheetExportCapacityExceededError,
+    )
     await expect(writeWorshipServiceWorkbook(service)).rejects.toThrow(
       'Este culto tem mais despesas (20) do que a planilha original suporta (15)',
     )

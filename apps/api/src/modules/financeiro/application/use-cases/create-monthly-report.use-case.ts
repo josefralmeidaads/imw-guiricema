@@ -1,8 +1,11 @@
-import type { MonthlyReportRepository, CreateMonthlyReportInput } from '../../domain/repositories/financeiro.repository'
-import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
 import type { MonthlyReport } from '../../domain/entities/financeiro.entities'
-import { Money } from '../../domain/value-objects/money.vo'
+import type {
+  CreateMonthlyReportInput,
+  MonthlyReportRepository,
+} from '../../domain/repositories/financeiro.repository'
+import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
 import { calcularCotaOrcamentaria } from '../../domain/rules/calcular-cota-orcamentaria'
+import { Money } from '../../domain/value-objects/money.vo'
 
 /**
  * Único ponto de entrada para criar um MonthlyReport — chamado tanto pelo
@@ -25,8 +28,10 @@ import { calcularCotaOrcamentaria } from '../../domain/rules/calcular-cota-orcam
  * na célula "COTA ORÇAMENTÁRIA" (ver skill cota-orcamentaria-rule e a skill
  * excel-import-validation — "SEMPRE recalculada, NUNCA lida da célula").
  */
-export interface CreateMonthlyReportUseCaseInput
-  extends Omit<CreateMonthlyReportInput, 'generatedFrom' | 'budgetQuoteRate' | 'budgetQuoteAmount'> {
+export interface CreateMonthlyReportUseCaseInput extends Omit<
+  CreateMonthlyReportInput,
+  'generatedFrom' | 'budgetQuoteRate' | 'budgetQuoteAmount'
+> {
   userId: string
   /** Ver specs/lancamento-manual-financeiro.md — atalho "preencher a partir dos cultos lançados" do formulário manual. */
   generatedFromAggregation?: boolean
@@ -38,13 +43,20 @@ export class CreateMonthlyReportUseCase {
     private readonly auditLog: FinancialAuditLogRepository,
   ) {}
 
-  async execute({ generatedFromAggregation, ...input }: CreateMonthlyReportUseCaseInput): Promise<MonthlyReport> {
-    const cota = calcularCotaOrcamentaria(Money.fromReais(input.tithesTotal), Money.fromReais(input.offeringsTotal))
-    const generatedFrom: 'manual' | 'imported' | 'aggregated_from_services' = input.importJobId
-      ? 'imported'
-      : generatedFromAggregation
-        ? 'aggregated_from_services'
-        : 'manual'
+  async execute({
+    generatedFromAggregation,
+    ...input
+  }: CreateMonthlyReportUseCaseInput): Promise<MonthlyReport> {
+    const cota = calcularCotaOrcamentaria(
+      Money.fromReais(input.tithesTotal),
+      Money.fromReais(input.offeringsTotal),
+    )
+    const generatedFrom: 'manual' | 'imported' | 'aggregated_from_services' =
+      input.importJobId
+        ? 'imported'
+        : generatedFromAggregation
+          ? 'aggregated_from_services'
+          : 'manual'
 
     const report = await this.repository.create({
       ...input,
@@ -56,8 +68,15 @@ export class CreateMonthlyReportUseCase {
 
     await this.auditLog.record({
       userId: input.userId,
-      action: input.importJobId ? 'monthly_report_imported' : 'monthly_report_created_manually',
-      details: { reportId: report.id, month: input.month, year: input.year, budgetQuoteRate: report.budgetQuoteRate },
+      action: input.importJobId
+        ? 'monthly_report_imported'
+        : 'monthly_report_created_manually',
+      details: {
+        reportId: report.id,
+        month: input.month,
+        year: input.year,
+        budgetQuoteRate: report.budgetQuoteRate,
+      },
     })
 
     return report

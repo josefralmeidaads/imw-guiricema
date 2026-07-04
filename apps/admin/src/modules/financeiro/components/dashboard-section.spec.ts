@@ -1,11 +1,16 @@
-import { describe, it, expect } from 'vitest'
-import { computeEffectiveTotals, getPreviousPeriod, getPreviousYearPeriod } from './dashboard-section'
+import { describe, expect, it } from 'vitest'
+
 import { calculateDeltaPercent } from '../lib/delta'
 import type {
   MonthlyReportDto,
   MonthlyReportExpenseBreakdownDto,
   WorshipServiceDto,
 } from '../types'
+import {
+  computeEffectiveTotals,
+  getPreviousPeriod,
+  getPreviousYearPeriod,
+} from './dashboard-section'
 
 const expenseBreakdown: MonthlyReportExpenseBreakdownDto = {
   lightBill: 120,
@@ -22,7 +27,9 @@ const expenseBreakdown: MonthlyReportExpenseBreakdownDto = {
   others: 40,
 }
 
-function buildReport(overrides: Partial<MonthlyReportDto> = {}): MonthlyReportDto {
+function buildReport(
+  overrides: Partial<MonthlyReportDto> = {},
+): MonthlyReportDto {
   return {
     id: 'report-1',
     month: 2,
@@ -46,7 +53,9 @@ function buildReport(overrides: Partial<MonthlyReportDto> = {}): MonthlyReportDt
   }
 }
 
-function buildService(overrides: Partial<WorshipServiceDto> = {}): WorshipServiceDto {
+function buildService(
+  overrides: Partial<WorshipServiceDto> = {},
+): WorshipServiceDto {
   return {
     id: 'service-1',
     serviceDate: '2026-02-01T00:00:00.000Z',
@@ -84,7 +93,10 @@ describe('computeEffectiveTotals', () => {
     expect(totals.offeringsTotal).toBe(500)
     // 12 categorias fixas da planilha + a linha de Cota Orçamentária
     expect(totals.expenseLines).toHaveLength(13)
-    expect(totals.expenseLines.at(-1)).toEqual({ label: 'Cota Orçamentária', amount: 2_090 })
+    expect(totals.expenseLines.at(-1)).toEqual({
+      label: 'Cota Orçamentária',
+      amount: 2_090,
+    })
   })
 
   it('agrega WorshipService "ao vivo" (isLive = true) — caso real de fev/2026: dízimos R$10.500 + ofertas R$500 → cota 19% → R$2.090', () => {
@@ -163,7 +175,12 @@ describe('getPreviousYearPeriod', () => {
 
 describe('comparativo ano a ano (mesmo mês, ano atual vs. ano anterior)', () => {
   it('calcula o delta percentual corretamente quando o ano anterior tem dado (fevereiro/2026 vs. fevereiro/2025)', () => {
-    const currentYearReport = buildReport({ month: 2, year: 2026, finalBalance: 5_700, totalIncome: 11_070 })
+    const currentYearReport = buildReport({
+      month: 2,
+      year: 2026,
+      finalBalance: 5_700,
+      totalIncome: 11_070,
+    })
     const previousYearReport = buildReport({
       month: 2,
       year: 2025,
@@ -177,8 +194,14 @@ describe('comparativo ano a ano (mesmo mês, ano atual vs. ano anterior)', () =>
     expect(currentTotals.isLive).toBe(false)
     expect(previousTotals.isLive).toBe(false)
 
-    const balanceDelta = calculateDeltaPercent(currentTotals.finalBalance, previousTotals.finalBalance)
-    const incomeDelta = calculateDeltaPercent(currentTotals.totalIncome, previousTotals.totalIncome)
+    const balanceDelta = calculateDeltaPercent(
+      currentTotals.finalBalance,
+      previousTotals.finalBalance,
+    )
+    const incomeDelta = calculateDeltaPercent(
+      currentTotals.totalIncome,
+      previousTotals.totalIncome,
+    )
 
     expect(balanceDelta).toBeCloseTo(20)
     expect(incomeDelta).toBeCloseTo(16.526315789473685)
@@ -192,10 +215,19 @@ describe('comparativo ano a ano (mesmo mês, ano atual vs. ano anterior)', () =>
     expect(previousTotals.finalBalance).toBe(0)
     expect(previousTotals.totalIncome).toBe(0)
 
-    const currentTotals = computeEffectiveTotals(buildReport({ month: 2, year: 2026 }), [])
+    const currentTotals = computeEffectiveTotals(
+      buildReport({ month: 2, year: 2026 }),
+      [],
+    )
 
-    const balanceDelta = calculateDeltaPercent(currentTotals.finalBalance, previousTotals.finalBalance)
-    const incomeDelta = calculateDeltaPercent(currentTotals.totalIncome, previousTotals.totalIncome)
+    const balanceDelta = calculateDeltaPercent(
+      currentTotals.finalBalance,
+      previousTotals.finalBalance,
+    )
+    const incomeDelta = calculateDeltaPercent(
+      currentTotals.totalIncome,
+      previousTotals.totalIncome,
+    )
 
     expect(balanceDelta).toBeNull()
     expect(incomeDelta).toBeNull()

@@ -1,8 +1,19 @@
-import type ExcelJS from 'exceljs'
 import type { CreateWorshipServiceDto } from '@imw/shared'
-import { normalizeExcelDate, normalizeLabel, isCellBlank, parseAmountCell, textCell } from './excel-utils'
-import { RowProgressCounter, type OnBatchCallback, type ParseResult } from './types'
+import type ExcelJS from 'exceljs'
+
 import type { ImportRowError } from '../../domain/entities/import-job.entity'
+import {
+  isCellBlank,
+  normalizeExcelDate,
+  normalizeLabel,
+  parseAmountCell,
+  textCell,
+} from './excel-utils'
+import {
+  type OnBatchCallback,
+  type ParseResult,
+  RowProgressCounter,
+} from './types'
 
 /**
  * Parser de "Movimento Diário de Culto" (ver docs/ExcellExample/movimento_diario_culto_guiricema.xlsx
@@ -31,7 +42,12 @@ export const DATE_CELL_COL = 3 // C
 
 export const OFFERING_ROWS: {
   row: number
-  field: 'offeringsCulto' | 'offeringsSpecial' | 'offeringsConstruction' | 'offeringsMissions' | 'offeringsOther'
+  field:
+    | 'offeringsCulto'
+    | 'offeringsSpecial'
+    | 'offeringsConstruction'
+    | 'offeringsMissions'
+    | 'offeringsOther'
 }[] = [
   { row: 7, field: 'offeringsCulto' },
   { row: 8, field: 'offeringsSpecial' },
@@ -71,9 +87,14 @@ export async function parseWorshipServiceWorkbook(
   const errors: ImportRowError[] = []
   const counter = new RowProgressCounter(onBatch)
 
-  const serviceDate = normalizeExcelDate(sheet.getCell(DATE_CELL_ROW, DATE_CELL_COL).value)
+  const serviceDate = normalizeExcelDate(
+    sheet.getCell(DATE_CELL_ROW, DATE_CELL_COL).value,
+  )
   if (!serviceDate) {
-    errors.push({ row: DATE_CELL_ROW, message: 'Data do Culto ausente ou inválida' })
+    errors.push({
+      row: DATE_CELL_ROW,
+      message: 'Data do Culto ausente ou inválida',
+    })
   }
   await counter.tick()
 
@@ -99,75 +120,103 @@ export async function parseWorshipServiceWorkbook(
     }
     const amount = parseAmountCell(valueCell)
     if (amount === null) {
-      errors.push({ row: config.row, message: `Valor de "${label}" não é numérico` })
+      errors.push({
+        row: config.row,
+        message: `Valor de "${label}" não é numérico`,
+      })
       continue
     }
     offerings[config.field] = amount
   }
 
   const tithes: CreateWorshipServiceDto['tithes'] = []
-  await scanDynamicSection(sheet, TITHE_START_ROW, TITHE_TOTAL_LABEL, async (row) => {
-    await counter.tick()
-    const nameCell = sheet.getCell(row, TITHE_NAME_COL)
-    const rolCell = sheet.getCell(row, TITHE_ROL_COL)
-    const valueCell = sheet.getCell(row, TITHE_VALUE_COL)
+  await scanDynamicSection(
+    sheet,
+    TITHE_START_ROW,
+    TITHE_TOTAL_LABEL,
+    async (row) => {
+      await counter.tick()
+      const nameCell = sheet.getCell(row, TITHE_NAME_COL)
+      const rolCell = sheet.getCell(row, TITHE_ROL_COL)
+      const valueCell = sheet.getCell(row, TITHE_VALUE_COL)
 
-    const name = textCell(nameCell)
-    const valueBlank = isCellBlank(valueCell)
+      const name = textCell(nameCell)
+      const valueBlank = isCellBlank(valueCell)
 
-    if (name.length === 0 && valueBlank) {
-      return // linha totalmente vazia — ignora silenciosamente
-    }
-    if (name.length === 0) {
-      errors.push({ row, message: 'Valor de dízimo informado sem nome do dizimista' })
-      return
-    }
-    if (valueBlank) {
-      errors.push({ row, message: `Dízimo de "${name}" sem valor` })
-      return
-    }
-    const amount = parseAmountCell(valueCell)
-    if (amount === null) {
-      errors.push({ row, message: `Dízimo de "${name}" com valor não numérico` })
-      return
-    }
-    const rol = textCell(rolCell)
-    tithes.push({ donorName: name, rol: rol.length > 0 ? rol : null, amount })
-  })
+      if (name.length === 0 && valueBlank) {
+        return // linha totalmente vazia — ignora silenciosamente
+      }
+      if (name.length === 0) {
+        errors.push({
+          row,
+          message: 'Valor de dízimo informado sem nome do dizimista',
+        })
+        return
+      }
+      if (valueBlank) {
+        errors.push({ row, message: `Dízimo de "${name}" sem valor` })
+        return
+      }
+      const amount = parseAmountCell(valueCell)
+      if (amount === null) {
+        errors.push({
+          row,
+          message: `Dízimo de "${name}" com valor não numérico`,
+        })
+        return
+      }
+      const rol = textCell(rolCell)
+      tithes.push({ donorName: name, rol: rol.length > 0 ? rol : null, amount })
+    },
+  )
 
   const expenses: CreateWorshipServiceDto['expenses'] = []
-  await scanDynamicSection(sheet, EXPENSE_START_ROW, EXPENSE_TOTAL_LABEL, async (row) => {
-    await counter.tick()
-    const nameCell = sheet.getCell(row, EXPENSE_NAME_COL)
-    const dateCell = sheet.getCell(row, EXPENSE_DATE_COL)
-    const valueCell = sheet.getCell(row, EXPENSE_VALUE_COL)
+  await scanDynamicSection(
+    sheet,
+    EXPENSE_START_ROW,
+    EXPENSE_TOTAL_LABEL,
+    async (row) => {
+      await counter.tick()
+      const nameCell = sheet.getCell(row, EXPENSE_NAME_COL)
+      const dateCell = sheet.getCell(row, EXPENSE_DATE_COL)
+      const valueCell = sheet.getCell(row, EXPENSE_VALUE_COL)
 
-    const description = textCell(nameCell)
-    const valueBlank = isCellBlank(valueCell)
+      const description = textCell(nameCell)
+      const valueBlank = isCellBlank(valueCell)
 
-    if (description.length === 0 && valueBlank) {
-      return // linha totalmente vazia — ignora silenciosamente
-    }
-    if (description.length === 0) {
-      errors.push({ row, message: 'Valor de despesa informado sem descrição' })
-      return
-    }
-    if (valueBlank) {
-      errors.push({ row, message: `Despesa "${description}" sem valor` })
-      return
-    }
-    const amount = parseAmountCell(valueCell)
-    if (amount === null) {
-      errors.push({ row, message: `Despesa "${description}" com valor não numérico` })
-      return
-    }
-    const expenseDate = normalizeExcelDate(dateCell.value)
-    if (!expenseDate) {
-      errors.push({ row, message: `Despesa "${description}" com data ausente ou inválida` })
-      return
-    }
-    expenses.push({ description, expenseDate, amount })
-  })
+      if (description.length === 0 && valueBlank) {
+        return // linha totalmente vazia — ignora silenciosamente
+      }
+      if (description.length === 0) {
+        errors.push({
+          row,
+          message: 'Valor de despesa informado sem descrição',
+        })
+        return
+      }
+      if (valueBlank) {
+        errors.push({ row, message: `Despesa "${description}" sem valor` })
+        return
+      }
+      const amount = parseAmountCell(valueCell)
+      if (amount === null) {
+        errors.push({
+          row,
+          message: `Despesa "${description}" com valor não numérico`,
+        })
+        return
+      }
+      const expenseDate = normalizeExcelDate(dateCell.value)
+      if (!expenseDate) {
+        errors.push({
+          row,
+          message: `Despesa "${description}" com data ausente ou inválida`,
+        })
+        return
+      }
+      expenses.push({ description, expenseDate, amount })
+    },
+  )
 
   const totalRows = counter.count
   await counter.flushFinal(totalRows)

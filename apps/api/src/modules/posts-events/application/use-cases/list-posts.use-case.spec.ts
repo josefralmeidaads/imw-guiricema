@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ListPostsUseCase } from './list-posts.use-case'
-import { PublishPostUseCase } from './publish-post.use-case'
-import { DeletePostUseCase } from './delete-post.use-case'
+
 import { FakePostRepository } from '../../../../test-utils/fakes/posts-events.fakes'
 import type { CreatePostInput } from '../../domain/repositories/posts-events.repository'
+import { DeletePostUseCase } from './delete-post.use-case'
+import { ListPostsUseCase } from './list-posts.use-case'
+import { PublishPostUseCase } from './publish-post.use-case'
 
 /**
  * Ver specs/posts-eventos-crud.md, critérios de aceite 1 e 2:

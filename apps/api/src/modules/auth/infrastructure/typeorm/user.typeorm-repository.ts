@@ -1,9 +1,16 @@
 import { DataSource, Repository } from 'typeorm'
-import type { CreateUserInput, UserRepository } from '../../domain/repositories/auth.repository'
-import type { User, UserRole } from '../../domain/entities/auth.entities'
+
 import { UserEntity } from '../../../../database/entities/user.entity'
+import {
+  ConflictError,
+  NotFoundError,
+} from '../../../../shared-kernel/errors/domain-errors'
+import type { User, UserRole } from '../../domain/entities/auth.entities'
+import type {
+  CreateUserInput,
+  UserRepository,
+} from '../../domain/repositories/auth.repository'
 import { toDomainUser } from './mappers'
-import { ConflictError, NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 import { isUniqueViolation } from './postgres-errors'
 
 /**

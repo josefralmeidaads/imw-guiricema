@@ -1,4 +1,7 @@
-import type { WorshipService, MonthlyReport } from '../../domain/entities/financeiro.entities'
+import type {
+  MonthlyReport,
+  WorshipService,
+} from '../../domain/entities/financeiro.entities'
 import type { ImportJob } from '../../domain/entities/import-job.entity'
 
 /**
@@ -54,9 +57,11 @@ export function monthlyReportToHttp(report: MonthlyReport) {
       pastoralInss: report.expenseBreakdown.pastoralInss.toReais(),
       pastoralGas: report.expenseBreakdown.pastoralGas.toReais(),
       pastoralAnuenio11: report.expenseBreakdown.pastoralAnuenio11.toReais(),
-      pastoralExpedient10: report.expenseBreakdown.pastoralExpedient10.toReais(),
+      pastoralExpedient10:
+        report.expenseBreakdown.pastoralExpedient10.toReais(),
       missionaryOffering: report.expenseBreakdown.missionaryOffering.toReais(),
-      constructionMaterials: report.expenseBreakdown.constructionMaterials.toReais(),
+      constructionMaterials:
+        report.expenseBreakdown.constructionMaterials.toReais(),
       water: report.expenseBreakdown.water.toReais(),
       internet: report.expenseBreakdown.internet.toReais(),
       others: report.expenseBreakdown.others.toReais(),

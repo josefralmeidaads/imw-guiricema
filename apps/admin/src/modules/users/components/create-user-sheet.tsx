@@ -1,5 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createUserSchema, type CreateUserDto, type UserRole } from '@imw/shared'
+import {
+  type CreateUserDto,
+  createUserSchema,
+  type UserRole,
+} from '@imw/shared'
 import {
   Button,
   Input,
@@ -47,7 +51,11 @@ interface CreateUserSheetProps {
  * seletor de perfil aqui não tem restrição própria, a restrição é a própria
  * tela.
  */
-export function CreateUserSheet({ open, onOpenChange, createUser }: CreateUserSheetProps) {
+export function CreateUserSheet({
+  open,
+  onOpenChange,
+  createUser,
+}: CreateUserSheetProps) {
   const [formError, setFormError] = useState<string | null>(null)
 
   const {
@@ -56,7 +64,10 @@ export function CreateUserSheet({ open, onOpenChange, createUser }: CreateUserSh
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<CreateUserDto>({ resolver: zodResolver(createUserSchema), defaultValues: DEFAULT_VALUES })
+  } = useForm<CreateUserDto>({
+    resolver: zodResolver(createUserSchema),
+    defaultValues: DEFAULT_VALUES,
+  })
 
   useEffect(() => {
     if (!open) return
@@ -73,9 +84,13 @@ export function CreateUserSheet({ open, onOpenChange, createUser }: CreateUserSh
       if (axios.isAxiosError(error) && error.response?.status === 409) {
         setFormError('Já existe uma conta com este e-mail.')
       } else if (axios.isAxiosError(error) && !error.response) {
-        setFormError('Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.')
+        setFormError(
+          'Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.',
+        )
       } else {
-        setFormError('Não foi possível criar o usuário. Tente novamente em instantes.')
+        setFormError(
+          'Não foi possível criar o usuário. Tente novamente em instantes.',
+        )
       }
     }
   })
@@ -86,27 +101,52 @@ export function CreateUserSheet({ open, onOpenChange, createUser }: CreateUserSh
         <SheetHeader>
           <SheetTitle>Novo usuário</SheetTitle>
           <SheetDescription>
-            A conta já nasce aprovada com o perfil escolhido — sem passar pela fila de aprovação.
+            A conta já nasce aprovada com o perfil escolhido — sem passar pela
+            fila de aprovação.
           </SheetDescription>
         </SheetHeader>
 
-        <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1"
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-user-name">Nome</Label>
-            <Input id="new-user-name" autoComplete="name" {...register('name')} />
-            {errors.name ? <p className="text-sm text-danger">{errors.name.message}</p> : null}
+            <Input
+              id="new-user-name"
+              autoComplete="name"
+              {...register('name')}
+            />
+            {errors.name ? (
+              <p className="text-sm text-danger">{errors.name.message}</p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-user-email">E-mail</Label>
-            <Input id="new-user-email" type="email" autoComplete="email" {...register('email')} />
-            {errors.email ? <p className="text-sm text-danger">{errors.email.message}</p> : null}
+            <Input
+              id="new-user-email"
+              type="email"
+              autoComplete="email"
+              {...register('email')}
+            />
+            {errors.email ? (
+              <p className="text-sm text-danger">{errors.email.message}</p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-user-password">Senha</Label>
-            <Input id="new-user-password" type="password" autoComplete="new-password" {...register('password')} />
-            {errors.password ? <p className="text-sm text-danger">{errors.password.message}</p> : null}
+            <Input
+              id="new-user-password"
+              type="password"
+              autoComplete="new-password"
+              {...register('password')}
+            />
+            {errors.password ? (
+              <p className="text-sm text-danger">{errors.password.message}</p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -145,7 +185,12 @@ export function CreateUserSheet({ open, onOpenChange, createUser }: CreateUserSh
             >
               Cancelar
             </button>
-            <Button type="submit" variant="secondary" className="flex-1" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="flex-1"
+              disabled={isSubmitting}
+            >
               {isSubmitting ? 'Criando…' : 'Criar usuário'}
             </Button>
           </SheetFooter>

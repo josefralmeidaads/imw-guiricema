@@ -1,14 +1,15 @@
 import { DataSource, Repository } from 'typeorm'
+
+import { ImportJobEntity } from '../../../../database/entities/import-job.entity'
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { ImportJob } from '../../domain/entities/import-job.entity'
 import type {
   CreateImportJobInput,
   ImportJobRepository,
   MarkImportJobDoneInput,
 } from '../../domain/repositories/import-job.repository'
 import { ImportHashConflictError } from '../../domain/repositories/import-job.repository'
-import type { ImportJob } from '../../domain/entities/import-job.entity'
-import { ImportJobEntity } from '../../../../database/entities/import-job.entity'
 import { toDomainImportJob } from './import-job.mappers'
-import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 import { isUniqueViolation } from './postgres-errors'
 
 /**
@@ -66,8 +67,14 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
     await this.importJobs.update(id, { status: 'processing' })
   }
 
-  async updateProgress(id: string, progress: { processedRows: number; totalRows: number }): Promise<void> {
-    await this.importJobs.update(id, { processedRows: progress.processedRows, totalRows: progress.totalRows })
+  async updateProgress(
+    id: string,
+    progress: { processedRows: number; totalRows: number },
+  ): Promise<void> {
+    await this.importJobs.update(id, {
+      processedRows: progress.processedRows,
+      totalRows: progress.totalRows,
+    })
   }
 
   async markDone(id: string, result: MarkImportJobDoneInput): Promise<void> {
@@ -88,7 +95,9 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
     // usar 0 aqui; o texto da mensagem deixa claro que não é um erro de linha.
     await this.importJobs.update(id, {
       status: 'failed',
-      errorLog: [{ row: 1, message: `Falha geral ao processar importação: ${message}` }],
+      errorLog: [
+        { row: 1, message: `Falha geral ao processar importação: ${message}` },
+      ],
       errorCount: 1,
       finishedAt: new Date(),
     })
@@ -109,7 +118,11 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
     })
   }
 
-  async setStorageInfo(id: string, storedFilePath: string, compressed: boolean): Promise<void> {
+  async setStorageInfo(
+    id: string,
+    storedFilePath: string,
+    compressed: boolean,
+  ): Promise<void> {
     await this.importJobs.update(id, { storedFilePath, compressed })
   }
 }

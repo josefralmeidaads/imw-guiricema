@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { RowProgressCounter, PROGRESS_BATCH_SIZE } from './types'
+import { describe, expect, it } from 'vitest'
+
+import { PROGRESS_BATCH_SIZE, RowProgressCounter } from './types'
 
 /**
  * Prova o critério de aceite "progresso chega em lotes (não por linha)" de

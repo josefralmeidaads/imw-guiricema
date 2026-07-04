@@ -1,11 +1,12 @@
-import { describe, it, expect } from 'vitest'
 import ExcelJS from 'exceljs'
+import { describe, expect, it } from 'vitest'
+
 import {
-  normalizeLabel,
   excelSerialToDate,
-  normalizeExcelDate,
-  monthNameToNumber,
   isCellBlank,
+  monthNameToNumber,
+  normalizeExcelDate,
+  normalizeLabel,
   parseAmountCell,
   textCell,
 } from './excel-utils'
@@ -20,7 +21,9 @@ function cellWithValue(value: unknown): ExcelJS.Cell {
 
 describe('normalizeLabel', () => {
   it('remove acentos e normaliza caixa', () => {
-    expect(normalizeLabel('Ofertas Construção e Reforma')).toBe('OFERTAS CONSTRUCAO E REFORMA')
+    expect(normalizeLabel('Ofertas Construção e Reforma')).toBe(
+      'OFERTAS CONSTRUCAO E REFORMA',
+    )
     expect(normalizeLabel('Ofertas Missões')).toBe('OFERTAS MISSOES')
     expect(normalizeLabel('  Dízimos  ')).toBe('DIZIMOS')
   })
@@ -34,7 +37,9 @@ describe('normalizeLabel', () => {
 describe('normalizeExcelDate', () => {
   it('aceita um objeto Date diretamente', () => {
     const date = new Date('2026-06-28T00:00:00.000Z')
-    expect(normalizeExcelDate(date)?.toISOString()).toBe('2026-06-28T00:00:00.000Z')
+    expect(normalizeExcelDate(date)?.toISOString()).toBe(
+      '2026-06-28T00:00:00.000Z',
+    )
   })
 
   it('zera a hora de um Date com componente de hora residual (mesmo dia calendário UTC)', () => {
@@ -43,12 +48,17 @@ describe('normalizeExcelDate', () => {
     // exemplo foi gerado) — a normalização precisa zerar pra meia-noite UTC
     // do mesmo dia, nunca devolver a hora original crua.
     const dateWithResidualTime = new Date('2026-02-08T11:32:17.000Z')
-    expect(normalizeExcelDate(dateWithResidualTime)?.toISOString()).toBe('2026-02-08T00:00:00.000Z')
+    expect(normalizeExcelDate(dateWithResidualTime)?.toISOString()).toBe(
+      '2026-02-08T00:00:00.000Z',
+    )
   })
 
   it('aceita serial number do Excel', () => {
     // 46196 = 28/06/2026 no calendário do Excel (dias desde 1899-12-30)
-    const serial = (new Date('2026-06-28T00:00:00.000Z').getTime() - Date.UTC(1899, 11, 30)) / (24 * 60 * 60 * 1000)
+    const serial =
+      (new Date('2026-06-28T00:00:00.000Z').getTime() -
+        Date.UTC(1899, 11, 30)) /
+      (24 * 60 * 60 * 1000)
     const result = normalizeExcelDate(serial)
     expect(result?.toISOString().slice(0, 10)).toBe('2026-06-28')
   })
@@ -114,7 +124,9 @@ describe('isCellBlank / parseAmountCell / textCell', () => {
   })
 
   it('textCell extrai texto de rótulo/descrição', () => {
-    expect(textCell(cellWithValue('Jose Francisco de Almeida Filho'))).toBe('Jose Francisco de Almeida Filho')
+    expect(textCell(cellWithValue('Jose Francisco de Almeida Filho'))).toBe(
+      'Jose Francisco de Almeida Filho',
+    )
     expect(textCell(cellWithValue(null))).toBe('')
   })
 })

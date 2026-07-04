@@ -10,7 +10,9 @@ import { formatEventDate } from '../../lib/format-date'
 import type { PostResponse } from '../../types/api'
 
 async function fetchEvents(): Promise<PostResponse[]> {
-  const { data } = await apiClient.get<PostResponse[]>('/posts', { params: { type: 'event' } })
+  const { data } = await apiClient.get<PostResponse[]>('/posts', {
+    params: { type: 'event' },
+  })
   return data
 }
 
@@ -34,7 +36,9 @@ export default function EventsCarousel() {
 
     function updateCoverflow() {
       if (!carousel) return
-      const cards = cardRefs.current.filter((el): el is HTMLElement => el !== null)
+      const cards = cardRefs.current.filter(
+        (el): el is HTMLElement => el !== null,
+      )
       if (cards.length === 0) return
 
       if (reducedMotion) {
@@ -79,14 +83,22 @@ export default function EventsCarousel() {
   }, [data, reducedMotion])
 
   function scrollCarousel(direction: 1 | -1) {
-    carouselRef.current?.scrollBy({ left: direction * 300, behavior: reducedMotion ? 'auto' : 'smooth' })
+    carouselRef.current?.scrollBy({
+      left: direction * 300,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    })
   }
 
   return (
-    <section id="eventos" className="mx-auto max-w-[1180px] px-[6vw] py-[5.5rem]">
+    <section
+      id="eventos"
+      className="mx-auto max-w-[1180px] px-[6vw] py-[5.5rem]"
+    >
       <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="font-mono text-xs uppercase tracking-[0.12em] text-gold">Agenda</span>
+          <span className="font-mono text-xs uppercase tracking-[0.12em] text-gold">
+            Agenda
+          </span>
           <h2 className="font-display text-[clamp(1.6rem,3vw,2.2rem)] font-medium text-ink">
             Próximos eventos
           </h2>
@@ -96,13 +108,19 @@ export default function EventsCarousel() {
       {status === 'loading' && (
         <div className="flex gap-6 overflow-hidden px-[10vw] py-8 max-[760px]:px-[4vw]">
           {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-72 w-[280px] flex-shrink-0 rounded-md" />
+            <Skeleton
+              key={index}
+              className="h-72 w-[280px] flex-shrink-0 rounded-md"
+            />
           ))}
         </div>
       )}
 
       {status === 'error' && (
-        <ErrorFallback onRetry={refetch} title="Não foi possível carregar os eventos" />
+        <ErrorFallback
+          onRetry={refetch}
+          title="Não foi possível carregar os eventos"
+        />
       )}
 
       {status === 'empty' && (
@@ -131,7 +149,11 @@ export default function EventsCarousel() {
               >
                 <div
                   className="event-cover relative h-[150px] overflow-hidden bg-gradient-to-br from-sage to-ink-soft bg-cover bg-center"
-                  style={post.coverImageUrl ? { backgroundImage: `url(${post.coverImageUrl})` } : undefined}
+                  style={
+                    post.coverImageUrl
+                      ? { backgroundImage: `url(${post.coverImageUrl})` }
+                      : undefined
+                  }
                 >
                   {post.eventDate ? (
                     <span className="absolute -bottom-[0.9rem] left-[0.9rem] rounded-sm bg-terracotta px-[0.65rem] py-[0.45rem] text-center font-mono text-[0.78rem] text-white">
@@ -140,11 +162,19 @@ export default function EventsCarousel() {
                   ) : null}
                 </div>
                 <div className="px-[1.1rem] pb-[1.3rem] pt-[1.6rem]">
-                  <h3 className="mb-1.5 font-display text-[1.1rem] font-medium text-ink">{post.title}</h3>
-                  <p className="text-[0.88rem] leading-relaxed text-[#5B6072]">{post.description}</p>
+                  <h3 className="mb-1.5 font-display text-[1.1rem] font-medium text-ink">
+                    {post.title}
+                  </h3>
+                  <p className="text-[0.88rem] leading-relaxed text-[#5B6072]">
+                    {post.description}
+                  </p>
                   {post.eventLocation ? (
                     <span className="mt-3 flex items-center gap-1 font-mono text-[0.74rem] text-sage">
-                      <MapPin className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      <MapPin
+                        className="h-3.5 w-3.5"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
                       {post.eventLocation}
                     </span>
                   ) : null}
@@ -159,7 +189,11 @@ export default function EventsCarousel() {
               aria-label="Evento anterior"
               className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-ink/20 transition-colors hover:bg-ink hover:text-parchment"
             >
-              <ChevronLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <ChevronLeft
+                className="h-4 w-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             </button>
             <button
               type="button"
@@ -167,7 +201,11 @@ export default function EventsCarousel() {
               aria-label="Próximo evento"
               className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-ink/20 transition-colors hover:bg-ink hover:text-parchment"
             >
-              <ChevronRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <ChevronRight
+                className="h-4 w-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             </button>
           </div>
         </Reveal>

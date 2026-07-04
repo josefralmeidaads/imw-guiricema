@@ -1,4 +1,5 @@
 import type { CreateUserDto, UpdateUserRoleDto } from '@imw/shared'
+
 import { apiClient } from '../../lib/api-client'
 import type { AdminUserDto } from './types'
 
@@ -9,12 +10,20 @@ export async function fetchAdminUsers(): Promise<AdminUserDto[]> {
   return data
 }
 
-export async function createUserRequest(payload: CreateUserDto): Promise<AdminUserDto> {
+export async function createUserRequest(
+  payload: CreateUserDto,
+): Promise<AdminUserDto> {
   const { data } = await apiClient.post<AdminUserDto>('/admin/users', payload)
   return data
 }
 
-export async function updateUserRoleRequest(id: string, payload: UpdateUserRoleDto): Promise<AdminUserDto> {
-  const { data } = await apiClient.patch<AdminUserDto>(`/admin/users/${id}/role`, payload)
+export async function updateUserRoleRequest(
+  id: string,
+  payload: UpdateUserRoleDto,
+): Promise<AdminUserDto> {
+  const { data } = await apiClient.patch<AdminUserDto>(
+    `/admin/users/${id}/role`,
+    payload,
+  )
   return data
 }

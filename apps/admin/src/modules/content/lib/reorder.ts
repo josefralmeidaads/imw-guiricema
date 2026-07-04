@@ -1,4 +1,5 @@
 import type { ReorderCarouselDto } from '@imw/shared'
+
 import type { CarouselImageDto } from '../types'
 
 /**
@@ -8,6 +9,8 @@ import type { CarouselImageDto } from '../types'
  * (ver specs/posts-eventos-crud.md, critério 3, e
  * apps/admin/src/modules/content/CLAUDE.md).
  */
-export function buildReorderPayload(items: CarouselImageDto[]): ReorderCarouselDto {
+export function buildReorderPayload(
+  items: CarouselImageDto[],
+): ReorderCarouselDto {
   return { items: items.map((item, index) => ({ id: item.id, order: index })) }
 }

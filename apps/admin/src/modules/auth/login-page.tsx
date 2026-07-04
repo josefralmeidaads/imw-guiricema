@@ -1,11 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { loginSchema, type LoginDto } from '@imw/shared'
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label } from '@imw/ui-kit'
+import { type LoginDto, loginSchema } from '@imw/shared'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+} from '@imw/ui-kit'
 import axios from 'axios'
 import { LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+
 import { useAuth } from './auth-context'
 import { GoogleAuthButton } from './google-auth-button'
 
@@ -54,26 +64,42 @@ export function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>IMW Guiricema</CardTitle>
-          <CardDescription>Entre com sua conta para acessar o painel administrativo.</CardDescription>
+          <CardDescription>
+            Entre com sua conta para acessar o painel administrativo.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {redirectState?.registered ? (
             <p className="mb-4 rounded-sm border border-border bg-subtle px-3 py-2 text-sm text-ink">
-              Conta criada com sucesso! Entre com suas credenciais para continuar — um administrador ainda
-              precisa aprovar seu acesso.
+              Conta criada com sucesso! Entre com suas credenciais para
+              continuar — um administrador ainda precisa aprovar seu acesso.
             </p>
           ) : null}
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" autoComplete="email" {...register('email')} />
-              {errors.email ? <p className="text-sm text-danger">{errors.email.message}</p> : null}
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                {...register('email')}
+              />
+              {errors.email ? (
+                <p className="text-sm text-danger">{errors.email.message}</p>
+              ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" autoComplete="current-password" {...register('password')} />
-              {errors.password ? <p className="text-sm text-danger">{errors.password.message}</p> : null}
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                {...register('password')}
+              />
+              {errors.password ? (
+                <p className="text-sm text-danger">{errors.password.message}</p>
+              ) : null}
             </div>
 
             {formError ? (
@@ -82,7 +108,12 @@ export function LoginPage() {
               </p>
             ) : null}
 
-            <Button type="submit" variant="secondary" disabled={isSubmitting} className="mt-1">
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={isSubmitting}
+              className="mt-1"
+            >
               <LogIn size={18} strokeWidth={1.75} aria-hidden="true" />
               {isSubmitting ? 'Entrando…' : 'Entrar'}
             </Button>
@@ -98,7 +129,10 @@ export function LoginPage() {
 
           <p className="mt-4 text-center text-sm text-muted">
             Não tem conta?{' '}
-            <Link to="/cadastro" className="font-medium text-ink underline underline-offset-2">
+            <Link
+              to="/cadastro"
+              className="font-medium text-ink underline underline-offset-2"
+            >
               Cadastre-se
             </Link>
           </p>

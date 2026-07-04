@@ -1,7 +1,12 @@
-import { forwardRef, type ComponentPropsWithoutRef, type ElementRef } from 'react'
 import * as ToastPrimitive from '@radix-ui/react-toast'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
+import {
+  type ComponentPropsWithoutRef,
+  type ElementRef,
+  forwardRef,
+} from 'react'
+
 import { cn } from '../lib/cn'
 
 /** Feedback de toda ação (criar/editar/publicar/excluir/reordenar/toggle) — nunca `alert()`. */
@@ -14,7 +19,7 @@ export const ToastViewport = forwardRef<
   <ToastPrimitive.Viewport
     ref={ref}
     className={cn(
-      'fixed bottom-0 right-0 z-[100] flex w-full max-w-sm flex-col gap-2 p-4 outline-none',
+      'fixed right-0 bottom-0 z-[100] flex w-full max-w-sm flex-col gap-2 p-4 outline-none',
       className,
     )}
     {...props}
@@ -38,14 +43,20 @@ const toastVariants = cva(
 )
 
 export interface ToastRootProps
-  extends ComponentPropsWithoutRef<typeof ToastPrimitive.Root>,
+  extends
+    ComponentPropsWithoutRef<typeof ToastPrimitive.Root>,
     VariantProps<typeof toastVariants> {}
 
-export const Toast = forwardRef<ElementRef<typeof ToastPrimitive.Root>, ToastRootProps>(
-  ({ className, variant, ...props }, ref) => (
-    <ToastPrimitive.Root ref={ref} className={cn(toastVariants({ variant }), className)} {...props} />
-  ),
-)
+export const Toast = forwardRef<
+  ElementRef<typeof ToastPrimitive.Root>,
+  ToastRootProps
+>(({ className, variant, ...props }, ref) => (
+  <ToastPrimitive.Root
+    ref={ref}
+    className={cn(toastVariants({ variant }), className)}
+    {...props}
+  />
+))
 Toast.displayName = 'Toast'
 
 export const ToastAction = forwardRef<
@@ -69,7 +80,10 @@ export const ToastClose = forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitive.Close
     ref={ref}
-    className={cn('shrink-0 rounded-sm p-0.5 opacity-70 transition-opacity hover:opacity-100', className)}
+    className={cn(
+      'shrink-0 rounded-sm p-0.5 opacity-70 transition-opacity hover:opacity-100',
+      className,
+    )}
     aria-label="Fechar"
     {...props}
   >
@@ -82,7 +96,11 @@ export const ToastTitle = forwardRef<
   ElementRef<typeof ToastPrimitive.Title>,
   ComponentPropsWithoutRef<typeof ToastPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <ToastPrimitive.Title ref={ref} className={cn('text-sm font-semibold', className)} {...props} />
+  <ToastPrimitive.Title
+    ref={ref}
+    className={cn('text-sm font-semibold', className)}
+    {...props}
+  />
 ))
 ToastTitle.displayName = 'ToastTitle'
 
@@ -90,6 +108,10 @@ export const ToastDescription = forwardRef<
   ElementRef<typeof ToastPrimitive.Description>,
   ComponentPropsWithoutRef<typeof ToastPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <ToastPrimitive.Description ref={ref} className={cn('text-sm opacity-90', className)} {...props} />
+  <ToastPrimitive.Description
+    ref={ref}
+    className={cn('text-sm opacity-90', className)}
+    {...props}
+  />
 ))
 ToastDescription.displayName = 'ToastDescription'

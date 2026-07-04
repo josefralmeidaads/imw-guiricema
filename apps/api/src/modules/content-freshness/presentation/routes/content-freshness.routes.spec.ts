@@ -1,9 +1,10 @@
 import Fastify from 'fastify'
 import { describe, expect, it } from 'vitest'
+
 import { GetContentFreshnessUseCase } from '../../application/use-cases/get-content-freshness.use-case'
+import type { ContentFreshnessRepository } from '../../domain/repositories/content-freshness.repository'
 import { ContentFreshnessController } from '../controllers/content-freshness.controller'
 import { registerContentFreshnessRoutes } from './content-freshness.routes'
-import type { ContentFreshnessRepository } from '../../domain/repositories/content-freshness.repository'
 
 /**
  * Teste de integração leve (fastify.inject, sem Postgres real) de
@@ -30,7 +31,9 @@ class FakeContentFreshnessRepository implements ContentFreshnessRepository {
 
 async function buildApp(repository: ContentFreshnessRepository) {
   const app = Fastify({ logger: false })
-  const controller = new ContentFreshnessController(new GetContentFreshnessUseCase(repository))
+  const controller = new ContentFreshnessController(
+    new GetContentFreshnessUseCase(repository),
+  )
   registerContentFreshnessRoutes(app, controller)
   await app.ready()
   return app
@@ -40,18 +43,28 @@ describe('GET /content/freshness', () => {
   it('retorna 200 sem header de autenticação e o maior updatedAt entre post publicado e carousel', async () => {
     const latestPost = new Date('2026-07-03T12:00:00.000Z')
     const latestCarouselImage = new Date('2026-07-01T09:00:00.000Z')
-    const app = await buildApp(new FakeContentFreshnessRepository(latestPost, latestCarouselImage))
+    const app = await buildApp(
+      new FakeContentFreshnessRepository(latestPost, latestCarouselImage),
+    )
 
-    const response = await app.inject({ method: 'GET', url: '/content/freshness' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/content/freshness',
+    })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ latestUpdatedAt: latestPost.toISOString() })
+    expect(response.json()).toEqual({
+      latestUpdatedAt: latestPost.toISOString(),
+    })
   })
 
   it('retorna { latestUpdatedAt: null } sem erro quando não há post publicado nem imagem de carousel', async () => {
     const app = await buildApp(new FakeContentFreshnessRepository(null, null))
 
-    const response = await app.inject({ method: 'GET', url: '/content/freshness' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/content/freshness',
+    })
 
     expect(response.statusCode).toBe(200)
     expect(response.json()).toEqual({ latestUpdatedAt: null })
@@ -63,7 +76,10 @@ describe('GET /content/freshness', () => {
     // publicado" mesmo que exista um post draft em algum lugar do banco.
     const app = await buildApp(new FakeContentFreshnessRepository(null, null))
 
-    const response = await app.inject({ method: 'GET', url: '/content/freshness' })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/content/freshness',
+    })
 
     expect(response.statusCode).toBe(200)
     expect(response.json()).toEqual({ latestUpdatedAt: null })

@@ -1,7 +1,8 @@
+import type { Job, JobState, Queue } from 'bullmq'
 import { describe, expect, it, vi } from 'vitest'
-import type { Queue, Job, JobState } from 'bullmq'
-import { BullMqImportQueueAdapter } from './import-queue'
+
 import type { ImportJobPayload } from './import-queue'
+import { BullMqImportQueueAdapter } from './import-queue'
 
 /**
  * Prova a correção do bug de retry travado em 'queued' pra sempre:

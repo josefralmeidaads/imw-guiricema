@@ -19,10 +19,16 @@ function loadScript(): Promise<void> {
       return
     }
 
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`)
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${SCRIPT_SRC}"]`,
+    )
     if (existing) {
       existing.addEventListener('load', () => resolve())
-      existing.addEventListener('error', () => reject(new Error('Falha ao carregar o script do Google Identity Services')))
+      existing.addEventListener('error', () =>
+        reject(
+          new Error('Falha ao carregar o script do Google Identity Services'),
+        ),
+      )
       return
     }
 
@@ -32,7 +38,9 @@ function loadScript(): Promise<void> {
     script.defer = true
     script.addEventListener('load', () => resolve())
     script.addEventListener('error', () =>
-      reject(new Error('Falha ao carregar o script do Google Identity Services')),
+      reject(
+        new Error('Falha ao carregar o script do Google Identity Services'),
+      ),
     )
     document.head.appendChild(script)
   })

@@ -16,7 +16,10 @@ export interface CotaPreview {
  * `Money` (centavos inteiros) e o valor que conta é sempre o que volta na
  * resposta da API depois de salvar.
  */
-export function previewCotaOrcamentaria(tithesTotal: number, offeringsTotal: number): CotaPreview {
+export function previewCotaOrcamentaria(
+  tithesTotal: number,
+  offeringsTotal: number,
+): CotaPreview {
   const base = tithesTotal + offeringsTotal
   const rate: 0.15 | 0.19 = base > 10_000 ? 0.19 : 0.15
   return { rate, amount: base * rate }

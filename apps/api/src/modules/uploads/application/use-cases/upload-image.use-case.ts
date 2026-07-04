@@ -1,5 +1,8 @@
 import { validateImageFile } from '../../domain/rules/validate-image-file'
-import type { ImageStoragePort, StoredImage } from '../../domain/services/image-storage.port'
+import type {
+  ImageStoragePort,
+  StoredImage,
+} from '../../domain/services/image-storage.port'
 
 export interface UploadImageInput {
   buffer: Buffer
@@ -19,8 +22,15 @@ export class UploadImageUseCase {
   constructor(private readonly imageStorage: ImageStoragePort) {}
 
   async execute(input: UploadImageInput): Promise<StoredImage> {
-    validateImageFile({ mimeType: input.mimeType, sizeInBytes: input.sizeInBytes })
+    validateImageFile({
+      mimeType: input.mimeType,
+      sizeInBytes: input.sizeInBytes,
+    })
 
-    return this.imageStorage.store(input.buffer, input.originalName, input.mimeType)
+    return this.imageStorage.store(
+      input.buffer,
+      input.originalName,
+      input.mimeType,
+    )
   }
 }

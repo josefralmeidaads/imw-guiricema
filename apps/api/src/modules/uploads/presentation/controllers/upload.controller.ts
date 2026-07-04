@@ -1,7 +1,8 @@
-import type { FastifyReply, FastifyRequest } from 'fastify'
 import { imageUploadResponseSchema } from '@imw/shared'
-import type { UploadImageUseCase } from '../../application/use-cases/upload-image.use-case'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+
 import { BadRequestError } from '../../../../shared-kernel/errors/domain-errors'
+import type { UploadImageUseCase } from '../../application/use-cases/upload-image.use-case'
 
 export class UploadController {
   constructor(private readonly uploadImageUseCase: UploadImageUseCase) {}
@@ -9,7 +10,10 @@ export class UploadController {
   // Multipart, não JSON — mesmo padrão do ImportJobController.upload (ver
   // apps/api/src/modules/financeiro/presentation/controllers/import-job.controller.ts).
   // Só um único arquivo por requisição, sem campos extras.
-  upload = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  upload = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
     const file = await request.file()
     if (!file) {
       throw new BadRequestError('Nenhum arquivo enviado')
@@ -32,6 +36,8 @@ export class UploadController {
     // validam em posts/carousel.
     const absoluteUrl = `${request.protocol}://${request.hostname}${stored.url}`
 
-    reply.status(201).send(imageUploadResponseSchema.parse({ url: absoluteUrl }))
+    reply
+      .status(201)
+      .send(imageUploadResponseSchema.parse({ url: absoluteUrl }))
   }
 }

@@ -15,7 +15,10 @@ export function Marquee() {
   const items = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS]
 
   return (
-    <div className="relative z-[2] overflow-hidden whitespace-nowrap bg-gold text-ink" aria-hidden="false">
+    <div
+      className="relative z-[2] overflow-hidden whitespace-nowrap bg-gold text-ink"
+      aria-hidden="false"
+    >
       <div className="marquee-track inline-flex gap-12 py-[0.55rem]">
         {items.map((item, index) => (
           <span

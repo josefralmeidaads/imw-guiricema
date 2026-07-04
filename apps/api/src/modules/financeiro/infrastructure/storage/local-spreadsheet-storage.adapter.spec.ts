@@ -2,8 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { COMPRESSION_THRESHOLD_BYTES, LocalSpreadsheetStorageAdapter } from './local-spreadsheet-storage.adapter'
+
+import {
+  COMPRESSION_THRESHOLD_BYTES,
+  LocalSpreadsheetStorageAdapter,
+} from './local-spreadsheet-storage.adapter'
 
 /**
  * Prova o critério de aceite "arquivo acima do limiar de compressão é
@@ -16,7 +21,9 @@ describe('LocalSpreadsheetStorageAdapter', () => {
   let adapter: LocalSpreadsheetStorageAdapter
 
   beforeEach(async () => {
-    baseDir = await mkdtemp(path.join(tmpdir(), `imw-financeiro-storage-${randomUUID()}-`))
+    baseDir = await mkdtemp(
+      path.join(tmpdir(), `imw-financeiro-storage-${randomUUID()}-`),
+    )
     adapter = new LocalSpreadsheetStorageAdapter(baseDir)
   })
 
@@ -27,7 +34,10 @@ describe('LocalSpreadsheetStorageAdapter', () => {
   it('grava e lê de volta um arquivo pequeno sem compressão', async () => {
     const original = Buffer.from('conteudo-pequeno-de-planilha-xlsx-de-teste')
 
-    const stored = await adapter.store(original, 'movimento_diario_culto_guiricema.xlsx')
+    const stored = await adapter.store(
+      original,
+      'movimento_diario_culto_guiricema.xlsx',
+    )
 
     expect(stored.compressed).toBe(false)
     expect(stored.path.endsWith('.xlsx')).toBe(true)
@@ -48,7 +58,10 @@ describe('LocalSpreadsheetStorageAdapter', () => {
     const original = Buffer.alloc(1.5 * 1024 * 1024, 'a')
     expect(original.length).toBeGreaterThan(COMPRESSION_THRESHOLD_BYTES)
 
-    const stored = await adapter.store(original, 'relatorio_financeiro_imw_guiricema.xlsx')
+    const stored = await adapter.store(
+      original,
+      'relatorio_financeiro_imw_guiricema.xlsx',
+    )
 
     expect(stored.compressed).toBe(true)
     expect(stored.path.endsWith('.xlsx.gz')).toBe(true)

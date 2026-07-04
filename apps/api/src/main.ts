@@ -1,7 +1,8 @@
 import Redis from 'ioredis'
+
 import { AppDataSource } from './database/data-source'
-import { buildApp } from './shared-kernel/http/build-app'
 import { registerRoutes } from './shared-kernel/composition-root'
+import { buildApp } from './shared-kernel/http/build-app'
 
 async function main(): Promise<void> {
   await AppDataSource.initialize()
@@ -15,7 +16,8 @@ async function main(): Promise<void> {
   const app = await buildApp({
     dataSource: AppDataSource,
     redis,
-    registerRoutes: (fastifyApp) => registerRoutes(fastifyApp, AppDataSource, redis),
+    registerRoutes: (fastifyApp) =>
+      registerRoutes(fastifyApp, AppDataSource, redis),
   })
 
   const port = Number(process.env.PORT ?? 3000)

@@ -7,6 +7,7 @@ import type {
   UpdateCarouselImageDto,
   UpdatePostDto,
 } from '@imw/shared'
+
 import { apiClient } from '../../lib/api-client'
 import type { CarouselImageDto, PostDto } from './types'
 
@@ -18,18 +19,29 @@ export async function fetchAdminPosts(): Promise<PostDto[]> {
   return data
 }
 
-export async function createPostRequest(payload: CreatePostDto): Promise<PostDto> {
+export async function createPostRequest(
+  payload: CreatePostDto,
+): Promise<PostDto> {
   const { data } = await apiClient.post<PostDto>('/posts', payload)
   return data
 }
 
-export async function updatePostRequest(id: string, payload: UpdatePostDto): Promise<PostDto> {
+export async function updatePostRequest(
+  id: string,
+  payload: UpdatePostDto,
+): Promise<PostDto> {
   const { data } = await apiClient.patch<PostDto>(`/posts/${id}`, payload)
   return data
 }
 
-export async function publishPostRequest(id: string, payload: PublishPostDto): Promise<PostDto> {
-  const { data } = await apiClient.patch<PostDto>(`/posts/${id}/publish`, payload)
+export async function publishPostRequest(
+  id: string,
+  payload: PublishPostDto,
+): Promise<PostDto> {
+  const { data } = await apiClient.patch<PostDto>(
+    `/posts/${id}/publish`,
+    payload,
+  )
   return data
 }
 
@@ -43,24 +55,35 @@ export async function deletePostRequest(id: string): Promise<void> {
  * `FormData` e devolve a URL pública; validação de tipo/tamanho já rodou no
  * `Dropzone` (@imw/ui-kit) antes de chegar aqui.
  */
-export async function uploadImageRequest(file: File): Promise<ImageUploadResponseDto> {
+export async function uploadImageRequest(
+  file: File,
+): Promise<ImageUploadResponseDto> {
   const formData = new FormData()
   formData.append('file', file)
-  const { data } = await apiClient.post<ImageUploadResponseDto>('/uploads/images', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
+  const { data } = await apiClient.post<ImageUploadResponseDto>(
+    '/uploads/images',
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    },
+  )
   return data
 }
 
 export async function fetchAdminCarouselImages(): Promise<CarouselImageDto[]> {
-  const { data } = await apiClient.get<CarouselImageDto[]>('/admin/carousel-images')
+  const { data } = await apiClient.get<CarouselImageDto[]>(
+    '/admin/carousel-images',
+  )
   return data
 }
 
 export async function createCarouselImageRequest(
   payload: CreateCarouselImageDto,
 ): Promise<CarouselImageDto> {
-  const { data } = await apiClient.post<CarouselImageDto>('/carousel-images', payload)
+  const { data } = await apiClient.post<CarouselImageDto>(
+    '/carousel-images',
+    payload,
+  )
   return data
 }
 
@@ -68,11 +91,16 @@ export async function updateCarouselImageRequest(
   id: string,
   payload: UpdateCarouselImageDto,
 ): Promise<CarouselImageDto> {
-  const { data } = await apiClient.patch<CarouselImageDto>(`/carousel-images/${id}`, payload)
+  const { data } = await apiClient.patch<CarouselImageDto>(
+    `/carousel-images/${id}`,
+    payload,
+  )
   return data
 }
 
-export async function reorderCarouselImagesRequest(payload: ReorderCarouselDto): Promise<void> {
+export async function reorderCarouselImagesRequest(
+  payload: ReorderCarouselDto,
+): Promise<void> {
   await apiClient.patch('/carousel-images/reorder', payload)
 }
 

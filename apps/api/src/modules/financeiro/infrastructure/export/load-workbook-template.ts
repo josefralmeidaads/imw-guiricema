@@ -1,5 +1,6 @@
-import ExcelJS from 'exceljs'
 import { readFileSync } from 'node:fs'
+
+import ExcelJS from 'exceljs'
 
 /**
  * Carrega um template `.xlsx` commitado (ver
@@ -9,7 +10,9 @@ import { readFileSync } from 'node:fs'
  * cria um Workbook novo a partir do arquivo no disco, pra nunca reaproveitar
  * (e sujar) um Workbook já mutado por um export anterior.
  */
-export async function loadWorkbookTemplate(templatePath: string): Promise<ExcelJS.Workbook> {
+export async function loadWorkbookTemplate(
+  templatePath: string,
+): Promise<ExcelJS.Workbook> {
   const buffer = readFileSync(templatePath)
   const workbook = new ExcelJS.Workbook()
   // exceljs declara, no topo do seu próprio index.d.ts, um `Buffer` LOCAL
@@ -44,7 +47,9 @@ export async function loadWorkbookTemplate(templatePath: string): Promise<ExcelJ
  * PRÓXIMA aplicação que abrir o arquivo a recalcular tudo antes de exibir —
  * não corrige o `.result` em cache aqui (exceljs não tem motor de fórmula),
  * só garante que quem abrir o export depois não veja número/título errado. */
-export async function workbookToBuffer(workbook: ExcelJS.Workbook): Promise<Buffer> {
+export async function workbookToBuffer(
+  workbook: ExcelJS.Workbook,
+): Promise<Buffer> {
   workbook.calcProperties.fullCalcOnLoad = true
   const output = await workbook.xlsx.writeBuffer()
   return Buffer.from(output)

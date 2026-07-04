@@ -13,5 +13,9 @@ export interface StoredImage {
  * storage no futuro sem tocar em UploadImageUseCase).
  */
 export interface ImageStoragePort {
-  store(buffer: Buffer, originalName: string, mimeType: string): Promise<StoredImage>
+  store(
+    buffer: Buffer,
+    originalName: string,
+    mimeType: string,
+  ): Promise<StoredImage>
 }

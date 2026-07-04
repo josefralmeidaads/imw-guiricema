@@ -1,5 +1,5 @@
-import type { UserRepository } from '../../domain/repositories/auth.repository'
 import type { User } from '../../domain/entities/auth.entities'
+import type { UserRepository } from '../../domain/repositories/auth.repository'
 
 /**
  * GET /admin/users (ver specs/cadastro-usuario-google-oauth.md) — usado

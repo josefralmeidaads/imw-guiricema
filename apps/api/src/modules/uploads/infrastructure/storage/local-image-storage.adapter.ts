@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { ImageStoragePort, StoredImage } from '../../domain/services/image-storage.port'
+
+import type {
+  ImageStoragePort,
+  StoredImage,
+} from '../../domain/services/image-storage.port'
 
 const MIME_TO_EXTENSION: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -28,9 +32,15 @@ const MIME_TO_EXTENSION: Record<string, string> = {
  * o nome do cliente nunca é usado para montar o path em disco.
  */
 export class LocalImageStorageAdapter implements ImageStoragePort {
-  constructor(private readonly baseDir: string = process.env.UPLOADS_DIR ?? './uploads') {}
+  constructor(
+    private readonly baseDir: string = process.env.UPLOADS_DIR ?? './uploads',
+  ) {}
 
-  async store(buffer: Buffer, _originalName: string, mimeType: string): Promise<StoredImage> {
+  async store(
+    buffer: Buffer,
+    _originalName: string,
+    mimeType: string,
+  ): Promise<StoredImage> {
     const extension = MIME_TO_EXTENSION[mimeType] ?? ''
     const fileName = `${randomUUID()}${extension}`
 

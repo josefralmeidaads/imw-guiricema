@@ -1,6 +1,10 @@
 import { OAuth2Client } from 'google-auth-library'
-import type { GoogleIdTokenPayload, GoogleIdTokenVerifier } from '../../domain/services/google-id-token-verifier'
+
 import { UnauthorizedError } from '../../../../shared-kernel/errors/domain-errors'
+import type {
+  GoogleIdTokenPayload,
+  GoogleIdTokenVerifier,
+} from '../../domain/services/google-id-token-verifier'
 
 /**
  * Implementação real de GoogleIdTokenVerifier usando google-auth-library —
@@ -19,7 +23,10 @@ export class GoogleOAuth2IdTokenVerifier implements GoogleIdTokenVerifier {
   async verify(idToken: string): Promise<GoogleIdTokenPayload> {
     let payload
     try {
-      const ticket = await this.client.verifyIdToken({ idToken, audience: this.clientId })
+      const ticket = await this.client.verifyIdToken({
+        idToken,
+        audience: this.clientId,
+      })
       payload = ticket.getPayload()
     } catch {
       throw new UnauthorizedError('Token do Google inválido ou expirado')
@@ -29,6 +36,10 @@ export class GoogleOAuth2IdTokenVerifier implements GoogleIdTokenVerifier {
       throw new UnauthorizedError('Token do Google inválido ou expirado')
     }
 
-    return { sub: payload.sub, email: payload.email, name: payload.name ?? payload.email }
+    return {
+      sub: payload.sub,
+      email: payload.email,
+      name: payload.name ?? payload.email,
+    }
   }
 }

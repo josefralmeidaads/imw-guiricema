@@ -1,5 +1,10 @@
+import type {
+  CreateMonthlyReportDto,
+  MonthYearQuery,
+  UpdateMonthlyReportDto,
+} from '@imw/shared'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import type { CreateMonthlyReportDto, UpdateMonthlyReportDto, MonthYearQuery } from '@imw/shared'
+
 import type { CreateMonthlyReportUseCase } from '../../application/use-cases/create-monthly-report.use-case'
 import type { DeleteMonthlyReportUseCase } from '../../application/use-cases/delete-monthly-report.use-case'
 import type { GetMonthlyReportUseCase } from '../../application/use-cases/get-monthly-report.use-case'
@@ -16,14 +21,22 @@ export class MonthlyReportController {
   ) {}
 
   update = async (
-    request: FastifyRequest<{ Params: { id: string }; Body: UpdateMonthlyReportDto }>,
+    request: FastifyRequest<{
+      Params: { id: string }
+      Body: UpdateMonthlyReportDto
+    }>,
     reply: FastifyReply,
   ): Promise<void> => {
     const report = await this.updateUseCase.execute({
       id: request.params.id,
       // Mesmo ajuste de tipagem de UpdateWorshipServiceUseCase — .partial()
       // do Zod e Partial<T> são estruturalmente equivalentes aqui.
-      changes: request.body as Partial<Omit<CreateMonthlyReportInput, 'generatedFrom' | 'budgetQuoteRate' | 'budgetQuoteAmount'>>,
+      changes: request.body as Partial<
+        Omit<
+          CreateMonthlyReportInput,
+          'generatedFrom' | 'budgetQuoteRate' | 'budgetQuoteAmount'
+        >
+      >,
       userId: request.user!.id,
     })
     reply.send(monthlyReportToHttp(report))
@@ -55,8 +68,14 @@ export class MonthlyReportController {
     reply.status(201).send(monthlyReportToHttp(report))
   }
 
-  delete = async (request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply): Promise<void> => {
-    await this.deleteUseCase.execute({ id: request.params.id, userId: request.user!.id })
+  delete = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    await this.deleteUseCase.execute({
+      id: request.params.id,
+      userId: request.user!.id,
+    })
     reply.status(204).send()
   }
 }

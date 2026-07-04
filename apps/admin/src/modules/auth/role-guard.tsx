@@ -1,6 +1,7 @@
+import type { UserRole } from '@imw/shared'
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import type { UserRole } from '@imw/shared'
+
 import { useAuth } from './auth-context'
 
 export interface RoleGuardProps {

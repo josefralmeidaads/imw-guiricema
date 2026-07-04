@@ -28,7 +28,8 @@ export function NewContentBanner() {
       )}
     >
       <span>
-        Novo conteúdo disponível <span className="text-gold">·</span> a página tem atualizações.
+        Novo conteúdo disponível <span className="text-gold">·</span> a página
+        tem atualizações.
       </span>
 
       <button

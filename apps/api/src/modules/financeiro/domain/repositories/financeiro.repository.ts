@@ -1,4 +1,7 @@
-import type { WorshipService, MonthlyReport } from '../entities/financeiro.entities'
+import type {
+  MonthlyReport,
+  WorshipService,
+} from '../entities/financeiro.entities'
 
 export interface CreateWorshipServiceInput {
   serviceDate: Date
@@ -15,7 +18,10 @@ export interface CreateWorshipServiceInput {
 
 export interface WorshipServiceRepository {
   create(input: CreateWorshipServiceInput): Promise<WorshipService>
-  update(id: string, input: Partial<CreateWorshipServiceInput>): Promise<WorshipService>
+  update(
+    id: string,
+    input: Partial<CreateWorshipServiceInput>,
+  ): Promise<WorshipService>
   softDelete(id: string): Promise<void>
   findById(id: string): Promise<WorshipService | null>
   findByMonth(month: number, year: number): Promise<WorshipService[]>
@@ -42,7 +48,10 @@ export interface CreateMonthlyReportInput {
 
 export interface MonthlyReportRepository {
   create(input: CreateMonthlyReportInput): Promise<MonthlyReport>
-  update(id: string, input: Partial<CreateMonthlyReportInput>): Promise<MonthlyReport>
+  update(
+    id: string,
+    input: Partial<CreateMonthlyReportInput>,
+  ): Promise<MonthlyReport>
   softDelete(id: string): Promise<void>
   findById(id: string): Promise<MonthlyReport | null>
   findByMonthYear(month: number, year: number): Promise<MonthlyReport | null>

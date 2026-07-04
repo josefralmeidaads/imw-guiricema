@@ -1,6 +1,7 @@
 import { Skeleton, Toaster } from '@imw/ui-kit'
-import { BrowserRouter } from 'react-router-dom'
 import { Provider } from 'react-redux'
+import { BrowserRouter } from 'react-router-dom'
+
 import { AuthProvider, useAuth } from './modules/auth/auth-context'
 import { AppRouter } from './router'
 import { store } from './store'

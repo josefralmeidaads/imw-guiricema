@@ -1,18 +1,24 @@
-import path from 'node:path'
 import { mkdir } from 'node:fs/promises'
-import Fastify, { type FastifyInstance } from 'fastify'
-import helmet from '@fastify/helmet'
-import cors from '@fastify/cors'
-import rateLimit from '@fastify/rate-limit'
+import path from 'node:path'
+
 import cookie from '@fastify/cookie'
+import cors from '@fastify/cors'
+import helmet from '@fastify/helmet'
+import multipart from '@fastify/multipart'
+import rateLimit from '@fastify/rate-limit'
+import fastifyStatic from '@fastify/static'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
-import multipart from '@fastify/multipart'
 import websocket from '@fastify/websocket'
-import fastifyStatic from '@fastify/static'
-import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
-import type { DataSource } from 'typeorm'
+import Fastify, { type FastifyInstance } from 'fastify'
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod'
 import type { Redis } from 'ioredis'
+import type { DataSource } from 'typeorm'
+
 import { globalErrorHandler } from './error-handler'
 import { registerHealthRoute } from './health.route'
 
@@ -27,7 +33,9 @@ export interface BuildAppOptions {
  * swagger, error handler global, /health). Único ponto de montagem do
  * servidor; módulos só registram rotas via `registerRoutes`.
  */
-export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
+export async function buildApp(
+  options: BuildAppOptions,
+): Promise<FastifyInstance> {
   const app = Fastify({ logger: true }).withTypeProvider<ZodTypeProvider>()
 
   app.setValidatorCompiler(validatorCompiler)

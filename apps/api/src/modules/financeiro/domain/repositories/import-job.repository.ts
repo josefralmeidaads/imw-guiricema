@@ -1,4 +1,8 @@
-import type { ImportJob, ImportJobType, ImportRowError } from '../entities/import-job.entity'
+import type {
+  ImportJob,
+  ImportJobType,
+  ImportRowError,
+} from '../entities/import-job.entity'
 
 export interface CreateImportJobInput {
   fileName: string
@@ -38,7 +42,10 @@ export interface ImportJobRepository {
   findByHash(fileHash: string): Promise<ImportJob | null>
   findById(id: string): Promise<ImportJob | null>
   markProcessing(id: string): Promise<void>
-  updateProgress(id: string, progress: { processedRows: number; totalRows: number }): Promise<void>
+  updateProgress(
+    id: string,
+    progress: { processedRows: number; totalRows: number },
+  ): Promise<void>
   markDone(id: string, result: MarkImportJobDoneInput): Promise<void>
   markFailed(id: string, message: string): Promise<void>
   /** Reabre um ImportJob que falhou pra uma nova tentativa, reaproveitando a
@@ -49,5 +56,9 @@ export interface ImportJobRepository {
    *  progresso/status; o arquivo é regravado e sua referência precisa ser
    *  atualizada separadamente). Ver EnqueueImportUseCase e
    *  specs/dropzone-import-financeiro.md. */
-  setStorageInfo(id: string, storedFilePath: string, compressed: boolean): Promise<void>
+  setStorageInfo(
+    id: string,
+    storedFilePath: string,
+    compressed: boolean,
+  ): Promise<void>
 }

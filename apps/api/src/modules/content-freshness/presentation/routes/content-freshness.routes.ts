@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+
 import type { ContentFreshnessController } from '../controllers/content-freshness.controller'
 
 /**
@@ -8,6 +9,11 @@ import type { ContentFreshnessController } from '../controllers/content-freshnes
  * para o mesmo padrão em GET /posts e GET /carousel-images). Nunca vaza dado
  * de post em rascunho — o repositório já filtra status = 'published'.
  */
-export function registerContentFreshnessRoutes(app: FastifyInstance, controller: ContentFreshnessController): void {
-  app.get('/content/freshness', (request, reply) => controller.getFreshness(request, reply))
+export function registerContentFreshnessRoutes(
+  app: FastifyInstance,
+  controller: ContentFreshnessController,
+): void {
+  app.get('/content/freshness', (request, reply) =>
+    controller.getFreshness(request, reply),
+  )
 }

@@ -1,6 +1,7 @@
+import type { UserRole } from '@imw/shared'
 import { FileText, LayoutDashboard, LogOut, Users, Wallet } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import type { UserRole } from '@imw/shared'
+
 import { useAuth } from '../../modules/auth/auth-context'
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -23,8 +24,11 @@ const PAGE_TITLES: Record<string, string> = {
 }
 
 function navLinkClassName({ isActive }: { isActive: boolean }): string {
-  const base = 'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors'
-  return isActive ? `${base} bg-subtle text-ink` : `${base} text-muted hover:bg-subtle hover:text-ink`
+  const base =
+    'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors'
+  return isActive
+    ? `${base} bg-subtle text-ink`
+    : `${base} text-muted hover:bg-subtle hover:text-ink`
 }
 
 /**
@@ -37,8 +41,10 @@ export function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const canSeeConteudo = user?.role === 'content_admin' || user?.role === 'super_admin'
-  const canSeeFinanceiro = user?.role === 'financial_manager' || user?.role === 'super_admin'
+  const canSeeConteudo =
+    user?.role === 'content_admin' || user?.role === 'super_admin'
+  const canSeeFinanceiro =
+    user?.role === 'financial_manager' || user?.role === 'super_admin'
   const canSeeUsuarios = user?.role === 'super_admin'
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Painel administrativo'
 
@@ -90,8 +96,12 @@ export function DashboardLayout() {
             satisfazer o tipo sem precisar de `Record<UserRole | null, ...>`. */}
         {user?.role ? (
           <div className="mt-4 rounded-md bg-subtle p-3">
-            <p className="text-sm font-semibold text-ink">{ROLE_LABELS[user.role]}</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{ROLE_DESCRIPTIONS[user.role]}</p>
+            <p className="text-sm font-semibold text-ink">
+              {ROLE_LABELS[user.role]}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              {ROLE_DESCRIPTIONS[user.role]}
+            </p>
           </div>
         ) : null}
       </aside>

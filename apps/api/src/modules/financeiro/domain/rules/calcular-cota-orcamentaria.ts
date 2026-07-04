@@ -16,7 +16,10 @@ export interface CotaOrcamentariaResult {
  *
  * Ver specs/cota-orcamentaria.md e skill cota-orcamentaria-rule.
  */
-export function calcularCotaOrcamentaria(dizimos: Money, ofertas: Money): CotaOrcamentariaResult {
+export function calcularCotaOrcamentaria(
+  dizimos: Money,
+  ofertas: Money,
+): CotaOrcamentariaResult {
   const base = dizimos.add(ofertas)
   const limite = Money.fromReais(10_000)
   const rate: 0.15 | 0.19 = base.isGreaterThan(limite) ? 0.19 : 0.15

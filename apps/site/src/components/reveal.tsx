@@ -12,10 +12,16 @@ export interface RevealProps {
 /** Wrapper de reveal-on-scroll (classe `.reveal`/`.in`, ver src/index.css e src/hooks/use-reveal.ts). */
 export function Reveal({ children, className, delayMs }: RevealProps) {
   const { ref, isVisible } = useReveal<HTMLDivElement>()
-  const style: CSSProperties | undefined = delayMs ? { transitionDelay: `${delayMs}ms` } : undefined
+  const style: CSSProperties | undefined = delayMs
+    ? { transitionDelay: `${delayMs}ms` }
+    : undefined
 
   return (
-    <div ref={ref} className={cn('reveal', isVisible && 'in', className)} style={style}>
+    <div
+      ref={ref}
+      className={cn('reveal', isVisible && 'in', className)}
+      style={style}
+    >
       {children}
     </div>
   )

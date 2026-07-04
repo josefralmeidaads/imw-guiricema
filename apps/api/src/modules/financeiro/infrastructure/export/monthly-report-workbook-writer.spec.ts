@@ -1,14 +1,15 @@
-import { describe, expect, it } from 'vitest'
-import ExcelJS from 'exceljs'
 import path from 'node:path'
-import { writeMonthlyReportWorkbook, writeSaidas } from './monthly-report-workbook-writer'
+
+import ExcelJS from 'exceljs'
+import { describe, expect, it } from 'vitest'
+
 import { FakeMonthlyReportRepository } from '../../../../test-utils/fakes/financeiro.fakes'
-import type { CreateMonthlyReportInput } from '../../domain/repositories/financeiro.repository'
+import { hasFullCalcOnLoad } from '../../../../test-utils/xlsx-workbook-xml'
 import type { MonthlyReport } from '../../domain/entities/financeiro.entities'
+import { SpreadsheetExportCapacityExceededError } from '../../domain/errors/spreadsheet-export-capacity-exceeded.error'
+import type { CreateMonthlyReportInput } from '../../domain/repositories/financeiro.repository'
 import { calcularCotaOrcamentaria } from '../../domain/rules/calcular-cota-orcamentaria'
 import { Money } from '../../domain/value-objects/money.vo'
-import { SpreadsheetExportCapacityExceededError } from '../../domain/errors/spreadsheet-export-capacity-exceeded.error'
-import { hasFullCalcOnLoad } from '../../../../test-utils/xlsx-workbook-xml'
 import {
   BUDGET_QUOTE_LABEL,
   SAIDA_CATEGORY_MAP,
@@ -16,8 +17,16 @@ import {
   SAIDA_START_ROW,
   SAIDA_TOTAL_LABEL,
 } from '../parsers/excel-monthly-report.parser'
+import {
+  writeMonthlyReportWorkbook,
+  writeSaidas,
+} from './monthly-report-workbook-writer'
 
-const TEMPLATE_PATH = path.join(__dirname, 'templates', 'relatorio-financeiro.template.xlsx')
+const TEMPLATE_PATH = path.join(
+  __dirname,
+  'templates',
+  'relatorio-financeiro.template.xlsx',
+)
 
 async function loadOriginalTemplate(): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook()
@@ -41,12 +50,17 @@ async function reload(buffer: Buffer): Promise<ExcelJS.Workbook> {
  * pela segunda vez), igual ao CreateMonthlyReportUseCase faz de verdade.
  */
 async function buildRealMonthlyReport(
-  expenseBreakdownOverrides: Partial<CreateMonthlyReportInput['expenseBreakdown']> = {},
+  expenseBreakdownOverrides: Partial<
+    CreateMonthlyReportInput['expenseBreakdown']
+  > = {},
 ): Promise<MonthlyReport> {
   const repository = new FakeMonthlyReportRepository()
   const tithesTotal = 10_500
   const offeringsTotal = 500
-  const cota = calcularCotaOrcamentaria(Money.fromReais(tithesTotal), Money.fromReais(offeringsTotal))
+  const cota = calcularCotaOrcamentaria(
+    Money.fromReais(tithesTotal),
+    Money.fromReais(offeringsTotal),
+  )
 
   const input: CreateMonthlyReportInput = {
     month: 2,
@@ -82,14 +96,24 @@ async function buildRealMonthlyReport(
 /** Escaneia a coluna B (descrição) da seção de SAÍDAS pra achar a linha de
  *  um rótulo específico — mesmo mecanismo do writer, usado aqui só pra
  *  localizar a linha no teste sem hardcodar posição pela segunda vez. */
-function findRowByLabel(sheet: ExcelJS.Worksheet, label: string, fromRow = 25, toRow = 44): number {
+function findRowByLabel(
+  sheet: ExcelJS.Worksheet,
+  label: string,
+  fromRow = 25,
+  toRow = 44,
+): number {
   for (let row = fromRow; row <= toRow; row += 1) {
     const value = sheet.getCell(row, 2).value
-    if (typeof value === 'string' && value.trim().toUpperCase() === label.toUpperCase()) {
+    if (
+      typeof value === 'string' &&
+      value.trim().toUpperCase() === label.toUpperCase()
+    ) {
       return row
     }
   }
-  throw new Error(`Linha com rótulo "${label}" não encontrada entre ${fromRow} e ${toRow}`)
+  throw new Error(
+    `Linha com rótulo "${label}" não encontrada entre ${fromRow} e ${toRow}`,
+  )
 }
 
 describe('writeMonthlyReportWorkbook', () => {
@@ -193,7 +217,11 @@ describe('writeMonthlyReportWorkbook', () => {
     const report = await buildRealMonthlyReport()
 
     const original = await loadOriginalTemplate()
-    expect(await hasFullCalcOnLoad(await original.xlsx.writeBuffer().then((buf) => Buffer.from(buf)))).toBe(false)
+    expect(
+      await hasFullCalcOnLoad(
+        await original.xlsx.writeBuffer().then((buf) => Buffer.from(buf)),
+      ),
+    ).toBe(false)
 
     const buffer = await writeMonthlyReportWorkbook(report)
     expect(await hasFullCalcOnLoad(buffer)).toBe(true)
@@ -218,12 +246,18 @@ describe('writeMonthlyReportWorkbook', () => {
     // Mesclagens preservadas (mesmo conjunto — a ordem pode mudar ao
     // serializar de novo, ver mesmo comentário em
     // worship-service-workbook-writer.spec.ts).
-    expect([...sheet.model.merges].sort()).toEqual([...originalSheet.model.merges].sort())
+    expect([...sheet.model.merges].sort()).toEqual(
+      [...originalSheet.model.merges].sort(),
+    )
 
     // Aba "Instrucoes" inteiramente intocada.
     for (let row = 1; row <= 8; row += 1) {
-      expect(instrucoes.getCell(row, 1).value).toBe(originalInstrucoes.getCell(row, 1).value)
-      expect(instrucoes.getCell(row, 2).value).toBe(originalInstrucoes.getCell(row, 2).value)
+      expect(instrucoes.getCell(row, 1).value).toBe(
+        originalInstrucoes.getCell(row, 1).value,
+      )
+      expect(instrucoes.getCell(row, 2).value).toBe(
+        originalInstrucoes.getCell(row, 2).value,
+      )
     }
   })
 
@@ -258,13 +292,15 @@ describe('writeMonthlyReportWorkbook', () => {
       const sheet = workbook.addWorksheet('Relatorio')
       const labels = Object.keys(SAIDA_CATEGORY_MAP)
       labels.forEach((label, index) => {
-        sheet.getCell(SAIDA_START_ROW + index, SAIDA_DESCRIPTION_COL).value = label
+        sheet.getCell(SAIDA_START_ROW + index, SAIDA_DESCRIPTION_COL).value =
+          label
       })
       const cotaRow = SAIDA_START_ROW + labels.length
       sheet.getCell(cotaRow, SAIDA_DESCRIPTION_COL).value = BUDGET_QUOTE_LABEL
       // "TOTAL SAÍDAS" vem IMEDIATAMENTE depois da linha da cota — zero
       // linhas livres, diferente do template real (que sempre tem várias).
-      sheet.getCell(cotaRow + 1, SAIDA_DESCRIPTION_COL).value = SAIDA_TOTAL_LABEL
+      sheet.getCell(cotaRow + 1, SAIDA_DESCRIPTION_COL).value =
+        SAIDA_TOTAL_LABEL
       return sheet
     }
 
@@ -272,7 +308,9 @@ describe('writeMonthlyReportWorkbook', () => {
       const report = await buildRealMonthlyReport({ others: 250 })
       const sheet = buildSaidaOnlyWorksheetSemLinhaLivre()
 
-      expect(() => writeSaidas(sheet, report)).toThrow(SpreadsheetExportCapacityExceededError)
+      expect(() => writeSaidas(sheet, report)).toThrow(
+        SpreadsheetExportCapacityExceededError,
+      )
       expect(() => writeSaidas(sheet, report)).toThrow(
         'Este relatório tem uma despesa em "Outras Despesas", mas a planilha original não tem mais linhas livres disponíveis',
       )

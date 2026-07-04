@@ -1,4 +1,7 @@
-import type { CarouselImage, Post } from '../../domain/entities/posts-events.entities'
+import type {
+  CarouselImage,
+  Post,
+} from '../../domain/entities/posts-events.entities'
 
 export function postToHttp(post: Post) {
   return {

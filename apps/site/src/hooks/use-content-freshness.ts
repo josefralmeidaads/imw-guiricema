@@ -34,7 +34,8 @@ export function useContentFreshness(): UseContentFreshnessResult {
 
   const fetchFreshness = useCallback(async () => {
     try {
-      const { data } = await apiClient.get<ContentFreshnessResponse>('/content/freshness')
+      const { data } =
+        await apiClient.get<ContentFreshnessResponse>('/content/freshness')
       return data.latestUpdatedAt
     } catch {
       // Falha de rede em qualquer tick é ignorada silenciosamente — o

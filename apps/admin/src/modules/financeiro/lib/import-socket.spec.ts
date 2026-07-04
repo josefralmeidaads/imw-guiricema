@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { openImportJobSocket } from './import-socket'
 
 /**
@@ -44,11 +45,13 @@ class FakeWebSocket {
 
   // Helpers de teste para simular eventos do servidor.
   emitOpen(): void {
-    this.listeners['open']?.forEach((handler) => handler({}))
+    this.listeners.open?.forEach((handler) => handler({}))
   }
 
   emitMessage(data: unknown): void {
-    this.listeners['message']?.forEach((handler) => handler({ data: JSON.stringify(data) }))
+    this.listeners.message?.forEach((handler) =>
+      handler({ data: JSON.stringify(data) }),
+    )
   }
 }
 
@@ -64,7 +67,9 @@ describe('openImportJobSocket', () => {
 
   it('envia o token de autenticação só na primeira mensagem (subscribe), nunca na URL de conexão', () => {
     const dispatch = vi.fn()
-    openImportJobSocket('job-1', 'token-secreto-123', dispatch, { onCompleted: vi.fn() })
+    openImportJobSocket('job-1', 'token-secreto-123', dispatch, {
+      onCompleted: vi.fn(),
+    })
 
     const socket = FakeWebSocket.instances[0]!
     expect(socket.url).not.toContain('token-secreto-123')
@@ -73,7 +78,11 @@ describe('openImportJobSocket', () => {
 
     expect(socket.sent).toHaveLength(1)
     const message = JSON.parse(socket.sent[0]!) as Record<string, unknown>
-    expect(message).toEqual({ type: 'subscribe', jobId: 'job-1', token: 'token-secreto-123' })
+    expect(message).toEqual({
+      type: 'subscribe',
+      jobId: 'job-1',
+      token: 'token-secreto-123',
+    })
   })
 
   it('mensagem "progress" despacha progressReceived, refletindo o processamento em tempo real', () => {
@@ -82,7 +91,12 @@ describe('openImportJobSocket', () => {
     const socket = FakeWebSocket.instances[0]!
     socket.emitOpen()
 
-    socket.emitMessage({ type: 'progress', jobId: 'job-1', processedRows: 20, totalRows: 50 })
+    socket.emitMessage({
+      type: 'progress',
+      jobId: 'job-1',
+      processedRows: 20,
+      totalRows: 50,
+    })
 
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -137,7 +151,11 @@ describe('openImportJobSocket', () => {
     const socket = FakeWebSocket.instances[0]!
     socket.emitOpen()
 
-    socket.emitMessage({ type: 'failed', jobId: 'job-1', failedReason: 'Planilha corrompida' })
+    socket.emitMessage({
+      type: 'failed',
+      jobId: 'job-1',
+      failedReason: 'Planilha corrompida',
+    })
 
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -150,7 +168,10 @@ describe('openImportJobSocket', () => {
   it('mensagem "error" (falha de autenticação da inscrição) aciona onSocketIssue, não onCompleted', () => {
     const dispatch = vi.fn()
     const onSocketIssue = vi.fn()
-    openImportJobSocket('job-1', 'token-invalido', dispatch, { onCompleted: vi.fn(), onSocketIssue })
+    openImportJobSocket('job-1', 'token-invalido', dispatch, {
+      onCompleted: vi.fn(),
+      onSocketIssue,
+    })
     const socket = FakeWebSocket.instances[0]!
     socket.emitOpen()
 
@@ -162,7 +183,10 @@ describe('openImportJobSocket', () => {
   it('onclose intencional (via close()) NÃO aciona onSocketIssue — só queda real de conexão', () => {
     const dispatch = vi.fn()
     const onSocketIssue = vi.fn()
-    const handle = openImportJobSocket('job-1', 'token', dispatch, { onCompleted: vi.fn(), onSocketIssue })
+    const handle = openImportJobSocket('job-1', 'token', dispatch, {
+      onCompleted: vi.fn(),
+      onSocketIssue,
+    })
     const socket = FakeWebSocket.instances[0]!
     socket.emitOpen()
 
@@ -175,7 +199,10 @@ describe('openImportJobSocket', () => {
   it('queda real de conexão (onclose sem close() prévio) aciona onSocketIssue — fallback pro REST', () => {
     const dispatch = vi.fn()
     const onSocketIssue = vi.fn()
-    openImportJobSocket('job-1', 'token', dispatch, { onCompleted: vi.fn(), onSocketIssue })
+    openImportJobSocket('job-1', 'token', dispatch, {
+      onCompleted: vi.fn(),
+      onSocketIssue,
+    })
     const socket = FakeWebSocket.instances[0]!
     socket.emitOpen()
 

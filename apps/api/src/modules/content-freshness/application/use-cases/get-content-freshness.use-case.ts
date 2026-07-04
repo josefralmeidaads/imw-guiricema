@@ -1,5 +1,5 @@
-import type { ContentFreshnessRepository } from '../../domain/repositories/content-freshness.repository'
 import type { ContentFreshness } from '../../domain/entities/content-freshness.entities'
+import type { ContentFreshnessRepository } from '../../domain/repositories/content-freshness.repository'
 
 /**
  * Regra pura de comparação entre as duas fontes de "última atualização de
@@ -22,6 +22,11 @@ export class GetContentFreshnessUseCase {
     if (!latestPost) return { latestUpdatedAt: latestCarouselImage }
     if (!latestCarouselImage) return { latestUpdatedAt: latestPost }
 
-    return { latestUpdatedAt: latestPost.getTime() >= latestCarouselImage.getTime() ? latestPost : latestCarouselImage }
+    return {
+      latestUpdatedAt:
+        latestPost.getTime() >= latestCarouselImage.getTime()
+          ? latestPost
+          : latestCarouselImage,
+    }
   }
 }

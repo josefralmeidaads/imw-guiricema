@@ -1,6 +1,9 @@
-import type { UserRepository } from '../../domain/repositories/auth.repository'
+import {
+  BadRequestError,
+  NotFoundError,
+} from '../../../../shared-kernel/errors/domain-errors'
 import type { User, UserRole } from '../../domain/entities/auth.entities'
-import { BadRequestError, NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { UserRepository } from '../../domain/repositories/auth.repository'
 
 interface Input {
   targetUserId: string
@@ -23,7 +26,9 @@ export class UpdateUserRoleUseCase {
 
   async execute({ targetUserId, newRole, actingUserId }: Input): Promise<User> {
     if (targetUserId === actingUserId && newRole !== 'super_admin') {
-      throw new BadRequestError('Você não pode alterar o próprio papel de super_admin')
+      throw new BadRequestError(
+        'Você não pode alterar o próprio papel de super_admin',
+      )
     }
 
     const target = await this.users.findById(targetUserId)

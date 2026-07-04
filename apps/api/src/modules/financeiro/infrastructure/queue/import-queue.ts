@@ -1,6 +1,10 @@
-import { Queue } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
-import type { ImportQueuePort, EnqueueImportJobInput } from '../../domain/services/import-queue.port'
+import { Queue } from 'bullmq'
+
+import type {
+  EnqueueImportJobInput,
+  ImportQueuePort,
+} from '../../domain/services/import-queue.port'
 
 export const IMPORT_QUEUE_NAME = 'financeiro-imports'
 
@@ -8,7 +12,9 @@ export interface ImportJobPayload {
   importJobId: string
 }
 
-export function createImportQueue(connection: ConnectionOptions): Queue<ImportJobPayload> {
+export function createImportQueue(
+  connection: ConnectionOptions,
+): Queue<ImportJobPayload> {
   return new Queue<ImportJobPayload>(IMPORT_QUEUE_NAME, { connection })
 }
 
@@ -57,4 +63,3 @@ export class BullMqImportQueueAdapter implements ImportQueuePort {
     )
   }
 }
-

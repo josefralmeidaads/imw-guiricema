@@ -3,9 +3,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
+
+import type { Job } from 'bullmq'
 import ExcelJS from 'exceljs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Job } from 'bullmq'
+
 import {
   FakeFinancialAuditLogRepository,
   FakeImportJobRepository,
@@ -13,12 +15,12 @@ import {
   FakeSpreadsheetStorageAdapter,
   FakeWorshipServiceRepository,
 } from '../../../../test-utils/fakes/financeiro.fakes'
-import { CreateWorshipServiceUseCase } from '../../application/use-cases/create-worship-service.use-case'
 import { CreateMonthlyReportUseCase } from '../../application/use-cases/create-monthly-report.use-case'
+import { CreateWorshipServiceUseCase } from '../../application/use-cases/create-worship-service.use-case'
 import type { ImportJob } from '../../domain/entities/import-job.entity'
 import { LocalSpreadsheetStorageAdapter } from '../storage/local-spreadsheet-storage.adapter'
-import { createImportWorker } from './import-worker'
 import type { ImportJobPayload } from './import-queue'
+import { createImportWorker } from './import-worker'
 
 /**
  * Prova o critério de aceite "o worker processa a planilha lendo do disco,
@@ -87,7 +89,10 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
     const auditLog = new FakeFinancialAuditLogRepository()
 
     const buffer = Buffer.from(await buildWorshipServiceWorkbookBuffer())
-    const stored = await spreadsheetStorage.store(buffer, 'movimento_diario_culto_guiricema.xlsx')
+    const stored = await spreadsheetStorage.store(
+      buffer,
+      'movimento_diario_culto_guiricema.xlsx',
+    )
 
     const importJob: ImportJob = {
       id: randomUUID(),
@@ -110,8 +115,14 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
     createImportWorker({
       connection: {} as never,
       importJobRepository,
-      createWorshipServiceUseCase: new CreateWorshipServiceUseCase(worshipServiceRepository, auditLog),
-      createMonthlyReportUseCase: new CreateMonthlyReportUseCase(monthlyReportRepository, auditLog),
+      createWorshipServiceUseCase: new CreateWorshipServiceUseCase(
+        worshipServiceRepository,
+        auditLog,
+      ),
+      createMonthlyReportUseCase: new CreateMonthlyReportUseCase(
+        monthlyReportRepository,
+        auditLog,
+      ),
       spreadsheetStorage,
     })
 
@@ -122,7 +133,9 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
     // spreadsheetStorage.read(), não de job.data.
     const fakeJob = buildFakeJob(importJob.id)
     expect(Object.keys(fakeJob.data)).toEqual(['importJobId'])
-    expect((fakeJob.data as unknown as Record<string, unknown>)['fileBase64']).toBeUndefined()
+    expect(
+      (fakeJob.data as unknown as Record<string, unknown>).fileBase64,
+    ).toBeUndefined()
 
     await capturedProcessor!(fakeJob)
 
@@ -154,7 +167,9 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
       const monthlyReportRepository = new FakeMonthlyReportRepository()
       const auditLog = new FakeFinancialAuditLogRepository()
 
-      baseDir = await mkdtemp(path.join(tmpdir(), `imw-import-worker-${randomUUID()}-`))
+      baseDir = await mkdtemp(
+        path.join(tmpdir(), `imw-import-worker-${randomUUID()}-`),
+      )
       const realStorage = new LocalSpreadsheetStorageAdapter(baseDir)
 
       const buffer = Buffer.from(await buildWorshipServiceWorkbookBuffer())
@@ -188,8 +203,14 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
       createImportWorker({
         connection: {} as never,
         importJobRepository,
-        createWorshipServiceUseCase: new CreateWorshipServiceUseCase(worshipServiceRepository, auditLog),
-        createMonthlyReportUseCase: new CreateMonthlyReportUseCase(monthlyReportRepository, auditLog),
+        createWorshipServiceUseCase: new CreateWorshipServiceUseCase(
+          worshipServiceRepository,
+          auditLog,
+        ),
+        createMonthlyReportUseCase: new CreateMonthlyReportUseCase(
+          monthlyReportRepository,
+          auditLog,
+        ),
         spreadsheetStorage: realStorage,
       })
 
@@ -233,12 +254,20 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
     createImportWorker({
       connection: {} as never,
       importJobRepository,
-      createWorshipServiceUseCase: new CreateWorshipServiceUseCase(worshipServiceRepository, auditLog),
-      createMonthlyReportUseCase: new CreateMonthlyReportUseCase(monthlyReportRepository, auditLog),
+      createWorshipServiceUseCase: new CreateWorshipServiceUseCase(
+        worshipServiceRepository,
+        auditLog,
+      ),
+      createMonthlyReportUseCase: new CreateMonthlyReportUseCase(
+        monthlyReportRepository,
+        auditLog,
+      ),
       spreadsheetStorage,
     })
 
-    await expect(capturedProcessor!(buildFakeJob(importJob.id))).rejects.toThrow(/storedFilePath ausente/)
+    await expect(
+      capturedProcessor!(buildFakeJob(importJob.id)),
+    ).rejects.toThrow(/storedFilePath ausente/)
   })
 
   it('marca o ImportJob como failed com a mensagem limpa do domínio (não o QueryFailedError cru) quando já existe MonthlyReport pro mesmo mês/ano', async () => {
@@ -285,7 +314,10 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
     sheet.getCell(45, 2).value = 'TOTAL SAÍDAS'
 
     const buffer = Buffer.from(await workbook.xlsx.writeBuffer())
-    const stored = await spreadsheetStorage.store(buffer, 'relatorio_financeiro_imw_guiricema.xlsx')
+    const stored = await spreadsheetStorage.store(
+      buffer,
+      'relatorio_financeiro_imw_guiricema.xlsx',
+    )
 
     const importJob: ImportJob = {
       id: randomUUID(),
@@ -308,14 +340,20 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
     createImportWorker({
       connection: {} as never,
       importJobRepository,
-      createWorshipServiceUseCase: new CreateWorshipServiceUseCase(worshipServiceRepository, auditLog),
-      createMonthlyReportUseCase: new CreateMonthlyReportUseCase(monthlyReportRepository, auditLog),
+      createWorshipServiceUseCase: new CreateWorshipServiceUseCase(
+        worshipServiceRepository,
+        auditLog,
+      ),
+      createMonthlyReportUseCase: new CreateMonthlyReportUseCase(
+        monthlyReportRepository,
+        auditLog,
+      ),
       spreadsheetStorage,
     })
 
-    await expect(capturedProcessor!(buildFakeJob(importJob.id))).rejects.toThrow(
-      'Já existe um relatório mensal para Fevereiro/2026.',
-    )
+    await expect(
+      capturedProcessor!(buildFakeJob(importJob.id)),
+    ).rejects.toThrow('Já existe um relatório mensal para Fevereiro/2026.')
 
     const finished = await importJobRepository.findById(importJob.id)
     expect(finished?.status).toBe('failed')
@@ -323,6 +361,8 @@ describe('createImportWorker — processa a planilha lendo do disco (nunca base6
     // (sem o prefixo "Falha geral ao processar importação: " que só a
     // implementação TypeORM real adiciona) — o que importa aqui é que seja a
     // mensagem limpa do domínio, nunca o QueryFailedError cru do Postgres.
-    expect(finished?.errorLog?.[0]?.message).toBe('Já existe um relatório mensal para Fevereiro/2026.')
+    expect(finished?.errorLog?.[0]?.message).toBe(
+      'Já existe um relatório mensal para Fevereiro/2026.',
+    )
   })
 })

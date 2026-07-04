@@ -1,81 +1,87 @@
-import type { DataSource } from 'typeorm'
-import type { Redis } from 'ioredis'
 import type { FastifyInstance } from 'fastify'
+import type { Redis } from 'ioredis'
+import type { DataSource } from 'typeorm'
 
-import { UserTypeOrmRepository, RefreshTokenTypeOrmRepository } from '../modules/auth/infrastructure/typeorm'
-import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bcrypt-password-hasher'
-import { JwtTokenService } from '../modules/auth/infrastructure/security/jwt-token.service'
-import { GoogleOAuth2IdTokenVerifier } from '../modules/auth/infrastructure/security/google-oauth2-id-token-verifier'
-import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
-import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
-import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
-import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
+import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
+import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
+import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
+import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
-import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
+import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bcrypt-password-hasher'
+import { GoogleOAuth2IdTokenVerifier } from '../modules/auth/infrastructure/security/google-oauth2-id-token-verifier'
+import { JwtTokenService } from '../modules/auth/infrastructure/security/jwt-token.service'
+import {
+  RefreshTokenTypeOrmRepository,
+  UserTypeOrmRepository,
+} from '../modules/auth/infrastructure/typeorm'
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
 import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
-
-import { LocalImageStorageAdapter } from '../modules/uploads/infrastructure/storage/local-image-storage.adapter'
-import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
-import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
-import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
-
-import { PostTypeOrmRepository, CarouselImageTypeOrmRepository } from '../modules/posts-events/infrastructure/typeorm'
-import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
 import { GetContentFreshnessUseCase } from '../modules/content-freshness/application/use-cases/get-content-freshness.use-case'
+import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
 import { ContentFreshnessController } from '../modules/content-freshness/presentation/controllers/content-freshness.controller'
 import { registerContentFreshnessRoutes } from '../modules/content-freshness/presentation/routes/content-freshness.routes'
-import { CreatePostUseCase } from '../modules/posts-events/application/use-cases/create-post.use-case'
-import { UpdatePostUseCase } from '../modules/posts-events/application/use-cases/update-post.use-case'
-import { PublishPostUseCase } from '../modules/posts-events/application/use-cases/publish-post.use-case'
-import { DeletePostUseCase } from '../modules/posts-events/application/use-cases/delete-post.use-case'
-import { ListPostsUseCase } from '../modules/posts-events/application/use-cases/list-posts.use-case'
-import { GetPublishedPostUseCase } from '../modules/posts-events/application/use-cases/get-published-post.use-case'
-import { CreateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/create-carousel-image.use-case'
-import { UpdateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/update-carousel-image.use-case'
-import { DeleteCarouselImageUseCase } from '../modules/posts-events/application/use-cases/delete-carousel-image.use-case'
-import { ReorderCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/reorder-carousel-images.use-case'
-import { ListCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/list-carousel-images.use-case'
-import { PostController } from '../modules/posts-events/presentation/controllers/post.controller'
-import { CarouselImageController } from '../modules/posts-events/presentation/controllers/carousel-image.controller'
-import { registerPostsEventsRoutes } from '../modules/posts-events/presentation/routes/posts-events.routes'
-
-import {
-  WorshipServiceTypeOrmRepository,
-  MonthlyReportTypeOrmRepository,
-  FinancialAuditLogTypeOrmRepository,
-  ImportJobTypeOrmRepository,
-} from '../modules/financeiro/infrastructure/typeorm'
-import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
-import { UpdateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/update-worship-service.use-case'
-import { DeleteWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/delete-worship-service.use-case'
 import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/create-monthly-report.use-case'
+import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
-import { ListWorshipServicesUseCase } from '../modules/financeiro/application/use-cases/list-worship-services.use-case'
-import { GetMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/get-monthly-report.use-case'
-import { UpdateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/update-monthly-report.use-case'
+import { DeleteWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/delete-worship-service.use-case'
 import { EnqueueImportUseCase } from '../modules/financeiro/application/use-cases/enqueue-import.use-case'
-import { ExportWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/export-worship-service.use-case'
 import { ExportMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/export-monthly-report.use-case'
-import { WorshipServiceController } from '../modules/financeiro/presentation/controllers/worship-service.controller'
-import { MonthlyReportController } from '../modules/financeiro/presentation/controllers/monthly-report.controller'
-import { ImportJobController } from '../modules/financeiro/presentation/controllers/import-job.controller'
-import { ExportController } from '../modules/financeiro/presentation/controllers/export.controller'
-import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
-import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
-import { registerExportRoutes } from '../modules/financeiro/presentation/routes/export.routes'
+import { ExportWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/export-worship-service.use-case'
+import { GetMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/get-monthly-report.use-case'
+import { ListWorshipServicesUseCase } from '../modules/financeiro/application/use-cases/list-worship-services.use-case'
+import { UpdateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/update-monthly-report.use-case'
+import { UpdateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/update-worship-service.use-case'
 import { ExceljsWorkbookExportAdapter } from '../modules/financeiro/infrastructure/export/exceljs-workbook-export.adapter'
-import { createImportQueue, BullMqImportQueueAdapter } from '../modules/financeiro/infrastructure/queue/import-queue'
-import { createImportWorker } from '../modules/financeiro/infrastructure/queue/import-worker'
-import { LocalSpreadsheetStorageAdapter } from '../modules/financeiro/infrastructure/storage/local-spreadsheet-storage.adapter'
+import {
+  BullMqImportQueueAdapter,
+  createImportQueue,
+} from '../modules/financeiro/infrastructure/queue/import-queue'
 import {
   createImportQueueEvents,
   type ImportProgressMessage,
 } from '../modules/financeiro/infrastructure/queue/import-queue-events'
+import { createImportWorker } from '../modules/financeiro/infrastructure/queue/import-worker'
+import { LocalSpreadsheetStorageAdapter } from '../modules/financeiro/infrastructure/storage/local-spreadsheet-storage.adapter'
+import {
+  FinancialAuditLogTypeOrmRepository,
+  ImportJobTypeOrmRepository,
+  MonthlyReportTypeOrmRepository,
+  WorshipServiceTypeOrmRepository,
+} from '../modules/financeiro/infrastructure/typeorm'
+import { ExportController } from '../modules/financeiro/presentation/controllers/export.controller'
+import { ImportJobController } from '../modules/financeiro/presentation/controllers/import-job.controller'
+import { MonthlyReportController } from '../modules/financeiro/presentation/controllers/monthly-report.controller'
+import { WorshipServiceController } from '../modules/financeiro/presentation/controllers/worship-service.controller'
+import { registerExportRoutes } from '../modules/financeiro/presentation/routes/export.routes'
+import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
+import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
+import { CreateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/create-carousel-image.use-case'
+import { CreatePostUseCase } from '../modules/posts-events/application/use-cases/create-post.use-case'
+import { DeleteCarouselImageUseCase } from '../modules/posts-events/application/use-cases/delete-carousel-image.use-case'
+import { DeletePostUseCase } from '../modules/posts-events/application/use-cases/delete-post.use-case'
+import { GetPublishedPostUseCase } from '../modules/posts-events/application/use-cases/get-published-post.use-case'
+import { ListCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/list-carousel-images.use-case'
+import { ListPostsUseCase } from '../modules/posts-events/application/use-cases/list-posts.use-case'
+import { PublishPostUseCase } from '../modules/posts-events/application/use-cases/publish-post.use-case'
+import { ReorderCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/reorder-carousel-images.use-case'
+import { UpdateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/update-carousel-image.use-case'
+import { UpdatePostUseCase } from '../modules/posts-events/application/use-cases/update-post.use-case'
+import {
+  CarouselImageTypeOrmRepository,
+  PostTypeOrmRepository,
+} from '../modules/posts-events/infrastructure/typeorm'
+import { CarouselImageController } from '../modules/posts-events/presentation/controllers/carousel-image.controller'
+import { PostController } from '../modules/posts-events/presentation/controllers/post.controller'
+import { registerPostsEventsRoutes } from '../modules/posts-events/presentation/routes/posts-events.routes'
+import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
+import { LocalImageStorageAdapter } from '../modules/uploads/infrastructure/storage/local-image-storage.adapter'
+import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
+import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
 import { WebSocketJobRegistry } from './websocket/websocket-job-registry'
 
 /**
@@ -84,7 +90,11 @@ import { WebSocketJobRegistry } from './websocket/websocket-job-registry'
  * arquivo fora de `infrastructure/` de cada módulo importa DataSource
  * (ver apps/api/CLAUDE.md).
  */
-export function registerRoutes(app: FastifyInstance, dataSource: DataSource, redis: Redis): void {
+export function registerRoutes(
+  app: FastifyInstance,
+  dataSource: DataSource,
+  redis: Redis,
+): void {
   const jwtSecret = process.env.JWT_SECRET
   if (!jwtSecret) {
     throw new Error('JWT_SECRET não definida')
@@ -107,11 +117,30 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   const googleIdTokenVerifier = new GoogleOAuth2IdTokenVerifier(googleClientId)
 
   const authController = new AuthController(
-    new LoginUseCase(userRepository, refreshTokenRepository, passwordHasher, tokenService),
-    new RefreshSessionUseCase(userRepository, refreshTokenRepository, tokenService),
+    new LoginUseCase(
+      userRepository,
+      refreshTokenRepository,
+      passwordHasher,
+      tokenService,
+    ),
+    new RefreshSessionUseCase(
+      userRepository,
+      refreshTokenRepository,
+      tokenService,
+    ),
     new LogoutUseCase(refreshTokenRepository, tokenService),
-    new RegisterUserUseCase(userRepository, refreshTokenRepository, passwordHasher, tokenService),
-    new GoogleLoginUseCase(userRepository, refreshTokenRepository, tokenService, googleIdTokenVerifier),
+    new RegisterUserUseCase(
+      userRepository,
+      refreshTokenRepository,
+      passwordHasher,
+      tokenService,
+    ),
+    new GoogleLoginUseCase(
+      userRepository,
+      refreshTokenRepository,
+      tokenService,
+      googleIdTokenVerifier,
+    ),
   )
   registerAuthRoutes(app, authController)
 
@@ -146,7 +175,12 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
     new ReorderCarouselImagesUseCase(carouselImageRepository),
     new DeleteCarouselImageUseCase(carouselImageRepository),
   )
-  registerPostsEventsRoutes(app, tokenService, postController, carouselImageController)
+  registerPostsEventsRoutes(
+    app,
+    tokenService,
+    postController,
+    carouselImageController,
+  )
 
   // content-freshness — GET /content/freshness, endpoint público (sem auth)
   // consumido pelo apps/site via polling a cada 30s pra mostrar o banner
@@ -154,7 +188,9 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   // specs/site-live-content-notification.md). Módulo separado de
   // posts-events de propósito: é só leitura agregada de freshness, não
   // acopla com o CRUD de posts/carousel.
-  const contentFreshnessRepository = new ContentFreshnessTypeOrmRepository(dataSource)
+  const contentFreshnessRepository = new ContentFreshnessTypeOrmRepository(
+    dataSource,
+  )
   const contentFreshnessController = new ContentFreshnessController(
     new GetContentFreshnessUseCase(contentFreshnessRepository),
   )
@@ -165,22 +201,39 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   // 'financial_manager'. O arquivo em si é servido de volta via
   // @fastify/static, registrado em shared-kernel/http/build-app.ts.
   const imageStorage = new LocalImageStorageAdapter()
-  const uploadController = new UploadController(new UploadImageUseCase(imageStorage))
+  const uploadController = new UploadController(
+    new UploadImageUseCase(imageStorage),
+  )
   registerUploadRoutes(app, tokenService, uploadController)
 
   // financeiro
-  const worshipServiceRepository = new WorshipServiceTypeOrmRepository(dataSource)
+  const worshipServiceRepository = new WorshipServiceTypeOrmRepository(
+    dataSource,
+  )
   const monthlyReportRepository = new MonthlyReportTypeOrmRepository(dataSource)
   const auditLogRepository = new FinancialAuditLogTypeOrmRepository(dataSource)
   const importJobRepository = new ImportJobTypeOrmRepository(dataSource)
 
-  const createWorshipServiceUseCase = new CreateWorshipServiceUseCase(worshipServiceRepository, auditLogRepository)
-  const createMonthlyReportUseCase = new CreateMonthlyReportUseCase(monthlyReportRepository, auditLogRepository)
+  const createWorshipServiceUseCase = new CreateWorshipServiceUseCase(
+    worshipServiceRepository,
+    auditLogRepository,
+  )
+  const createMonthlyReportUseCase = new CreateMonthlyReportUseCase(
+    monthlyReportRepository,
+    auditLogRepository,
+  )
 
   const worshipServiceController = new WorshipServiceController(
     createWorshipServiceUseCase,
-    new UpdateWorshipServiceUseCase(worshipServiceRepository, monthlyReportRepository, auditLogRepository),
-    new DeleteWorshipServiceUseCase(worshipServiceRepository, auditLogRepository),
+    new UpdateWorshipServiceUseCase(
+      worshipServiceRepository,
+      monthlyReportRepository,
+      auditLogRepository,
+    ),
+    new DeleteWorshipServiceUseCase(
+      worshipServiceRepository,
+      auditLogRepository,
+    ),
     new ListWorshipServicesUseCase(worshipServiceRepository),
   )
   const monthlyReportController = new MonthlyReportController(
@@ -189,7 +242,12 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
     new GetMonthlyReportUseCase(monthlyReportRepository),
     new UpdateMonthlyReportUseCase(monthlyReportRepository, auditLogRepository),
   )
-  registerFinanceiroRoutes(app, tokenService, worshipServiceController, monthlyReportController)
+  registerFinanceiroRoutes(
+    app,
+    tokenService,
+    worshipServiceController,
+    monthlyReportController,
+  )
 
   // financeiro — exportação de volta pra .xlsx visualmente idêntico aos
   // templates originais da igreja (ver specs/export-planilha-financeiro.md e
@@ -197,7 +255,10 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   // os templates commitados em infrastructure/export/templates.
   const workbookExportPort = new ExceljsWorkbookExportAdapter()
   const exportController = new ExportController(
-    new ExportWorshipServiceUseCase(worshipServiceRepository, workbookExportPort),
+    new ExportWorshipServiceUseCase(
+      worshipServiceRepository,
+      workbookExportPort,
+    ),
     new ExportMonthlyReportUseCase(monthlyReportRepository, workbookExportPort),
   )
   registerExportRoutes(app, tokenService, exportController)
@@ -211,7 +272,9 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   // sobrescreve a opção necessária.
   const importQueueConnection = redis.duplicate()
   const importWorkerConnection = redis.duplicate({ maxRetriesPerRequest: null })
-  const importQueueEventsConnection = redis.duplicate({ maxRetriesPerRequest: null })
+  const importQueueEventsConnection = redis.duplicate({
+    maxRetriesPerRequest: null,
+  })
 
   const importQueue = createImportQueue(importQueueConnection)
   const importQueuePort = new BullMqImportQueueAdapter(importQueue)
@@ -219,7 +282,11 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   // specs/dropzone-import-financeiro.md) — o EnqueueImportUseCase grava o
   // arquivo ANTES de enfileirar; o worker abaixo lê pelo mesmo port.
   const spreadsheetStorage = new LocalSpreadsheetStorageAdapter()
-  const enqueueImportUseCase = new EnqueueImportUseCase(importJobRepository, importQueuePort, spreadsheetStorage)
+  const enqueueImportUseCase = new EnqueueImportUseCase(
+    importJobRepository,
+    importQueuePort,
+    spreadsheetStorage,
+  )
 
   // Worker roda no mesmo processo da API nesta fase do projeto (ver
   // apps/api/src/modules/financeiro/CLAUDE.md e specs/upload-import-financeiro.md)
@@ -235,6 +302,15 @@ export function registerRoutes(app: FastifyInstance, dataSource: DataSource, red
   const wsRegistry = new WebSocketJobRegistry<ImportProgressMessage>()
   createImportQueueEvents(importQueueEventsConnection, wsRegistry)
 
-  const importJobController = new ImportJobController(enqueueImportUseCase, importJobRepository)
-  registerImportRoutes(app, tokenService, importJobController, importJobRepository, wsRegistry)
+  const importJobController = new ImportJobController(
+    enqueueImportUseCase,
+    importJobRepository,
+  )
+  registerImportRoutes(
+    app,
+    tokenService,
+    importJobController,
+    importJobRepository,
+    wsRegistry,
+  )
 }

@@ -1,7 +1,7 @@
-import type { UserRepository } from '../../domain/repositories/auth.repository'
-import type { User, UserRole } from '../../domain/entities/auth.entities'
-import type { PasswordHasher } from '../../domain/services/password-hasher'
 import { ConflictError } from '../../../../shared-kernel/errors/domain-errors'
+import type { User, UserRole } from '../../domain/entities/auth.entities'
+import type { UserRepository } from '../../domain/repositories/auth.repository'
+import type { PasswordHasher } from '../../domain/services/password-hasher'
 
 interface Input {
   name: string
@@ -31,6 +31,12 @@ export class CreateUserUseCase {
     }
 
     const passwordHash = await this.passwordHasher.hash(password)
-    return this.users.create({ name, email, passwordHash, googleId: null, role })
+    return this.users.create({
+      name,
+      email,
+      passwordHash,
+      googleId: null,
+      role,
+    })
   }
 }

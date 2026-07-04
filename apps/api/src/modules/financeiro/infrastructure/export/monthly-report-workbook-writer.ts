@@ -1,30 +1,44 @@
 import path from 'node:path'
+
 import type { Worksheet } from 'exceljs'
+
 import type { MonthlyReport } from '../../domain/entities/financeiro.entities'
 import { SpreadsheetExportCapacityExceededError } from '../../domain/errors/spreadsheet-export-capacity-exceeded.error'
-import { findDynamicSectionTotalRow, monthNumberToNamePt, normalizeLabel, textCell } from '../parsers/excel-utils'
 import {
-  SHEET_NAME,
-  MONTH_CELL_ROW,
-  MONTH_CELL_COL,
-  YEAR_CELL_ROW,
-  YEAR_CELL_COL,
-  PREVIOUS_BALANCE_ROW,
   AMOUNT_COL,
+  BUDGET_QUOTE_LABEL,
+  ENTRADA_CATEGORY_MAP,
+  ENTRADA_DESCRIPTION_COL,
   ENTRADA_START_ROW,
   ENTRADA_TOTAL_LABEL,
-  ENTRADA_DESCRIPTION_COL,
-  ENTRADA_CATEGORY_MAP,
+  MONTH_CELL_COL,
+  MONTH_CELL_ROW,
+  PREVIOUS_BALANCE_ROW,
+  SAIDA_CATEGORY_MAP,
+  SAIDA_DESCRIPTION_COL,
   SAIDA_START_ROW,
   SAIDA_TOTAL_LABEL,
-  SAIDA_DESCRIPTION_COL,
-  SAIDA_CATEGORY_MAP,
-  BUDGET_QUOTE_LABEL,
   type SaidaField,
+  SHEET_NAME,
+  YEAR_CELL_COL,
+  YEAR_CELL_ROW,
 } from '../parsers/excel-monthly-report.parser'
-import { loadWorkbookTemplate, workbookToBuffer } from './load-workbook-template'
+import {
+  findDynamicSectionTotalRow,
+  monthNumberToNamePt,
+  normalizeLabel,
+  textCell,
+} from '../parsers/excel-utils'
+import {
+  loadWorkbookTemplate,
+  workbookToBuffer,
+} from './load-workbook-template'
 
-const TEMPLATE_PATH = path.join(__dirname, 'templates', 'relatorio-financeiro.template.xlsx')
+const TEMPLATE_PATH = path.join(
+  __dirname,
+  'templates',
+  'relatorio-financeiro.template.xlsx',
+)
 
 // Coluna "DATA" da secao de SAIDAS (ver docs/ExcellExample/relatorio_financeiro_imw_guiricema.xlsx,
 // cabecalho da linha 24) - o parser NUNCA le essa coluna porque
@@ -65,23 +79,34 @@ const SUMMARY_VALUE_COL = AMOUNT_COL // E
  * excel-monthly-report.parser.ts usa pra LER - nunca duplica numero magico.
  * A aba "Instrucoes" nunca e tocada.
  */
-export async function writeMonthlyReportWorkbook(report: MonthlyReport): Promise<Buffer> {
+export async function writeMonthlyReportWorkbook(
+  report: MonthlyReport,
+): Promise<Buffer> {
   const workbook = await loadWorkbookTemplate(TEMPLATE_PATH)
   const sheet = workbook.getWorksheet(SHEET_NAME)
   if (!sheet) {
     throw new Error(`Aba "${SHEET_NAME}" não encontrada no template`)
   }
 
-  sheet.getCell(MONTH_CELL_ROW, MONTH_CELL_COL).value = monthNumberToNamePt(report.month)
+  sheet.getCell(MONTH_CELL_ROW, MONTH_CELL_COL).value = monthNumberToNamePt(
+    report.month,
+  )
   sheet.getCell(YEAR_CELL_ROW, YEAR_CELL_COL).value = report.year
-  sheet.getCell(PREVIOUS_BALANCE_ROW, AMOUNT_COL).value = report.previousBalance.toReais()
+  sheet.getCell(PREVIOUS_BALANCE_ROW, AMOUNT_COL).value =
+    report.previousBalance.toReais()
 
   writeEntradas(sheet, report)
   writeSaidas(sheet, report)
 
-  sheet.getCell(SUMMARY_TOTAL_INCOME_ROW, SUMMARY_VALUE_COL).value = report.totalIncome().toReais()
-  sheet.getCell(SUMMARY_TOTAL_EXPENSES_ROW, SUMMARY_VALUE_COL).value = report.totalExpenses().toReais()
-  sheet.getCell(SUMMARY_FINAL_BALANCE_ROW, SUMMARY_VALUE_COL).value = report.finalBalance().toReais()
+  sheet.getCell(SUMMARY_TOTAL_INCOME_ROW, SUMMARY_VALUE_COL).value = report
+    .totalIncome()
+    .toReais()
+  sheet.getCell(SUMMARY_TOTAL_EXPENSES_ROW, SUMMARY_VALUE_COL).value = report
+    .totalExpenses()
+    .toReais()
+  sheet.getCell(SUMMARY_FINAL_BALANCE_ROW, SUMMARY_VALUE_COL).value = report
+    .finalBalance()
+    .toReais()
 
   return workbookToBuffer(workbook)
 }
@@ -98,7 +123,12 @@ export async function writeMonthlyReportWorkbook(report: MonthlyReport): Promise
  */
 function writeEntradas(sheet: Worksheet, report: MonthlyReport): void {
   const fieldsInRowOrder = Object.values(ENTRADA_CATEGORY_MAP)
-  const totalRow = findDynamicSectionTotalRow(sheet, ENTRADA_START_ROW, ENTRADA_DESCRIPTION_COL, ENTRADA_TOTAL_LABEL)
+  const totalRow = findDynamicSectionTotalRow(
+    sheet,
+    ENTRADA_START_ROW,
+    ENTRADA_DESCRIPTION_COL,
+    ENTRADA_TOTAL_LABEL,
+  )
 
   for (let row = ENTRADA_START_ROW; row < totalRow; row += 1) {
     const index = row - ENTRADA_START_ROW
@@ -131,14 +161,21 @@ function writeEntradas(sheet: Worksheet, report: MonthlyReport): void {
 // continua funcionando contra um worksheet fabricado em memória, sem
 // precisar mutilar o .xlsx commitado real pra criar o cenário.
 export function writeSaidas(sheet: Worksheet, report: MonthlyReport): void {
-  const totalRow = findDynamicSectionTotalRow(sheet, SAIDA_START_ROW, SAIDA_DESCRIPTION_COL, SAIDA_TOTAL_LABEL)
+  const totalRow = findDynamicSectionTotalRow(
+    sheet,
+    SAIDA_START_ROW,
+    SAIDA_DESCRIPTION_COL,
+    SAIDA_TOTAL_LABEL,
+  )
 
   const rowByField = new Map<SaidaField, number>()
   let cotaRow: number | null = null
   const freeRows: number[] = []
 
   for (let row = SAIDA_START_ROW; row < totalRow; row += 1) {
-    const normalized = normalizeLabel(textCell(sheet.getCell(row, SAIDA_DESCRIPTION_COL)))
+    const normalized = normalizeLabel(
+      textCell(sheet.getCell(row, SAIDA_DESCRIPTION_COL)),
+    )
     const field = SAIDA_CATEGORY_MAP[normalized]
     if (field) {
       rowByField.set(field, row)
@@ -152,11 +189,15 @@ export function writeSaidas(sheet: Worksheet, report: MonthlyReport): void {
   for (const [label, field] of Object.entries(SAIDA_CATEGORY_MAP)) {
     const row = rowByField.get(field)
     if (row === undefined) {
-      throw new Error(`Categoria de despesa "${label}" não encontrada no template de exportação`)
+      throw new Error(
+        `Categoria de despesa "${label}" não encontrada no template de exportação`,
+      )
     }
   }
   if (cotaRow === null) {
-    throw new Error(`Linha "${BUDGET_QUOTE_LABEL}" não encontrada no template de exportação`)
+    throw new Error(
+      `Linha "${BUDGET_QUOTE_LABEL}" não encontrada no template de exportação`,
+    )
   }
 
   const others = report.expenseBreakdown.others
@@ -169,7 +210,8 @@ export function writeSaidas(sheet: Worksheet, report: MonthlyReport): void {
 
   for (const [field, row] of rowByField.entries()) {
     sheet.getCell(row, SAIDA_DATE_COL).value = null
-    sheet.getCell(row, AMOUNT_COL).value = report.expenseBreakdown[field].toReais()
+    sheet.getCell(row, AMOUNT_COL).value =
+      report.expenseBreakdown[field].toReais()
   }
 
   // COTA ORCAMENTARIA nunca e recalculada aqui - sempre le o valor ja pronto
@@ -182,9 +224,10 @@ export function writeSaidas(sheet: Worksheet, report: MonthlyReport): void {
 
   for (const row of freeRows) {
     const isOthersRow = row === othersRow
-    sheet.getCell(row, SAIDA_DESCRIPTION_COL).value = isOthersRow ? 'Outras Despesas' : null
+    sheet.getCell(row, SAIDA_DESCRIPTION_COL).value = isOthersRow
+      ? 'Outras Despesas'
+      : null
     sheet.getCell(row, SAIDA_DATE_COL).value = null
     sheet.getCell(row, AMOUNT_COL).value = isOthersRow ? others.toReais() : null
   }
 }
-

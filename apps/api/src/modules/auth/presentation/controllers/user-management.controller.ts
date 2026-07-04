@@ -1,8 +1,9 @@
-import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { CreateUserDto, UpdateUserRoleDto } from '@imw/shared'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+
+import type { CreateUserUseCase } from '../../application/use-cases/create-user.use-case'
 import type { ListUsersUseCase } from '../../application/use-cases/list-users.use-case'
 import type { UpdateUserRoleUseCase } from '../../application/use-cases/update-user-role.use-case'
-import type { CreateUserUseCase } from '../../application/use-cases/create-user.use-case'
 import { userToHttp } from '../mappers/to-http'
 
 /**
@@ -19,18 +20,27 @@ export class UserManagementController {
     private readonly createUserUseCase: CreateUserUseCase,
   ) {}
 
-  list = async (_request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  list = async (
+    _request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
     const users = await this.listUsersUseCase.execute()
     reply.send(users.map(userToHttp))
   }
 
-  create = async (request: FastifyRequest<{ Body: CreateUserDto }>, reply: FastifyReply): Promise<void> => {
+  create = async (
+    request: FastifyRequest<{ Body: CreateUserDto }>,
+    reply: FastifyReply,
+  ): Promise<void> => {
     const created = await this.createUserUseCase.execute(request.body)
     reply.status(201).send(userToHttp(created))
   }
 
   updateRole = async (
-    request: FastifyRequest<{ Params: { id: string }; Body: UpdateUserRoleDto }>,
+    request: FastifyRequest<{
+      Params: { id: string }
+      Body: UpdateUserRoleDto
+    }>,
     reply: FastifyReply,
   ): Promise<void> => {
     // request.user é garantido pelo preHandler requireRole('super_admin')

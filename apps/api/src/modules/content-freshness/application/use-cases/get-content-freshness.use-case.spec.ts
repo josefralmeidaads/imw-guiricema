@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { GetContentFreshnessUseCase } from './get-content-freshness.use-case'
+
 import type { ContentFreshnessRepository } from '../../domain/repositories/content-freshness.repository'
+import { GetContentFreshnessUseCase } from './get-content-freshness.use-case'
 
 /**
  * Teste puro de domínio (sem banco) — cobre a regra de comparação descrita em
@@ -27,7 +28,9 @@ describe('GetContentFreshnessUseCase', () => {
   it('retorna o updatedAt do post quando ele é mais recente que o do carousel', async () => {
     const latestPost = new Date('2026-07-03T12:00:00.000Z')
     const latestCarouselImage = new Date('2026-07-01T09:00:00.000Z')
-    const useCase = new GetContentFreshnessUseCase(new FakeContentFreshnessRepository(latestPost, latestCarouselImage))
+    const useCase = new GetContentFreshnessUseCase(
+      new FakeContentFreshnessRepository(latestPost, latestCarouselImage),
+    )
 
     const result = await useCase.execute()
 
@@ -37,7 +40,9 @@ describe('GetContentFreshnessUseCase', () => {
   it('retorna o updatedAt do carousel quando ele é mais recente que o do post', async () => {
     const latestPost = new Date('2026-06-01T08:00:00.000Z')
     const latestCarouselImage = new Date('2026-07-03T15:30:00.000Z')
-    const useCase = new GetContentFreshnessUseCase(new FakeContentFreshnessRepository(latestPost, latestCarouselImage))
+    const useCase = new GetContentFreshnessUseCase(
+      new FakeContentFreshnessRepository(latestPost, latestCarouselImage),
+    )
 
     const result = await useCase.execute()
 
@@ -45,7 +50,9 @@ describe('GetContentFreshnessUseCase', () => {
   })
 
   it('retorna null quando não há nenhum post publicado nem imagem de carousel', async () => {
-    const useCase = new GetContentFreshnessUseCase(new FakeContentFreshnessRepository(null, null))
+    const useCase = new GetContentFreshnessUseCase(
+      new FakeContentFreshnessRepository(null, null),
+    )
 
     const result = await useCase.execute()
 

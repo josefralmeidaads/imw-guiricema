@@ -49,10 +49,7 @@ jobs:
         with: { node-version: "${{ env.NODE_VERSION }}", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @imw/site run typecheck
-      # Sem passo de lint: o script "lint" (eslint src) existe no
-      # package.json mas eslint nunca foi instalado no monorepo — rodaria
-      # vermelho sempre, independente do código. Reintroduzir quando o
-      # eslint compartilhado da raiz (CLAUDE.md) for configurado de verdade.
+      - run: pnpm --filter @imw/site run lint
       - run: pnpm --filter @imw/site run build
 
   admin:
@@ -67,6 +64,7 @@ jobs:
         with: { node-version: "${{ env.NODE_VERSION }}", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @imw/admin run typecheck
+      - run: pnpm --filter @imw/admin run lint
       - run: pnpm --filter @imw/admin run test
       - run: pnpm --filter @imw/admin run build
 
@@ -82,6 +80,7 @@ jobs:
         with: { node-version: "${{ env.NODE_VERSION }}", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @imw/api run typecheck
+      - run: pnpm --filter @imw/api run lint
       # Testes de integração usam repositórios fake em memória
       # (buildTestApp) — sem Postgres/Redis reais no runner.
       - run: pnpm --filter @imw/api run test

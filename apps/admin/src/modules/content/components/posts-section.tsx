@@ -1,4 +1,3 @@
-import { FileText, Pencil, Plus, Trash2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,11 +22,13 @@ import {
   TabsList,
   TabsTrigger,
 } from '@imw/ui-kit'
+import { FileText, Pencil, Plus, Trash2 } from 'lucide-react'
+
 import type { UsePostsResult } from '../hooks/use-posts'
-import { useContentUiStore, type PostsTab } from '../store'
+import { type PostsTab, useContentUiStore } from '../store'
 import type { PostDto } from '../types'
-import { PostFormSheet } from './post-form-sheet'
 import { PostStatusBadge, PostTypeBadge } from './post-badges'
+import { PostFormSheet } from './post-form-sheet'
 
 const TABS: { value: PostsTab; label: string }[] = [
   { value: 'all', label: 'Todos os posts' },
@@ -43,7 +44,13 @@ function formatEventDate(iso: string | null): string {
 
 function ContentThumbnail({ url, alt }: { url: string | null; alt: string }) {
   if (url) {
-    return <img src={url} alt={alt} className="h-10 w-10 flex-shrink-0 rounded-md object-cover" />
+    return (
+      <img
+        src={url}
+        alt={alt}
+        className="h-10 w-10 flex-shrink-0 rounded-md object-cover"
+      />
+    )
   }
   return (
     <div
@@ -103,7 +110,9 @@ export function PostsSection({ posts }: PostsSectionProps) {
   const openCreatePost = useContentUiStore((state) => state.openCreatePost)
   const openEditPost = useContentUiStore((state) => state.openEditPost)
   const postToDelete = useContentUiStore((state) => state.postToDelete)
-  const requestDeletePost = useContentUiStore((state) => state.requestDeletePost)
+  const requestDeletePost = useContentUiStore(
+    (state) => state.requestDeletePost,
+  )
   const cancelDeletePost = useContentUiStore((state) => state.cancelDeletePost)
 
   const filteredPosts = filterPosts(posts.posts, postsTab)
@@ -121,8 +130,12 @@ export function PostsSection({ posts }: PostsSectionProps) {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-ink">Notícias &amp; Eventos</h2>
-          <p className="text-sm text-muted">Crie, edite e publique conteúdo exibido no site público.</p>
+          <h2 className="text-lg font-semibold text-ink">
+            Notícias &amp; Eventos
+          </h2>
+          <p className="text-sm text-muted">
+            Crie, edite e publique conteúdo exibido no site público.
+          </p>
         </div>
         <Button type="button" onClick={openCreatePost}>
           <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -130,7 +143,10 @@ export function PostsSection({ posts }: PostsSectionProps) {
         </Button>
       </div>
 
-      <Tabs value={postsTab} onValueChange={(value) => setPostsTab(value as PostsTab)}>
+      <Tabs
+        value={postsTab}
+        onValueChange={(value) => setPostsTab(value as PostsTab)}
+      >
         <TabsList>
           {TABS.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
@@ -177,7 +193,10 @@ export function PostsSection({ posts }: PostsSectionProps) {
               <TableBody>
                 {filteredPosts.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-8 text-center text-sm text-muted">
+                    <TableCell
+                      colSpan={6}
+                      className="py-8 text-center text-sm text-muted"
+                    >
                       Nenhum item nesta aba.
                     </TableCell>
                   </TableRow>
@@ -187,7 +206,9 @@ export function PostsSection({ posts }: PostsSectionProps) {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <ContentThumbnail url={post.coverImageUrl} alt="" />
-                          <span className="font-medium text-ink">{post.title}</span>
+                          <span className="font-medium text-ink">
+                            {post.title}
+                          </span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -196,8 +217,12 @@ export function PostsSection({ posts }: PostsSectionProps) {
                       <TableCell>
                         <PostStatusBadge status={post.status} />
                       </TableCell>
-                      <TableCell className="text-muted">{formatEventDate(post.eventDate)}</TableCell>
-                      <TableCell className="text-muted">{post.eventLocation ?? '—'}</TableCell>
+                      <TableCell className="text-muted">
+                        {formatEventDate(post.eventDate)}
+                      </TableCell>
+                      <TableCell className="text-muted">
+                        {post.eventLocation ?? '—'}
+                      </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1.5">
                           <button
@@ -206,7 +231,11 @@ export function PostsSection({ posts }: PostsSectionProps) {
                             aria-label={`Editar ${post.title}`}
                             className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
                           >
-                            <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
+                            <Pencil
+                              size={18}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
                           </button>
                           <button
                             type="button"
@@ -214,7 +243,11 @@ export function PostsSection({ posts }: PostsSectionProps) {
                             aria-label={`Excluir ${post.title}`}
                             className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
                           >
-                            <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                            <Trash2
+                              size={18}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
                           </button>
                         </div>
                       </TableCell>
@@ -227,9 +260,18 @@ export function PostsSection({ posts }: PostsSectionProps) {
         )}
       </Card>
 
-      <PostFormSheet createPost={posts.createPost} updatePost={posts.updatePost} publishPost={posts.publishPost} />
+      <PostFormSheet
+        createPost={posts.createPost}
+        updatePost={posts.updatePost}
+        publishPost={posts.publishPost}
+      />
 
-      <AlertDialog open={postToDelete !== null} onOpenChange={(open) => { if (!open) cancelDeletePost() }}>
+      <AlertDialog
+        open={postToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) cancelDeletePost()
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir post?</AlertDialogTitle>
@@ -241,7 +283,9 @@ export function PostsSection({ posts }: PostsSectionProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleConfirmDelete()}>Excluir</AlertDialogAction>
+            <AlertDialogAction onClick={() => void handleConfirmDelete()}>
+              Excluir
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

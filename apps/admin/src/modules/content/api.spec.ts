@@ -1,10 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
 import type { ReorderCarouselDto } from '@imw/shared'
+import { describe, expect, it, vi } from 'vitest'
+
 import { reorderCarouselImagesRequest } from './api'
 
 // vi.mock é hoisted para o topo do arquivo — a referência ao mock precisa
 // vir de vi.hoisted() para não ser um "Cannot access before initialization".
-const { patchMock } = vi.hoisted(() => ({ patchMock: vi.fn().mockResolvedValue({ data: undefined }) }))
+const { patchMock } = vi.hoisted(() => ({
+  patchMock: vi.fn().mockResolvedValue({ data: undefined }),
+}))
 
 vi.mock('../../lib/api-client', () => ({
   apiClient: {

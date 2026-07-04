@@ -7,7 +7,8 @@ import { apiClient } from '../../lib/api-client'
 import type { CarouselImageResponse } from '../../types/api'
 
 async function fetchCarouselImages(): Promise<CarouselImageResponse[]> {
-  const { data } = await apiClient.get<CarouselImageResponse[]>('/carousel-images')
+  const { data } =
+    await apiClient.get<CarouselImageResponse[]>('/carousel-images')
   return [...data].sort((a, b) => a.order - b.order)
 }
 
@@ -20,10 +21,18 @@ export default function CarouselImagesStrip() {
   const { status, data, refetch } = useApiResource(fetchCarouselImages, [])
 
   return (
-    <section className="mx-auto max-w-[1180px] px-[6vw] py-14" aria-labelledby="galeria-heading">
+    <section
+      className="mx-auto max-w-[1180px] px-[6vw] py-14"
+      aria-labelledby="galeria-heading"
+    >
       <Reveal className="mb-8">
-        <span className="font-mono text-xs uppercase tracking-[0.12em] text-gold">Galeria</span>
-        <h2 id="galeria-heading" className="font-display text-[clamp(1.6rem,3vw,2.2rem)] font-medium text-ink">
+        <span className="font-mono text-xs uppercase tracking-[0.12em] text-gold">
+          Galeria
+        </span>
+        <h2
+          id="galeria-heading"
+          className="font-display text-[clamp(1.6rem,3vw,2.2rem)] font-medium text-ink"
+        >
           Momentos da nossa comunidade
         </h2>
       </Reveal>
@@ -37,7 +46,10 @@ export default function CarouselImagesStrip() {
       )}
 
       {status === 'error' && (
-        <ErrorFallback onRetry={refetch} title="Não foi possível carregar a galeria" />
+        <ErrorFallback
+          onRetry={refetch}
+          title="Não foi possível carregar a galeria"
+        />
       )}
 
       {status === 'empty' && (

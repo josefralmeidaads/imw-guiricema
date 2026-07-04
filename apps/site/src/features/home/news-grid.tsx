@@ -9,7 +9,9 @@ import { apiClient } from '../../lib/api-client'
 import type { PostResponse } from '../../types/api'
 
 async function fetchNews(): Promise<PostResponse[]> {
-  const { data } = await apiClient.get<PostResponse[]>('/posts', { params: { type: 'news' } })
+  const { data } = await apiClient.get<PostResponse[]>('/posts', {
+    params: { type: 'news' },
+  })
   return data
 }
 
@@ -51,8 +53,12 @@ function NewsCard({ post, delayMs }: NewsCardProps) {
         ) : (
           <div className="news-thumb relative h-40 overflow-hidden rounded-sm bg-gradient-to-br from-gold to-terracotta opacity-90" />
         )}
-        <h3 className="mb-1.5 mt-3.5 font-display text-[1.05rem] font-medium text-ink">{post.title}</h3>
-        <p className="text-[0.86rem] leading-relaxed text-[#5B6072]">{post.description}</p>
+        <h3 className="mb-1.5 mt-3.5 font-display text-[1.05rem] font-medium text-ink">
+          {post.title}
+        </h3>
+        <p className="text-[0.86rem] leading-relaxed text-[#5B6072]">
+          {post.description}
+        </p>
       </article>
     </Reveal>
   )
@@ -70,7 +76,9 @@ export default function NewsGrid() {
     <section id="noticias" className="bg-white px-[6vw] py-[5.5rem]">
       <div className="mx-auto max-w-[1180px]">
         <Reveal className="mb-10">
-          <span className="font-mono text-xs uppercase tracking-[0.12em] text-gold">Notícias</span>
+          <span className="font-mono text-xs uppercase tracking-[0.12em] text-gold">
+            Notícias
+          </span>
           <h2 className="font-display text-[clamp(1.6rem,3vw,2.2rem)] font-medium text-ink">
             Últimas da comunidade
           </h2>
@@ -89,7 +97,10 @@ export default function NewsGrid() {
         )}
 
         {status === 'error' && (
-          <ErrorFallback onRetry={refetch} title="Não foi possível carregar as notícias" />
+          <ErrorFallback
+            onRetry={refetch}
+            title="Não foi possível carregar as notícias"
+          />
         )}
 
         {status === 'empty' && (

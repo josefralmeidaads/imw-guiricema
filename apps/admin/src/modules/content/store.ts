@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+
 import type { CarouselImageDto, PostDto } from './types'
 
 /**
@@ -52,16 +53,21 @@ export const useContentUiStore = create<ContentUiState>((set) => ({
   postSheet: { open: false, post: null },
   openCreatePost: () => set({ postSheet: { open: true, post: null } }),
   openEditPost: (post) => set({ postSheet: { open: true, post } }),
-  closePostSheet: () => set((state) => ({ postSheet: { ...state.postSheet, open: false } })),
+  closePostSheet: () =>
+    set((state) => ({ postSheet: { ...state.postSheet, open: false } })),
 
   postToDelete: null,
   requestDeletePost: (post) => set({ postToDelete: post }),
   cancelDeletePost: () => set({ postToDelete: null }),
 
   carouselSheet: { open: false, item: null },
-  openCreateCarouselImage: () => set({ carouselSheet: { open: true, item: null } }),
+  openCreateCarouselImage: () =>
+    set({ carouselSheet: { open: true, item: null } }),
   openEditCarouselImage: (item) => set({ carouselSheet: { open: true, item } }),
-  closeCarouselSheet: () => set((state) => ({ carouselSheet: { ...state.carouselSheet, open: false } })),
+  closeCarouselSheet: () =>
+    set((state) => ({
+      carouselSheet: { ...state.carouselSheet, open: false },
+    })),
 
   carouselItemToDelete: null,
   requestDeleteCarouselImage: (item) => set({ carouselItemToDelete: item }),

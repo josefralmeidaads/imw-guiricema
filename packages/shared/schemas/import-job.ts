@@ -3,7 +3,12 @@ import { z } from 'zod'
 export const importJobTypeSchema = z.enum(['worship_service', 'monthly_report'])
 export type ImportJobType = z.infer<typeof importJobTypeSchema>
 
-export const importJobStatusSchema = z.enum(['queued', 'processing', 'done', 'failed'])
+export const importJobStatusSchema = z.enum([
+  'queued',
+  'processing',
+  'done',
+  'failed',
+])
 export type ImportJobStatus = z.infer<typeof importJobStatusSchema>
 
 export const importJobErrorSchema = z.object({
@@ -25,7 +30,9 @@ export const importJobStatusResponseSchema = z.object({
   errorLog: z.array(importJobErrorSchema).nullable(),
   finishedAt: z.coerce.date().nullable(),
 })
-export type ImportJobStatusResponse = z.infer<typeof importJobStatusResponseSchema>
+export type ImportJobStatusResponse = z.infer<
+  typeof importJobStatusResponseSchema
+>
 
 // Resposta de POST /financeiro/imports. Duas formas possíveis (união
 // discriminada por `duplicate`):
@@ -37,15 +44,22 @@ export const importJobUploadAcceptedSchema = z.object({
   duplicate: z.literal(false),
   jobId: z.string().uuid(),
 })
-export type ImportJobUploadAccepted = z.infer<typeof importJobUploadAcceptedSchema>
+export type ImportJobUploadAccepted = z.infer<
+  typeof importJobUploadAcceptedSchema
+>
 
-export const importJobUploadDuplicateSchema = importJobStatusResponseSchema.extend({
-  duplicate: z.literal(true),
-})
-export type ImportJobUploadDuplicate = z.infer<typeof importJobUploadDuplicateSchema>
+export const importJobUploadDuplicateSchema =
+  importJobStatusResponseSchema.extend({
+    duplicate: z.literal(true),
+  })
+export type ImportJobUploadDuplicate = z.infer<
+  typeof importJobUploadDuplicateSchema
+>
 
 export const importJobUploadResponseSchema = z.union([
   importJobUploadAcceptedSchema,
   importJobUploadDuplicateSchema,
 ])
-export type ImportJobUploadResponse = z.infer<typeof importJobUploadResponseSchema>
+export type ImportJobUploadResponse = z.infer<
+  typeof importJobUploadResponseSchema
+>
