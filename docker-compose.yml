@@ -33,11 +33,46 @@ services:
       timeout: 5s
       retries: 10
 
-  # api, admin e site voltam aqui quando cada app tiver um entrypoint real
-  # (apps/api/src/main.ts, apps/admin/vite.config.ts+index.html,
-  # apps/site/vite.config.ts+index.html) e os respectivos Dockerfile —
-  # até lá, build via `docker compose up --build` falharia por falta de
-  # entrypoint, não por erro de configuração do Docker.
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://imw:imw_dev_password@postgres:5432/imw_guiricema
+      REDIS_URL: redis://:imw_dev_password@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env antes de subir via compose}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID no .env antes de subir via compose}
+      PORT: "3000"
+    ports: ["3000:3000"]
+    volumes: ["financeiro_uploads:/app/apps/api/uploads/financeiro"]
+
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID no .env antes de subir via compose}
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["5173:80"]
+
+  site:
+    build:
+      context: .
+      dockerfile: apps/site/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["4173:80"]
 
 volumes:
   postgres_data:

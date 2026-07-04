@@ -1,0 +1,127 @@
+name: CI
+
+# Path filters: mudança em packages/shared (contrato compartilhado) dispara
+# lint/typecheck/test/build dos 3 apps; mudança isolada num app só roda o
+# pipeline daquele app (ver docs/00-plano-mestre-imw-guiricema.md, seção 3).
+on:
+  push:
+    branches: [main, homolog]
+  pull_request:
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "9"
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      shared: ${{ steps.filter.outputs.shared }}
+      site: ${{ steps.filter.outputs.site }}
+      admin: ${{ steps.filter.outputs.admin }}
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared:
+              - 'packages/shared/**'
+            ui-kit:
+              - 'packages/ui-kit/**'
+            site:
+              - 'apps/site/**'
+            admin:
+              - 'apps/admin/**'
+            api:
+              - 'apps/api/**'
+
+  site:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: "pnpm" }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @imw/site run typecheck
+      # Sem passo de lint: o script "lint" (eslint src) existe no
+      # package.json mas eslint nunca foi instalado no monorepo — rodaria
+      # vermelho sempre, independente do código. Reintroduzir quando o
+      # eslint compartilhado da raiz (CLAUDE.md) for configurado de verdade.
+      - run: pnpm --filter @imw/site run build
+
+  admin:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs['ui-kit'] == 'true' || needs.changes.outputs.admin == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: "pnpm" }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @imw/admin run typecheck
+      - run: pnpm --filter @imw/admin run test
+      - run: pnpm --filter @imw/admin run build
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: "pnpm" }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @imw/api run typecheck
+      # Testes de integração usam repositórios fake em memória
+      # (buildTestApp) — sem Postgres/Redis reais no runner.
+      - run: pnpm --filter @imw/api run test
+
+  # Smoke test dos Dockerfiles — builda as 3 imagens (sem publicar em
+  # registry nenhum ainda) pra travar quebra de build de imagem no PR, não
+  # só em deploy.
+  docker-build:
+    needs: [changes, site, admin, api]
+    if: |
+      always() &&
+      !cancelled() &&
+      (needs.changes.outputs.shared == 'true' || needs.changes.outputs.site == 'true' || needs.changes.outputs.admin == 'true' || needs.changes.outputs.api == 'true') &&
+      (needs.site.result == 'success' || needs.site.result == 'skipped') &&
+      (needs.admin.result == 'success' || needs.admin.result == 'skipped') &&
+      (needs.api.result == 'success' || needs.api.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build api image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: false
+      - name: Build admin image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/admin/Dockerfile
+          push: false
+          build-args: |
+            VITE_API_URL=http://localhost:3000
+            VITE_GOOGLE_CLIENT_ID=ci-placeholder
+      - name: Build site image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/site/Dockerfile
+          push: false
+          build-args: |
+            VITE_API_URL=http://localhost:3000

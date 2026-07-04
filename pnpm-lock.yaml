@@ -163,6 +163,9 @@ importers:
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
+      tsx:
+        specifier: ^4.16.0
+        version: 4.22.5
       typeorm:
         specifier: ^0.3.20
         version: 0.3.30(ioredis@5.11.1)(pg@8.22.0)
@@ -185,9 +188,6 @@ importers:
       jszip:
         specifier: ^3.10.1
         version: 3.10.1
-      tsx:
-        specifier: ^4.16.0
-        version: 4.22.5
       typescript:
         specifier: ^5.5.0
         version: 5.9.3
