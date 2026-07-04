@@ -172,7 +172,7 @@ export default function EventsCarousel() {
                     <span className="mt-3 flex items-center gap-1 font-mono text-[0.74rem] text-sage">
                       <MapPin
                         className="h-3.5 w-3.5"
-                        strokeWidth={2}
+                        strokeWidth={1.75}
                         aria-hidden="true"
                       />
                       {post.eventLocation}
@@ -191,7 +191,7 @@ export default function EventsCarousel() {
             >
               <ChevronLeft
                 className="h-4 w-4"
-                strokeWidth={2}
+                strokeWidth={1.75}
                 aria-hidden="true"
               />
             </button>
@@ -203,7 +203,7 @@ export default function EventsCarousel() {
             >
               <ChevronRight
                 className="h-4 w-4"
-                strokeWidth={2}
+                strokeWidth={1.75}
                 aria-hidden="true"
               />
             </button>

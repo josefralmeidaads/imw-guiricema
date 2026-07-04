@@ -25,7 +25,11 @@ export function Marquee() {
             key={`${item}-${index}`}
             className="flex items-center gap-2 font-mono text-[0.76rem] font-bold tracking-[0.04em]"
           >
-            <Sparkle className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+            <Sparkle
+              className="h-3 w-3"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             {item}
           </span>
         ))}

@@ -37,7 +37,7 @@ export function ErrorFallback({
         onClick={onRetry}
         className="mt-2"
       >
-        <RotateCw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+        <RotateCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         Tentar novamente
       </Button>
     </div>

@@ -25,7 +25,7 @@ React 18 + TypeScript + Vite + React Hook Form + Zod + Axios + Shadcn (uso exten
 ## Estado global
 - `AuthContext` (`useContext`) — usuário logado, role, funções de login/logout. Único Context real do app; qualquer outra necessidade de estado compartilhado vai para Zustand ou Redux, não para mais um Context.
 - Zustand — estado de UI: Sheet de edição aberto/fechado, filtros de tabela ativos, tab selecionada.
-- Redux Toolkit — fila de `ImportJob` em andamento (múltiplos imports simultâneos, cada um com progresso via WebSocket) e o wizard de lançamento manual (Formulário A/B).
+- Redux Toolkit — fila de `ImportJob` em andamento (múltiplos imports simultâneos, cada um com progresso via WebSocket). Único uso real hoje; o formulário de lançamento manual (Formulário A/B) acabou não precisando de Redux — React Hook Form já governa o estado de cada Sheet sozinho, sem outro componente distante precisando ler esse estado. Não force Redux nesse formulário só porque o plano original previa isso.
 
 ## Estados de UI
 Toda tela que busca dado (posts, lançamentos, dashboard) implementa `Skeleton` (Shadcn) no formato do conteúdo final, empty state com ícone Lucide (`Inbox`, `FileText`) e mensagem específica, e fallback de erro com botão de retry.

@@ -212,9 +212,9 @@ function DeltaIndicator({
       }
     >
       {isPositive ? (
-        <ArrowUp size={14} strokeWidth={2} aria-hidden="true" />
+        <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <ArrowDown size={14} strokeWidth={2} aria-hidden="true" />
+        <ArrowDown size={14} strokeWidth={1.75} aria-hidden="true" />
       )}
       {Math.abs(delta).toFixed(1)}%
     </span>
