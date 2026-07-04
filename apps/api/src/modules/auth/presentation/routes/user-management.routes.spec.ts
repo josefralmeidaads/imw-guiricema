@@ -64,6 +64,84 @@ describe('GET /admin/users', () => {
   })
 })
 
+describe('POST /admin/users', () => {
+  it('retorna 401 sem header Authorization', async () => {
+    const { app } = await buildTestApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/users',
+      payload: { name: 'Tesoureiro Novo', email: 'tesoureiro@example.com', password: 'senha12345', role: 'financial_manager' },
+    })
+
+    expect(response.statusCode).toBe(401)
+  })
+
+  it('retorna 403 quando quem chama não é super_admin', async () => {
+    const { app, tokenService } = await buildTestApp()
+    const token = tokenService.signAccessToken({ sub: randomUUID(), role: 'content_admin' })
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/users',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { name: 'Tesoureiro Novo', email: 'tesoureiro@example.com', password: 'senha12345', role: 'financial_manager' },
+    })
+
+    expect(response.statusCode).toBe(403)
+  })
+
+  it('cria o usuário já com o role do payload (não null), sem devolver sessão', async () => {
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({ users: [superAdmin] })
+    const token = tokenService.signAccessToken({ sub: superAdmin.id, role: 'super_admin' })
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/users',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        name: 'Tesoureiro Novo',
+        email: 'tesoureiro@example.com',
+        password: 'senha12345',
+        role: 'financial_manager',
+      },
+    })
+
+    expect(response.statusCode).toBe(201)
+    const body = response.json() as { role: string | null; passwordHash?: string }
+    expect(body.role).toBe('financial_manager')
+    expect(body.passwordHash).toBeUndefined()
+    expect(response.cookies.some((cookie) => cookie.name === 'refresh_token')).toBe(false)
+
+    const stored = await userRepository.findByEmail('tesoureiro@example.com')
+    expect(stored?.role).toBe('financial_manager')
+  })
+
+  it('retorna 409 e não cria duplicata quando o e-mail já está cadastrado', async () => {
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const existing = buildUser({ email: 'ja.existe@example.com' })
+    const { app, tokenService, userRepository } = await buildTestApp({ users: [superAdmin, existing] })
+    const token = tokenService.signAccessToken({ sub: superAdmin.id, role: 'super_admin' })
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/users',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        name: 'Outra Pessoa',
+        email: 'ja.existe@example.com',
+        password: 'senha12345',
+        role: 'content_admin',
+      },
+    })
+
+    expect(response.statusCode).toBe(409)
+    const allUsers = await userRepository.findAll()
+    expect(allUsers.filter((user) => user.email === 'ja.existe@example.com')).toHaveLength(1)
+  })
+})
+
 describe('PATCH /admin/users/:id/role', () => {
   it('retorna 403 quando quem chama não é super_admin', async () => {
     const pending = buildUser({ role: null })

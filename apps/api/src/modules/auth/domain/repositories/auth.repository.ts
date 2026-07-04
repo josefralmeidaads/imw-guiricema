@@ -7,7 +7,15 @@ export interface CreateUserInput {
   passwordHash: string | null
   /** null = usuário nasceu via cadastro local (ainda não linkado ao Google). */
   googleId: string | null
-  /** Sempre null na criação (ver specs/cadastro-usuario-google-oauth.md) — nunca aceitar role vindo do cliente. */
+  /**
+   * `null` quando vem do cadastro público (RegisterUserUseCase/
+   * GoogleLoginUseCase, ver specs/cadastro-usuario-google-oauth.md — nunca
+   * aceitar role vindo do cliente numa rota pública). Não-null quando vem de
+   * CreateUserUseCase (ver specs/criacao-usuarios-admin.md — só super_admin
+   * chega lá, decidindo o role conscientemente). A responsabilidade de nunca
+   * aceitar role de cliente numa rota pública é do use case/schema chamador,
+   * não deste repositório.
+   */
   role: UserRole | null
 }
 

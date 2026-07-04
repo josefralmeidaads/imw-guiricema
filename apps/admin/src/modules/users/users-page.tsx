@@ -1,6 +1,7 @@
 import type { UserRole } from '@imw/shared'
 import {
   Badge,
+  Button,
   Card,
   EmptyState,
   ErrorFallback,
@@ -17,8 +18,10 @@ import {
   TableHeader,
   TableRow,
 } from '@imw/ui-kit'
-import { Users } from 'lucide-react'
+import { UserPlus, Users } from 'lucide-react'
+import { useState } from 'react'
 import { useAuth } from '../auth/auth-context'
+import { CreateUserSheet } from './components/create-user-sheet'
 import { useUsers } from './hooks/use-users'
 
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
@@ -67,7 +70,8 @@ function UsersTableSkeleton() {
  */
 export function UsersPage() {
   const { user: loggedInUser } = useAuth()
-  const { users, status, reload, updateRole } = useUsers()
+  const { users, status, reload, updateRole, createUser } = useUsers()
+  const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false)
 
   const handleRoleChange = (id: string, role: UserRole): void => {
     void updateRole(id, role)
@@ -75,12 +79,20 @@ export function UsersPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-lg font-semibold text-ink">Usuários</h2>
-        <p className="text-sm text-muted">
-          Aprove cadastros pendentes e gerencie o perfil de acesso de cada usuário.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-ink">Usuários</h2>
+          <p className="text-sm text-muted">
+            Aprove cadastros pendentes e gerencie o perfil de acesso de cada usuário.
+          </p>
+        </div>
+        <Button variant="secondary" onClick={() => setIsCreateSheetOpen(true)}>
+          <UserPlus size={18} strokeWidth={1.75} aria-hidden="true" />
+          Novo usuário
+        </Button>
       </div>
+
+      <CreateUserSheet open={isCreateSheetOpen} onOpenChange={setIsCreateSheetOpen} createUser={createUser} />
 
       <Card>
         {status === 'error' ? (

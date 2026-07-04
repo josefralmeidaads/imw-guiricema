@@ -13,6 +13,7 @@ import { RegisterUserUseCase } from '../modules/auth/application/use-cases/regis
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
+import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
 import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
@@ -107,6 +108,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
   const userManagementController = new UserManagementController(
     new ListUsersUseCase(userRepository),
     new UpdateUserRoleUseCase(userRepository),
+    new CreateUserUseCase(userRepository, passwordHasher),
   )
 
   const worshipServiceRepository = new FakeWorshipServiceRepository()

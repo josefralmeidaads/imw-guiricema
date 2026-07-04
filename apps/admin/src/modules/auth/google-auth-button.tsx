@@ -15,6 +15,14 @@ let hasInitialized = false
 export interface GoogleAuthButtonProps {
   /** "Entrar com Google" na LoginPage, "Cadastrar com Google" na RegisterPage. */
   label: string
+  /**
+   * Chamado de forma síncrona assim que o Google devolve um credential
+   * válido, antes de `loginWithGoogle` ser disparado. Usado pela
+   * RegisterPage pra distinguir "acabei de autenticar aqui agora" de uma
+   * sessão já existente restaurada ao montar a página (ver register-page.tsx)
+   * — LoginPage não precisa dessa distinção e não passa a prop.
+   */
+  onCredential?: () => void
 }
 
 /**
@@ -32,7 +40,7 @@ export interface GoogleAuthButtonProps {
  * botão custom (complexidade não justificada aqui, e de qualquer forma
  * intestável neste ambiente sem um Client ID real do Google Cloud Console).
  */
-export function GoogleAuthButton({ label }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({ label, onCredential }: GoogleAuthButtonProps) {
   const scriptStatus = useGoogleIdentityScript()
   const { loginWithGoogle } = useAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -43,6 +51,7 @@ export function GoogleAuthButton({ label }: GoogleAuthButtonProps) {
   // por isso vive numa ref em vez de ser recriado a cada chamada de `initialize`.
   const handleCredentialRef = useRef<(idToken: string) => void>(() => {})
   handleCredentialRef.current = (idToken: string) => {
+    onCredential?.()
     setIsSubmitting(true)
     setError(null)
     loginWithGoogle(idToken)

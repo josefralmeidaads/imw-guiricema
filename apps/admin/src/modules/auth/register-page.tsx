@@ -3,14 +3,14 @@ import { registerUserSchema, type RegisterUserDto } from '@imw/shared'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label } from '@imw/ui-kit'
 import axios from 'axios'
 import { UserPlus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth-context'
 import { GoogleAuthButton } from './google-auth-button'
 
 export function RegisterPage() {
-  const { status, registerLocal } = useAuth()
+  const { status, registerLocal, logout } = useAuth()
   const navigate = useNavigate()
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -20,21 +20,43 @@ export function RegisterPage() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterUserDto>({ resolver: zodResolver(registerUserSchema) })
 
-  // Já autenticado (mesmo pendente, com role: null) não deve ver o cadastro
-  // de novo — o RoleGuard já cuida de mandar quem tem role: null pra
-  // /pendente, então "/" é sempre o destino certo daqui.
-  if (status === 'authenticated') {
+  // Cadastro (local ou Google) deixa a sessão autenticada por baixo dos panos
+  // (mesmo shape de resposta do login), mas não queremos manter essa sessão:
+  // o usuário deve ver a confirmação e entrar de propósito depois (ver
+  // specs/criacao-usuarios-admin.md). `justRegisteredRef` marca que a
+  // transição pra "authenticated" foi causada por uma submissão NESTA
+  // página — distingue de uma sessão pré-existente restaurada ao montar
+  // (ex.: alguém navega direto pra /cadastro já logado), caso em que o early
+  // return abaixo deve mandar pra "/" normalmente, sem deslogar ninguém.
+  const justRegisteredRef = useRef(false)
+
+  useEffect(() => {
+    if (status !== 'authenticated' || !justRegisteredRef.current) return
+    justRegisteredRef.current = false
+    void logout().then(() => navigate('/login', { replace: true, state: { registered: true } }))
+  }, [status, logout, navigate])
+
+  if (status === 'authenticated' && !justRegisteredRef.current) {
     return <Navigate to="/" replace />
   }
 
   const onSubmit = handleSubmit(async (data) => {
     setFormError(null)
     try {
+      justRegisteredRef.current = true
       await registerLocal(data)
-      navigate('/', { replace: true })
+      // Redirecionamento acontece no efeito acima, assim que `status` virar
+      // "authenticated" (o logout precisa terminar antes de navegar).
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 409) {
-        setFormError('Já existe uma conta com este e-mail.')
+      justRegisteredRef.current = false
+      if (!axios.isAxiosError(error)) {
+        setFormError('Não foi possível criar a conta. Tente novamente em instantes.')
+      } else if (!error.response) {
+        setFormError('Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.')
+      } else if (error.response.status === 409) {
+        setFormError('Já existe uma conta com este e-mail. Tente entrar em vez de cadastrar.')
+      } else if (error.response.status === 429) {
+        setFormError('Muitas tentativas seguidas. Aguarde um instante e tente novamente.')
       } else {
         setFormError('Não foi possível criar a conta. Tente novamente em instantes.')
       }
@@ -89,7 +111,12 @@ export function RegisterPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <GoogleAuthButton label="Cadastrar com Google" />
+          <GoogleAuthButton
+            label="Cadastrar com Google"
+            onCredential={() => {
+              justRegisteredRef.current = true
+            }}
+          />
 
           <p className="mt-4 text-center text-sm text-muted">
             Já tem conta?{' '}
