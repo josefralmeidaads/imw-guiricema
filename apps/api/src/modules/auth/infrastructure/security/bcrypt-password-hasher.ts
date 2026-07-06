@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt'
+
 import type { PasswordHasher } from '../../domain/services/password-hasher'
 
 const SALT_ROUNDS = 10

@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
+
 import { describe, expect, it } from 'vitest'
+
 import { buildTestApp } from '../../../../test-utils/build-test-app'
 import type { RefreshToken, User } from '../../domain/entities/auth.entities'
 
@@ -26,7 +28,9 @@ function buildUser(overrides: Partial<User> = {}): User {
 describe('POST /auth/refresh', () => {
   it('retorna 401 (sem exceção não tratada) quando o refresh token já está revogado', async () => {
     const user = buildUser()
-    const { app, tokenService, refreshTokenRepository } = await buildTestApp({ users: [user] })
+    const { app, tokenService, refreshTokenRepository } = await buildTestApp({
+      users: [user],
+    })
 
     const rawValue = 'refresh-token-ja-revogado'
     const revokedToken: RefreshToken = {
@@ -50,7 +54,9 @@ describe('POST /auth/refresh', () => {
 
   it('retorna 401 (sem exceção não tratada) quando o refresh token está com expiresAt no passado', async () => {
     const user = buildUser()
-    const { app, tokenService, refreshTokenRepository } = await buildTestApp({ users: [user] })
+    const { app, tokenService, refreshTokenRepository } = await buildTestApp({
+      users: [user],
+    })
 
     const rawValue = 'refresh-token-expirado'
     const expiredToken: RefreshToken = {
@@ -82,7 +88,9 @@ describe('POST /auth/refresh', () => {
 
   it('rotaciona o token e retorna 200 quando o refresh token é válido e ativo', async () => {
     const user = buildUser()
-    const { app, tokenService, refreshTokenRepository } = await buildTestApp({ users: [user] })
+    const { app, tokenService, refreshTokenRepository } = await buildTestApp({
+      users: [user],
+    })
 
     const rawValue = 'refresh-token-valido'
     const validToken: RefreshToken = {
@@ -101,7 +109,10 @@ describe('POST /auth/refresh', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    const body = response.json() as { accessToken: string; user: { id: string; role: string | null } }
+    const body = response.json() as {
+      accessToken: string
+      user: { id: string; role: string | null }
+    }
     expect(body.accessToken).toEqual(expect.any(String))
     expect(body.user.id).toBe(user.id)
 

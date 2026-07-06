@@ -1,4 +1,7 @@
-import type { CarouselImage, Post } from '../../domain/entities/posts-events.entities'
+import type {
+  CarouselImage,
+  Post,
+} from '../../domain/entities/posts-events.entities'
 
 export function postToHttp(post: Post) {
   return {
@@ -27,5 +30,6 @@ export function carouselImageToHttp(image: CarouselImage) {
     order: image.order,
     isActive: image.isActive,
     createdAt: image.createdAt,
+    updatedAt: image.updatedAt,
   }
 }

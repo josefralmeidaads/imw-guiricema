@@ -1,6 +1,12 @@
-import { forwardRef, type ComponentPropsWithoutRef, type ElementRef, type HTMLAttributes } from 'react'
 import * as SheetPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import {
+  type ComponentPropsWithoutRef,
+  type ElementRef,
+  forwardRef,
+  type HTMLAttributes,
+} from 'react'
+
 import { cn } from '../lib/cn'
 
 /**
@@ -28,7 +34,7 @@ export const SheetOverlay = forwardRef<
   <SheetPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-40 bg-ink/40',
+      'bg-ink/40 fixed inset-0 z-40',
       'data-[state=open]:animate-overlay-show data-[state=closed]:animate-overlay-hide',
       className,
     )}
@@ -46,14 +52,14 @@ export const SheetContent = forwardRef<
     <SheetPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-md flex-col gap-4 border-l border-border bg-surface p-6 shadow-lg focus:outline-none',
+        'border-border bg-surface fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-md flex-col gap-4 border-l p-6 shadow-lg focus:outline-none',
         'data-[state=open]:animate-sheet-slide-in data-[state=closed]:animate-sheet-slide-out',
         className,
       )}
       {...props}
     >
       {children}
-      <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm p-1 text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20">
+      <SheetPrimitive.Close className="text-muted hover:bg-subtle hover:text-ink focus-visible:ring-ink/20 absolute top-4 right-4 rounded-sm p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none">
         <X size={18} strokeWidth={1.75} aria-hidden="true" />
         <span className="sr-only">Fechar</span>
       </SheetPrimitive.Close>
@@ -62,12 +68,25 @@ export const SheetContent = forwardRef<
 ))
 SheetContent.displayName = 'SheetContent'
 
-export function SheetHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex flex-col gap-1 pr-6', className)} {...props} />
+export function SheetHeader({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={cn('flex flex-col gap-1 pr-6', className)} {...props} />
+  )
 }
 
-export function SheetFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mt-auto flex items-center gap-3 pt-4', className)} {...props} />
+export function SheetFooter({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn('mt-auto flex items-center gap-3 pt-4', className)}
+      {...props}
+    />
+  )
 }
 
 export const SheetTitle = forwardRef<
@@ -76,7 +95,7 @@ export const SheetTitle = forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
-    className={cn('font-display text-lg font-semibold text-ink', className)}
+    className={cn('font-display text-ink text-lg font-semibold', className)}
     {...props}
   />
 ))
@@ -86,6 +105,10 @@ export const SheetDescription = forwardRef<
   ElementRef<typeof SheetPrimitive.Description>,
   ComponentPropsWithoutRef<typeof SheetPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <SheetPrimitive.Description ref={ref} className={cn('text-sm text-muted', className)} {...props} />
+  <SheetPrimitive.Description
+    ref={ref}
+    className={cn('text-muted text-sm', className)}
+    {...props}
+  />
 ))
 SheetDescription.displayName = 'SheetDescription'

@@ -1,7 +1,11 @@
 import { DataSource, Repository } from 'typeorm'
-import type { CreateRefreshTokenInput, RefreshTokenRepository } from '../../domain/repositories/auth.repository'
-import type { RefreshToken } from '../../domain/entities/auth.entities'
+
 import { RefreshTokenEntity } from '../../../../database/entities/refresh-token.entity'
+import type { RefreshToken } from '../../domain/entities/auth.entities'
+import type {
+  CreateRefreshTokenInput,
+  RefreshTokenRepository,
+} from '../../domain/repositories/auth.repository'
 import { toDomainRefreshToken } from './mappers'
 
 export class RefreshTokenTypeOrmRepository implements RefreshTokenRepository {
@@ -28,11 +32,17 @@ export class RefreshTokenTypeOrmRepository implements RefreshTokenRepository {
   }
 
   async revokeIfActive(id: string): Promise<boolean> {
-    const result = await this.refreshTokens.update({ id, revoked: false }, { revoked: true })
+    const result = await this.refreshTokens.update(
+      { id, revoked: false },
+      { revoked: true },
+    )
     return (result.affected ?? 0) > 0
   }
 
   async revokeAllForUser(userId: string): Promise<void> {
-    await this.refreshTokens.update({ userId, revoked: false }, { revoked: true })
+    await this.refreshTokens.update(
+      { userId, revoked: false },
+      { revoked: true },
+    )
   }
 }

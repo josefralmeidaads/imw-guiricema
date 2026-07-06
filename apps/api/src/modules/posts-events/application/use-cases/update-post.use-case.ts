@@ -1,6 +1,9 @@
-import type { PostRepository, UpdatePostInput } from '../../domain/repositories/posts-events.repository'
-import type { Post } from '../../domain/entities/posts-events.entities'
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { Post } from '../../domain/entities/posts-events.entities'
+import type {
+  PostRepository,
+  UpdatePostInput,
+} from '../../domain/repositories/posts-events.repository'
 
 interface Input {
   id: string

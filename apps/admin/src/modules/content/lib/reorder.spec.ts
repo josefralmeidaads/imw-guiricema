@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildReorderPayload } from './reorder'
+
 import type { CarouselImageDto } from '../types'
+import { buildReorderPayload } from './reorder'
 
 /**
  * Ver specs/posts-eventos-crud.md, critério de aceite 3: "Reordenar 5 itens
@@ -50,7 +51,10 @@ describe('buildReorderPayload', () => {
   })
 
   it('recalcula o order de TODOS os itens da lista (0..N-1), mesmo os que não mudaram de posição', () => {
-    const items: CarouselImageDto[] = [buildItem({ id: 'a', order: 0 }), buildItem({ id: 'b', order: 1 })]
+    const items: CarouselImageDto[] = [
+      buildItem({ id: 'a', order: 0 }),
+      buildItem({ id: 'b', order: 1 }),
+    ]
 
     const payload = buildReorderPayload(items)
 

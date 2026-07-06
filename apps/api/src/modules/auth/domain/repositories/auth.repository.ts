@@ -1,8 +1,42 @@
-import type { RefreshToken, User } from '../entities/auth.entities'
+import type { RefreshToken, User, UserRole } from '../entities/auth.entities'
+
+export interface CreateUserInput {
+  name: string
+  email: string
+  /** null = usuário nasceu via Google OAuth (sem senha local). */
+  passwordHash: string | null
+  /** null = usuário nasceu via cadastro local (ainda não linkado ao Google). */
+  googleId: string | null
+  /**
+   * `null` quando vem do cadastro público (RegisterUserUseCase/
+   * GoogleLoginUseCase, ver specs/cadastro-usuario-google-oauth.md — nunca
+   * aceitar role vindo do cliente numa rota pública). Não-null quando vem de
+   * CreateUserUseCase (ver specs/criacao-usuarios-admin.md — só super_admin
+   * chega lá, decidindo o role conscientemente). A responsabilidade de nunca
+   * aceitar role de cliente numa rota pública é do use case/schema chamador,
+   * não deste repositório.
+   */
+  role: UserRole | null
+}
 
 export interface UserRepository {
   findByEmail(email: string): Promise<User | null>
   findById(id: string): Promise<User | null>
+  findByGoogleId(googleId: string): Promise<User | null>
+  /** Usado por GET /admin/users (ver ListUsersUseCase) — sem paginação, volume de usuários é baixo neste sistema. */
+  findAll(): Promise<User[]>
+  /**
+   * Cria com isActive: true (default da coluna, ver UserEntity). Deve
+   * traduzir violação de unique constraint (email ou googleId) num
+   * ConflictError de domínio — nunca deixar QueryFailedError cru vazar (ver
+   * RegisterUserUseCase/GoogleLoginUseCase, que fazem uma pré-checagem via
+   * findByEmail mas dependem deste catch pra corrida concorrente).
+   */
+  create(input: CreateUserInput): Promise<User>
+  /** Linka uma conta local existente a uma conta Google (GoogleLoginUseCase) — nunca cria usuário duplicado quando o e-mail já bate. */
+  linkGoogleId(id: string, googleId: string): Promise<User>
+  /** UpdateUserRoleUseCase — só chamado depois de validar a regra de self-demote no domain, nunca no controller. */
+  updateRole(id: string, role: UserRole): Promise<User>
   touchLastLogin(id: string): Promise<void>
 }
 

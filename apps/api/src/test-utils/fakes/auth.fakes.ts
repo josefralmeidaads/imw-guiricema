@@ -1,10 +1,25 @@
 import { randomUUID } from 'node:crypto'
+
+import type {
+  RefreshToken,
+  User,
+  UserRole,
+} from '../../modules/auth/domain/entities/auth.entities'
 import type {
   CreateRefreshTokenInput,
+  CreateUserInput,
   RefreshTokenRepository,
   UserRepository,
 } from '../../modules/auth/domain/repositories/auth.repository'
-import type { RefreshToken, User } from '../../modules/auth/domain/entities/auth.entities'
+import type {
+  GoogleIdTokenPayload,
+  GoogleIdTokenVerifier,
+} from '../../modules/auth/domain/services/google-id-token-verifier'
+import {
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../../shared-kernel/errors/domain-errors'
 
 /**
  * Implementação em memória de UserRepository — usada só em testes de
@@ -28,6 +43,65 @@ export class FakeUserRepository implements UserRepository {
 
   async findById(id: string): Promise<User | null> {
     return this.users.get(id) ?? null
+  }
+
+  async findByGoogleId(googleId: string): Promise<User | null> {
+    for (const user of this.users.values()) {
+      if (user.googleId === googleId) return user
+    }
+    return null
+  }
+
+  async findAll(): Promise<User[]> {
+    return Array.from(this.users.values())
+  }
+
+  async create(input: CreateUserInput): Promise<User> {
+    // Mesma checagem de unicidade que o unique index real de UserEntity —
+    // ver isUniqueViolation em UserTypeOrmRepository.create().
+    const emailTaken = await this.findByEmail(input.email)
+    if (emailTaken) {
+      throw new ConflictError('Já existe uma conta com este e-mail')
+    }
+    if (input.googleId) {
+      const googleIdTaken = await this.findByGoogleId(input.googleId)
+      if (googleIdTaken) {
+        throw new ConflictError('Já existe uma conta com este e-mail')
+      }
+    }
+
+    const user: User = {
+      id: randomUUID(),
+      name: input.name,
+      email: input.email,
+      passwordHash: input.passwordHash,
+      googleId: input.googleId,
+      role: input.role,
+      isActive: true,
+      lastLoginAt: null,
+    }
+    this.users.set(user.id, user)
+    return user
+  }
+
+  async linkGoogleId(id: string, googleId: string): Promise<User> {
+    const user = this.users.get(id)
+    if (!user) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    const updated = { ...user, googleId }
+    this.users.set(id, updated)
+    return updated
+  }
+
+  async updateRole(id: string, role: UserRole): Promise<User> {
+    const user = this.users.get(id)
+    if (!user) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    const updated = { ...user, role }
+    this.users.set(id, updated)
+    return updated
   }
 
   async touchLastLogin(id: string): Promise<void> {
@@ -87,5 +161,44 @@ export class FakeRefreshTokenRepository implements RefreshTokenRepository {
 
   add(token: RefreshToken): void {
     this.tokens.set(token.id, token)
+  }
+}
+
+/**
+ * Fake de GoogleIdTokenVerifier — evita mockar OAuth2Client (classe de
+ * terceiro) diretamente nos testes; a camada de application já depende só
+ * da porta de domínio (ver google-id-token-verifier.ts), então testar contra
+ * essa porta com uma implementação fake é o caminho mais simples e mais
+ * alinhado ao resto do módulo (mesmo espírito de FakeImportQueuePort em
+ * financeiro.fakes.ts, que evita mockar bullmq diretamente).
+ *
+ * `setNextPayload`/`setNextError` configuram o resultado da PRÓXIMA chamada
+ * a `verify()` — suficiente pros testes de rota, que fazem uma chamada por
+ * vez.
+ */
+export class FakeGoogleIdTokenVerifier implements GoogleIdTokenVerifier {
+  private nextPayload: GoogleIdTokenPayload | null = null
+  private nextError: Error | null = null
+
+  setNextPayload(payload: GoogleIdTokenPayload): void {
+    this.nextPayload = payload
+    this.nextError = null
+  }
+
+  setNextInvalid(): void {
+    this.nextError = new UnauthorizedError(
+      'Token do Google inválido ou expirado',
+    )
+    this.nextPayload = null
+  }
+
+  async verify(_idToken: string): Promise<GoogleIdTokenPayload> {
+    if (this.nextError) {
+      throw this.nextError
+    }
+    if (!this.nextPayload) {
+      throw new UnauthorizedError('Token do Google inválido ou expirado')
+    }
+    return this.nextPayload
   }
 }

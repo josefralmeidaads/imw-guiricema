@@ -1,0 +1,114 @@
+name: CD
+
+# Roda depois do workflow "CI" (.github/workflows/ci.yml) terminar, e só
+# segue com o deploy se: (a) o CI passou (conclusion == success) e (b) o
+# commit é da branch main. `homolog` não tem deploy próprio (ver
+# specs/deploy-hostinger-cd.md) — só o CI roda lá.
+#
+# workflow_run (em vez de um `on: push` direto neste mesmo arquivo) garante
+# que o CD nunca dispara em paralelo com o CI nem builda/publica imagem de
+# um commit que ainda não passou em lint/typecheck/test/build — ver skill
+# production-deploy-pipeline, item 1 ("CI verde primeiro").
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_OWNER: josefralmeidaads
+  # Domínios de produção (ver specs/deploy-hostinger-cd.md, topologia) —
+  # embutidos em build-time no bundle do admin/site (Vite bake, ver
+  # apps/admin/Dockerfile e apps/site/Dockerfile). DNS ainda não resolve
+  # para esses domínios no momento em que este workflow foi escrito — isso
+  # não impede build/push da imagem, só o tráfego real até o Caddy validar
+  # TLS (ver pendências no relatório do infra-specialist).
+  PROD_API_URL: https://api.imwguiricema.com.br
+
+jobs:
+  deploy:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # Checkout do EXATO commit que passou no CI (head_sha do workflow_run),
+      # nunca do HEAD atual da branch — evita builda/deploy de um commit
+      # posterior que ainda não rodou CI.
+      - name: Checkout do commit avaliado pelo CI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Login no GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Build + push tageados pelo SHA do commit (nunca "latest" como única
+      # tag — ver skill production-deploy-pipeline, item 2). O mesmo SHA é
+      # passado ao infra/deploy.sh mais abaixo.
+      - name: Build e push da imagem da API
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/imw-guiricema-api:${{ github.event.workflow_run.head_sha }}
+
+      - name: Build e push da imagem do admin
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/admin/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/imw-guiricema-admin:${{ github.event.workflow_run.head_sha }}
+          build-args: |
+            VITE_API_URL=${{ env.PROD_API_URL }}
+            VITE_GOOGLE_CLIENT_ID=${{ secrets.PROD_GOOGLE_CLIENT_ID }}
+
+      - name: Build e push da imagem do site
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/site/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/imw-guiricema-site:${{ github.event.workflow_run.head_sha }}
+          build-args: |
+            VITE_API_URL=${{ env.PROD_API_URL }}
+
+      # Sincroniza SÓ os 3 arquivos de infra que o servidor precisa — nunca
+      # o .env (esse é gerado uma vez no servidor e nunca versionado/nunca
+      # trafega pelo Actions, ver infra/CLAUDE.md e specs/deploy-hostinger-cd.md).
+      - name: Sincroniza docker-compose.prod.yml / Caddyfile / deploy.sh no servidor
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "infra/docker-compose.prod.yml,infra/Caddyfile,infra/deploy.sh"
+          target: "/opt/imw-guiricema"
+          strip_components: 1
+
+      # Executa o deploy propriamente dito: pull + up -d + healthcheck em
+      # /health + rollback automático se falhar (ver infra/deploy.sh). O
+      # script nunca recebe secret nenhum por aqui — só o SHA da tag; os
+      # secrets de aplicação (JWT_SECRET, POSTGRES_PASSWORD, GOOGLE_CLIENT_ID)
+      # já estão no .env do servidor, lidos localmente pelo docker compose.
+      - name: Deploy via SSH (infra/deploy.sh)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+            chmod +x /opt/imw-guiricema/deploy.sh
+            /opt/imw-guiricema/deploy.sh ${{ github.event.workflow_run.head_sha }}

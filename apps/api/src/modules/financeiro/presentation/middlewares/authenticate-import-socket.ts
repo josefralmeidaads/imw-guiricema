@@ -1,6 +1,9 @@
-import type { TokenService } from '../../../auth/domain/services/token.service'
+import {
+  ForbiddenError,
+  UnauthorizedError,
+} from '../../../../shared-kernel/errors/domain-errors'
 import type { UserRole } from '../../../auth/domain/entities/auth.entities'
-import { UnauthorizedError, ForbiddenError } from '../../../../shared-kernel/errors/domain-errors'
+import type { TokenService } from '../../../auth/domain/services/token.service'
 
 export interface SubscribeMessage {
   type: 'subscribe'
@@ -24,7 +27,9 @@ export function parseAndAuthenticateSubscribe(
   try {
     parsed = JSON.parse(raw)
   } catch {
-    throw new UnauthorizedError('Mensagem de inscrição inválida — esperado JSON')
+    throw new UnauthorizedError(
+      'Mensagem de inscrição inválida — esperado JSON',
+    )
   }
 
   if (
@@ -34,15 +39,18 @@ export function parseAndAuthenticateSubscribe(
     typeof (parsed as Record<string, unknown>).jobId !== 'string' ||
     typeof (parsed as Record<string, unknown>).token !== 'string'
   ) {
-    throw new UnauthorizedError('Mensagem de inscrição inválida — esperado { type: "subscribe", jobId, token }')
+    throw new UnauthorizedError(
+      'Mensagem de inscrição inválida — esperado { type: "subscribe", jobId, token }',
+    )
   }
 
   const message = parsed as SubscribeMessage
   const payload = tokenService.verifyAccessToken(message.token)
   if (!payload.role || !allowedRoles.includes(payload.role)) {
-    throw new ForbiddenError('Você não tem permissão para acompanhar esta importação')
+    throw new ForbiddenError(
+      'Você não tem permissão para acompanhar esta importação',
+    )
   }
 
   return message
 }
-

@@ -1,45 +1,78 @@
-import Fastify, { type FastifyInstance } from 'fastify'
 import cookie from '@fastify/cookie'
 import multipart from '@fastify/multipart'
 import websocket from '@fastify/websocket'
-import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
+import Fastify, { type FastifyInstance } from 'fastify'
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod'
 
-import { globalErrorHandler } from '../shared-kernel/http/error-handler'
-
+import { GetAnalyticsSummaryUseCase } from '../modules/analytics/application/use-cases/get-analytics-summary.use-case'
+import { RecordVisitUseCase } from '../modules/analytics/application/use-cases/record-visit.use-case'
+import { AnalyticsController } from '../modules/analytics/presentation/controllers/analytics.controller'
+import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
+import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
+import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
+import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
-import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
-import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
-import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
+import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
+import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
+import type {
+  RefreshToken,
+  User,
+} from '../modules/auth/domain/entities/auth.entities'
 import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bcrypt-password-hasher'
 import { JwtTokenService } from '../modules/auth/infrastructure/security/jwt-token.service'
-import type { RefreshToken, User } from '../modules/auth/domain/entities/auth.entities'
-
-import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
-import { UpdateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/update-worship-service.use-case'
-import { DeleteWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/delete-worship-service.use-case'
-import { ListWorshipServicesUseCase } from '../modules/financeiro/application/use-cases/list-worship-services.use-case'
+import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
+import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
+import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
+import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
 import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/create-monthly-report.use-case'
+import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
-import { GetMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/get-monthly-report.use-case'
-import { UpdateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/update-monthly-report.use-case'
+import { DeleteWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/delete-worship-service.use-case'
 import { EnqueueImportUseCase } from '../modules/financeiro/application/use-cases/enqueue-import.use-case'
-import { WorshipServiceController } from '../modules/financeiro/presentation/controllers/worship-service.controller'
-import { MonthlyReportController } from '../modules/financeiro/presentation/controllers/monthly-report.controller'
+import { ExportMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/export-monthly-report.use-case'
+import { ExportWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/export-worship-service.use-case'
+import { GetMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/get-monthly-report.use-case'
+import { ListWorshipServicesUseCase } from '../modules/financeiro/application/use-cases/list-worship-services.use-case'
+import { UpdateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/update-monthly-report.use-case'
+import { UpdateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/update-worship-service.use-case'
+import { ExceljsWorkbookExportAdapter } from '../modules/financeiro/infrastructure/export/exceljs-workbook-export.adapter'
+import type { ImportProgressMessage } from '../modules/financeiro/infrastructure/queue/import-queue-events'
+import { ExportController } from '../modules/financeiro/presentation/controllers/export.controller'
 import { ImportJobController } from '../modules/financeiro/presentation/controllers/import-job.controller'
+import { MonthlyReportController } from '../modules/financeiro/presentation/controllers/monthly-report.controller'
+import { WorshipServiceController } from '../modules/financeiro/presentation/controllers/worship-service.controller'
+import { registerExportRoutes } from '../modules/financeiro/presentation/routes/export.routes'
 import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
 import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
+import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
+import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
+import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
+import { globalErrorHandler } from '../shared-kernel/http/error-handler'
 import { WebSocketJobRegistry } from '../shared-kernel/websocket/websocket-job-registry'
-import type { ImportProgressMessage } from '../modules/financeiro/infrastructure/queue/import-queue-events'
-
-import { FakeUserRepository, FakeRefreshTokenRepository } from './fakes/auth.fakes'
 import {
-  FakeWorshipServiceRepository,
-  FakeMonthlyReportRepository,
+  FakeAnalyticsSummaryRepository,
+  FakeVisitCounterAdapter,
+} from './fakes/analytics.fakes'
+import {
+  FakeGoogleIdTokenVerifier,
+  FakeRefreshTokenRepository,
+  FakeUserRepository,
+} from './fakes/auth.fakes'
+import {
   FakeFinancialAuditLogRepository,
   FakeImportJobRepository,
   FakeImportQueuePort,
+  FakeMonthlyReportRepository,
+  FakeSpreadsheetStorageAdapter,
+  FakeWorshipServiceRepository,
 } from './fakes/financeiro.fakes'
+import { FakeImageStorageAdapter } from './fakes/uploads.fakes'
 
 export interface BuildTestAppOptions {
   jwtSecret?: string
@@ -52,12 +85,17 @@ export interface TestApp {
   tokenService: JwtTokenService
   userRepository: FakeUserRepository
   refreshTokenRepository: FakeRefreshTokenRepository
+  googleIdTokenVerifier: FakeGoogleIdTokenVerifier
   worshipServiceRepository: FakeWorshipServiceRepository
   monthlyReportRepository: FakeMonthlyReportRepository
   auditLogRepository: FakeFinancialAuditLogRepository
   importJobRepository: FakeImportJobRepository
   importQueuePort: FakeImportQueuePort
+  spreadsheetStorage: FakeSpreadsheetStorageAdapter
   wsRegistry: WebSocketJobRegistry<ImportProgressMessage>
+  imageStorage: FakeImageStorageAdapter
+  analyticsSummaryRepository: FakeAnalyticsSummaryRepository
+  visitCounterPort: FakeVisitCounterAdapter
 }
 
 /**
@@ -68,18 +106,49 @@ export interface TestApp {
  * shared-kernel/composition-root.ts, mas sem Redis/BullMQ/multipart/websocket,
  * que não são exercitados pelos critérios de aceite de auth/RBAC.
  */
-export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<TestApp> {
+export async function buildTestApp(
+  options: BuildTestAppOptions = {},
+): Promise<TestApp> {
   const jwtSecret = options.jwtSecret ?? 'test-secret-nao-usar-em-producao'
   const tokenService = new JwtTokenService(jwtSecret)
 
   const userRepository = new FakeUserRepository(options.users ?? [])
-  const refreshTokenRepository = new FakeRefreshTokenRepository(options.refreshTokens ?? [])
+  const refreshTokenRepository = new FakeRefreshTokenRepository(
+    options.refreshTokens ?? [],
+  )
   const passwordHasher = new BcryptPasswordHasher()
+  const googleIdTokenVerifier = new FakeGoogleIdTokenVerifier()
 
   const authController = new AuthController(
-    new LoginUseCase(userRepository, refreshTokenRepository, passwordHasher, tokenService),
-    new RefreshSessionUseCase(userRepository, refreshTokenRepository, tokenService),
+    new LoginUseCase(
+      userRepository,
+      refreshTokenRepository,
+      passwordHasher,
+      tokenService,
+    ),
+    new RefreshSessionUseCase(
+      userRepository,
+      refreshTokenRepository,
+      tokenService,
+    ),
     new LogoutUseCase(refreshTokenRepository, tokenService),
+    new RegisterUserUseCase(
+      userRepository,
+      refreshTokenRepository,
+      passwordHasher,
+      tokenService,
+    ),
+    new GoogleLoginUseCase(
+      userRepository,
+      refreshTokenRepository,
+      tokenService,
+      googleIdTokenVerifier,
+    ),
+  )
+  const userManagementController = new UserManagementController(
+    new ListUsersUseCase(userRepository),
+    new UpdateUserRoleUseCase(userRepository),
+    new CreateUserUseCase(userRepository, passwordHasher),
   )
 
   const worshipServiceRepository = new FakeWorshipServiceRepository()
@@ -87,9 +156,19 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
   const auditLogRepository = new FakeFinancialAuditLogRepository()
 
   const worshipServiceController = new WorshipServiceController(
-    new CreateWorshipServiceUseCase(worshipServiceRepository, auditLogRepository),
-    new UpdateWorshipServiceUseCase(worshipServiceRepository, monthlyReportRepository, auditLogRepository),
-    new DeleteWorshipServiceUseCase(worshipServiceRepository, auditLogRepository),
+    new CreateWorshipServiceUseCase(
+      worshipServiceRepository,
+      auditLogRepository,
+    ),
+    new UpdateWorshipServiceUseCase(
+      worshipServiceRepository,
+      monthlyReportRepository,
+      auditLogRepository,
+    ),
+    new DeleteWorshipServiceUseCase(
+      worshipServiceRepository,
+      auditLogRepository,
+    ),
     new ListWorshipServicesUseCase(worshipServiceRepository),
   )
   const monthlyReportController = new MonthlyReportController(
@@ -101,11 +180,31 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
 
   const importJobRepository = new FakeImportJobRepository()
   const importQueuePort = new FakeImportQueuePort()
+  const spreadsheetStorage = new FakeSpreadsheetStorageAdapter()
   const importJobController = new ImportJobController(
-    new EnqueueImportUseCase(importJobRepository, importQueuePort),
+    new EnqueueImportUseCase(
+      importJobRepository,
+      importQueuePort,
+      spreadsheetStorage,
+    ),
     importJobRepository,
   )
   const wsRegistry = new WebSocketJobRegistry<ImportProgressMessage>()
+
+  const imageStorage = new FakeImageStorageAdapter()
+  const uploadController = new UploadController(
+    new UploadImageUseCase(imageStorage),
+  )
+
+  const analyticsSummaryRepository = new FakeAnalyticsSummaryRepository()
+  const visitCounterPort = new FakeVisitCounterAdapter()
+  const analyticsController = new AnalyticsController(
+    new RecordVisitUseCase(visitCounterPort),
+    new GetAnalyticsSummaryUseCase(
+      analyticsSummaryRepository,
+      visitCounterPort,
+    ),
+  )
 
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>()
   app.setValidatorCompiler(validatorCompiler)
@@ -116,9 +215,35 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
   await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } })
   await app.register(websocket)
 
+  const exportController = new ExportController(
+    new ExportWorshipServiceUseCase(
+      worshipServiceRepository,
+      new ExceljsWorkbookExportAdapter(),
+    ),
+    new ExportMonthlyReportUseCase(
+      monthlyReportRepository,
+      new ExceljsWorkbookExportAdapter(),
+    ),
+  )
+
   registerAuthRoutes(app, authController)
-  registerFinanceiroRoutes(app, tokenService, worshipServiceController, monthlyReportController)
-  registerImportRoutes(app, tokenService, importJobController, importJobRepository, wsRegistry)
+  registerUserManagementRoutes(app, tokenService, userManagementController)
+  registerFinanceiroRoutes(
+    app,
+    tokenService,
+    worshipServiceController,
+    monthlyReportController,
+  )
+  registerImportRoutes(
+    app,
+    tokenService,
+    importJobController,
+    importJobRepository,
+    wsRegistry,
+  )
+  registerExportRoutes(app, tokenService, exportController)
+  registerUploadRoutes(app, tokenService, uploadController)
+  registerAnalyticsRoutes(app, tokenService, analyticsController)
 
   await app.ready()
 
@@ -127,11 +252,16 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     tokenService,
     userRepository,
     refreshTokenRepository,
+    googleIdTokenVerifier,
     worshipServiceRepository,
     monthlyReportRepository,
     auditLogRepository,
     importJobRepository,
     importQueuePort,
+    spreadsheetStorage,
     wsRegistry,
+    imageStorage,
+    analyticsSummaryRepository,
+    visitCounterPort,
   }
 }

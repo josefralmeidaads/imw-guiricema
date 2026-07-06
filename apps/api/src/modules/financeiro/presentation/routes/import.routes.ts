@@ -1,14 +1,15 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import type { ImportJobController } from '../controllers/import-job.controller'
+
 import { createAuthenticate } from '../../../../shared-kernel/http/middlewares/authenticate'
 import { requireRole } from '../../../../shared-kernel/http/middlewares/require-role'
-import type { TokenService } from '../../../auth/domain/services/token.service'
 import type { WebSocketJobRegistry } from '../../../../shared-kernel/websocket/websocket-job-registry'
-import type { ImportProgressMessage } from '../../infrastructure/queue/import-queue-events'
-import { parseAndAuthenticateSubscribe } from '../middlewares/authenticate-import-socket'
-import { importJobStatusToHttp } from '../mappers/to-http'
+import type { TokenService } from '../../../auth/domain/services/token.service'
 import type { ImportJobRepository } from '../../domain/repositories/import-job.repository'
+import type { ImportProgressMessage } from '../../infrastructure/queue/import-queue-events'
+import type { ImportJobController } from '../controllers/import-job.controller'
+import { importJobStatusToHttp } from '../mappers/to-http'
+import { parseAndAuthenticateSubscribe } from '../middlewares/authenticate-import-socket'
 
 const jobIdParamSchema = z.object({ jobId: z.string().uuid() })
 
@@ -31,9 +32,14 @@ export function registerImportRoutes(
   importJobRepository: ImportJobRepository,
   wsRegistry: WebSocketJobRegistry<ImportProgressMessage>,
 ): void {
-  const preHandler = [createAuthenticate(tokenService), requireRole(...ALLOWED_ROLES)]
+  const preHandler = [
+    createAuthenticate(tokenService),
+    requireRole(...ALLOWED_ROLES),
+  ]
 
-  app.post('/financeiro/imports', { preHandler }, (request, reply) => importJobController.upload(request, reply))
+  app.post('/financeiro/imports', { preHandler }, (request, reply) =>
+    importJobController.upload(request, reply),
+  )
 
   app.get<{ Params: { jobId: string } }>(
     '/financeiro/imports/:jobId/status',
@@ -47,7 +53,11 @@ export function registerImportRoutes(
     socket.once('message', (raw: Buffer) => {
       void (async (): Promise<void> => {
         try {
-          const message = parseAndAuthenticateSubscribe(raw.toString(), tokenService, [...ALLOWED_ROLES])
+          const message = parseAndAuthenticateSubscribe(
+            raw.toString(),
+            tokenService,
+            [...ALLOWED_ROLES],
+          )
           subscribedJobId = message.jobId
           wsRegistry.subscribe(message.jobId, socket)
 
@@ -60,10 +70,18 @@ export function registerImportRoutes(
           // como fallback").
           const currentJob = await importJobRepository.findById(message.jobId)
           if (currentJob) {
-            socket.send(JSON.stringify({ type: 'status', ...importJobStatusToHttp(currentJob) }))
+            socket.send(
+              JSON.stringify({
+                type: 'status',
+                ...importJobStatusToHttp(currentJob),
+              }),
+            )
           }
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : 'Erro ao autenticar inscrição'
+          const errorMessage =
+            error instanceof Error
+              ? error.message
+              : 'Erro ao autenticar inscrição'
           socket.send(JSON.stringify({ type: 'error', message: errorMessage }))
           socket.close()
         }
@@ -77,4 +95,3 @@ export function registerImportRoutes(
     })
   })
 }
-

@@ -1,15 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
-  createPostSchema,
   type CreatePostDto,
+  createPostSchema,
   type PostStatus,
   type PublishPostDto,
   type UpdatePostDto,
 } from '@imw/shared'
 import {
   Button,
+  Dropzone,
   Input,
   Label,
   Select,
@@ -25,15 +24,22 @@ import {
   SheetTitle,
   Textarea,
 } from '@imw/ui-kit'
-import type { PostDto } from '../types'
+import { useEffect, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+
+import { uploadImageRequest } from '../api'
 import { useContentUiStore } from '../store'
+import type { PostDto } from '../types'
 
 const DEFAULT_VALUES: CreatePostDto = {
   type: 'news',
   title: '',
   subtitle: '',
   description: '',
-  coverImageUrl: '',
+  // null (não ''): coverImageUrl é `.nullable()` no schema, e o Dropzone não
+  // interage bem com uma string vazia como "nenhuma imagem ainda" — o
+  // upload preenche este campo com uma URL de verdade ou ele fica null.
+  coverImageUrl: null,
   eventDate: null,
   eventLocation: '',
 }
@@ -44,7 +50,7 @@ function toFormValues(post: PostDto): CreatePostDto {
     title: post.title,
     subtitle: post.subtitle ?? '',
     description: post.description,
-    coverImageUrl: post.coverImageUrl ?? '',
+    coverImageUrl: post.coverImageUrl ?? null,
     eventDate: post.eventDate ? new Date(post.eventDate) : null,
     eventLocation: post.eventLocation ?? '',
   }
@@ -64,7 +70,11 @@ interface PostFormSheetProps {
  * sequência) `PATCH /posts/:id/publish`. Post novo nunca tem esse segundo
  * passo — nasce sempre `draft`, então o campo Status nem aparece ao criar.
  */
-export function PostFormSheet({ createPost, updatePost, publishPost }: PostFormSheetProps) {
+export function PostFormSheet({
+  createPost,
+  updatePost,
+  publishPost,
+}: PostFormSheetProps) {
   const open = useContentUiStore((state) => state.postSheet.open)
   const editingPost = useContentUiStore((state) => state.postSheet.post)
   const closePostSheet = useContentUiStore((state) => state.closePostSheet)
@@ -117,14 +127,27 @@ export function PostFormSheet({ createPost, updatePost, publishPost }: PostFormS
   })
 
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (!next) closePostSheet() }}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) closePostSheet()
+      }}
+    >
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{mode === 'create' ? 'Novo post' : 'Editar post'}</SheetTitle>
-          <SheetDescription>As alterações são publicadas imediatamente no site.</SheetDescription>
+          <SheetTitle>
+            {mode === 'create' ? 'Novo post' : 'Editar post'}
+          </SheetTitle>
+          <SheetDescription>
+            As alterações são publicadas imediatamente no site.
+          </SheetDescription>
         </SheetHeader>
 
-        <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1"
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="post-type">Tipo de conteúdo</Label>
             <Controller
@@ -147,22 +170,32 @@ export function PostFormSheet({ createPost, updatePost, publishPost }: PostFormS
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="post-title">Título</Label>
             <Input id="post-title" {...register('title')} />
-            {errors.title ? <p className="text-sm text-danger">{errors.title.message}</p> : null}
+            {errors.title ? (
+              <p className="text-sm text-danger">{errors.title.message}</p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="post-subtitle">Subtítulo</Label>
             <Input
               id="post-subtitle"
-              {...register('subtitle', { setValueAs: (v: string) => (v.trim() === '' ? null : v) })}
+              {...register('subtitle', {
+                setValueAs: (v: string) => (v.trim() === '' ? null : v),
+              })}
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="post-description">Descrição</Label>
-            <Textarea id="post-description" rows={4} {...register('description')} />
+            <Textarea
+              id="post-description"
+              rows={4}
+              {...register('description')}
+            />
             {errors.description ? (
-              <p className="text-sm text-danger">{errors.description.message}</p>
+              <p className="text-sm text-danger">
+                {errors.description.message}
+              </p>
             ) : null}
           </div>
 
@@ -177,9 +210,17 @@ export function PostFormSheet({ createPost, updatePost, publishPost }: PostFormS
                     <Input
                       id="post-event-date"
                       type="date"
-                      value={field.value ? field.value.toISOString().slice(0, 10) : ''}
+                      value={
+                        field.value
+                          ? field.value.toISOString().slice(0, 10)
+                          : ''
+                      }
                       onChange={(event) =>
-                        field.onChange(event.target.value ? new Date(event.target.value) : null)
+                        field.onChange(
+                          event.target.value
+                            ? new Date(event.target.value)
+                            : null,
+                        )
                       }
                     />
                   )}
@@ -196,25 +237,41 @@ export function PostFormSheet({ createPost, updatePost, publishPost }: PostFormS
               </div>
             </div>
           ) : null}
-          {errors.eventDate ? <p className="text-sm text-danger">{errors.eventDate.message}</p> : null}
+          {errors.eventDate ? (
+            <p className="text-sm text-danger">{errors.eventDate.message}</p>
+          ) : null}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="post-cover">Imagem de capa</Label>
-            <Input
-              id="post-cover"
-              type="text"
-              placeholder="https://..."
-              {...register('coverImageUrl', { setValueAs: (v: string) => (v.trim() === '' ? null : v) })}
+            <Controller
+              control={control}
+              name="coverImageUrl"
+              render={({ field }) => (
+                <Dropzone
+                  id="post-cover"
+                  value={field.value ?? null}
+                  onUpload={async (file) => {
+                    const { url } = await uploadImageRequest(file)
+                    field.onChange(url)
+                    return url
+                  }}
+                />
+              )}
             />
             {errors.coverImageUrl ? (
-              <p className="text-sm text-danger">{errors.coverImageUrl.message}</p>
+              <p className="text-sm text-danger">
+                {errors.coverImageUrl.message}
+              </p>
             ) : null}
           </div>
 
           {mode === 'edit' ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="post-status">Status</Label>
-              <Select value={statusValue} onValueChange={(value) => setStatusValue(value as PostStatus)}>
+              <Select
+                value={statusValue}
+                onValueChange={(value) => setStatusValue(value as PostStatus)}
+              >
                 <SelectTrigger id="post-status">
                   <SelectValue />
                 </SelectTrigger>
@@ -234,7 +291,12 @@ export function PostFormSheet({ createPost, updatePost, publishPost }: PostFormS
             >
               Cancelar
             </button>
-            <Button type="submit" variant="secondary" className="flex-1" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="flex-1"
+              disabled={isSubmitting}
+            >
               {isSubmitting ? 'Salvando…' : 'Salvar alterações'}
             </Button>
           </SheetFooter>

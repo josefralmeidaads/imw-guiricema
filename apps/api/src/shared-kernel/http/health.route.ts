@@ -1,9 +1,13 @@
 import type { FastifyInstance } from 'fastify'
-import type { DataSource } from 'typeorm'
 import type { Redis } from 'ioredis'
+import type { DataSource } from 'typeorm'
 
 /** Usada pelo Docker/CI (ver apps/api/CLAUDE.md) para checar Postgres e Redis. */
-export function registerHealthRoute(app: FastifyInstance, dataSource: DataSource, redis: Redis): void {
+export function registerHealthRoute(
+  app: FastifyInstance,
+  dataSource: DataSource,
+  redis: Redis,
+): void {
   app.get('/health', async (_request, reply) => {
     const [postgresOk, redisOk] = await Promise.all([
       dataSource

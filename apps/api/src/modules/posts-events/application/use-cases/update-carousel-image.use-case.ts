@@ -1,9 +1,9 @@
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { CarouselImage } from '../../domain/entities/posts-events.entities'
 import type {
   CarouselImageRepository,
   UpdateCarouselImageInput,
 } from '../../domain/repositories/posts-events.repository'
-import type { CarouselImage } from '../../domain/entities/posts-events.entities'
-import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 
 interface Input {
   id: string

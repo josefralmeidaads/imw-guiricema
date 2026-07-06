@@ -1,5 +1,5 @@
-import type { MonthlyReportRepository } from '../../domain/repositories/financeiro.repository'
 import type { MonthlyReport } from '../../domain/entities/financeiro.entities'
+import type { MonthlyReportRepository } from '../../domain/repositories/financeiro.repository'
 
 interface Input {
   month: number

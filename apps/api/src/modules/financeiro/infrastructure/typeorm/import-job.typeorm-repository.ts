@@ -1,25 +1,16 @@
 import { DataSource, Repository } from 'typeorm'
+
+import { ImportJobEntity } from '../../../../database/entities/import-job.entity'
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { ImportJob } from '../../domain/entities/import-job.entity'
 import type {
   CreateImportJobInput,
   ImportJobRepository,
   MarkImportJobDoneInput,
 } from '../../domain/repositories/import-job.repository'
 import { ImportHashConflictError } from '../../domain/repositories/import-job.repository'
-import type { ImportJob } from '../../domain/entities/import-job.entity'
-import { ImportJobEntity } from '../../../../database/entities/import-job.entity'
 import { toDomainImportJob } from './import-job.mappers'
-import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
-
-// Código de erro do Postgres pra "unique_violation" — usado pra distinguir
-// a corrida de upload duplicado (constraint em import_job.file_hash) de
-// qualquer outro erro inesperado de banco.
-const POSTGRES_UNIQUE_VIOLATION = '23505'
-
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false
-  const driverError = (error as { driverError?: { code?: unknown } }).driverError
-  return typeof driverError === 'object' && driverError !== null && driverError.code === POSTGRES_UNIQUE_VIOLATION
-}
+import { isUniqueViolation } from './postgres-errors'
 
 /**
  * Única implementação deste módulo autorizada a importar TypeORM/DataSource
@@ -44,6 +35,8 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
       errorCount: 0,
       errorLog: null,
       finishedAt: null,
+      storedFilePath: input.storedFilePath,
+      compressed: input.compressed,
     })
 
     try {
@@ -74,8 +67,14 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
     await this.importJobs.update(id, { status: 'processing' })
   }
 
-  async updateProgress(id: string, progress: { processedRows: number; totalRows: number }): Promise<void> {
-    await this.importJobs.update(id, { processedRows: progress.processedRows, totalRows: progress.totalRows })
+  async updateProgress(
+    id: string,
+    progress: { processedRows: number; totalRows: number },
+  ): Promise<void> {
+    await this.importJobs.update(id, {
+      processedRows: progress.processedRows,
+      totalRows: progress.totalRows,
+    })
   }
 
   async markDone(id: string, result: MarkImportJobDoneInput): Promise<void> {
@@ -96,7 +95,9 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
     // usar 0 aqui; o texto da mensagem deixa claro que não é um erro de linha.
     await this.importJobs.update(id, {
       status: 'failed',
-      errorLog: [{ row: 1, message: `Falha geral ao processar importação: ${message}` }],
+      errorLog: [
+        { row: 1, message: `Falha geral ao processar importação: ${message}` },
+      ],
       errorCount: 1,
       finishedAt: new Date(),
     })
@@ -115,5 +116,13 @@ export class ImportJobTypeOrmRepository implements ImportJobRepository {
       errorLog: null,
       finishedAt: null,
     })
+  }
+
+  async setStorageInfo(
+    id: string,
+    storedFilePath: string,
+    compressed: boolean,
+  ): Promise<void> {
+    await this.importJobs.update(id, { storedFilePath, compressed })
   }
 }

@@ -1,21 +1,26 @@
+import type { LoginDto, RegisterUserDto, UserRole } from '@imw/shared'
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from 'react'
-import type { LoginDto, UserRole } from '@imw/shared'
+
 import { apiClient, setAccessTokenGetter } from '../../lib/api-client'
 
 export interface AuthUser {
   id: string
   name: string
   email: string
-  role: UserRole
+  // `null` = cadastro (local ou Google) ainda não aprovado por um
+  // super_admin (ver specs/cadastro-usuario-google-oauth.md). Não é um bug do
+  // backend fingir que não existe — o front precisa tratar esse estado em
+  // todo lugar que hoje assume `UserRole` não-nulo (RoleGuard, DashboardLayout).
+  role: UserRole | null
 }
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
@@ -30,6 +35,8 @@ interface AuthContextValue {
   accessToken: string | null
   status: AuthStatus
   login: (credentials: LoginDto) => Promise<void>
+  registerLocal: (data: RegisterUserDto) => Promise<void>
+  loginWithGoogle: (idToken: string) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -85,7 +92,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(async (credentials: LoginDto) => {
-    const { data } = await apiClient.post<AuthResponse>('/auth/login', credentials)
+    const { data } = await apiClient.post<AuthResponse>(
+      '/auth/login',
+      credentials,
+    )
+    setUser(data.user)
+    setAccessToken(data.accessToken)
+    setStatus('authenticated')
+  }, [])
+
+  // Mesmo shape de resposta de /auth/login (accessToken + cookie httpOnly de
+  // refresh + user) — cadastro já deixa a pessoa logada, só que com
+  // `role: null` (ver PendingApprovalPage).
+  const registerLocal = useCallback(async (registerData: RegisterUserDto) => {
+    const { data } = await apiClient.post<AuthResponse>(
+      '/auth/register',
+      registerData,
+    )
+    setUser(data.user)
+    setAccessToken(data.accessToken)
+    setStatus('authenticated')
+  }, [])
+
+  const loginWithGoogle = useCallback(async (idToken: string) => {
+    const { data } = await apiClient.post<AuthResponse>('/auth/google', {
+      idToken,
+    })
     setUser(data.user)
     setAccessToken(data.accessToken)
     setStatus('authenticated')
@@ -105,8 +137,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, accessToken, status, login, logout }),
-    [user, accessToken, status, login, logout],
+    () => ({
+      user,
+      accessToken,
+      status,
+      login,
+      registerLocal,
+      loginWithGoogle,
+      logout,
+    }),
+    [user, accessToken, status, login, registerLocal, loginWithGoogle, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
+
+import { describe, expect, it } from 'vitest'
+
 import { buildTestApp } from '../../../../test-utils/build-test-app'
 import type { ImportJob } from '../../domain/entities/import-job.entity'
 
@@ -26,6 +28,8 @@ describe('GET /financeiro/imports/:jobId/status', () => {
       uploadedById: 'user-financial-manager',
       createdAt: new Date('2026-06-01T10:00:00.000Z'),
       finishedAt: new Date('2026-06-01T10:00:05.000Z'),
+      storedFilePath: '/fake-storage/arquivo-de-teste.xlsx',
+      compressed: false,
       ...overrides,
     }
   }
@@ -34,7 +38,10 @@ describe('GET /financeiro/imports/:jobId/status', () => {
     const { app, tokenService, importJobRepository } = await buildTestApp()
     const job = seedJob()
     importJobRepository.seed(job)
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -62,7 +69,10 @@ describe('GET /financeiro/imports/:jobId/status', () => {
       errorLog: [{ row: 3, message: 'Dízimo de "Fulano" sem valor' }],
     })
     importJobRepository.seed(job)
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -73,7 +83,9 @@ describe('GET /financeiro/imports/:jobId/status', () => {
     expect(response.statusCode).toBe(200)
     const body = response.json()
     expect(body.errorCount).toBe(1)
-    expect(body.errorLog).toEqual([{ row: 3, message: 'Dízimo de "Fulano" sem valor' }])
+    expect(body.errorLog).toEqual([
+      { row: 3, message: 'Dízimo de "Fulano" sem valor' },
+    ])
   })
 
   it('retorna o status de um job que falhou (status failed), mesmo sem WebSocket', async () => {
@@ -83,10 +95,18 @@ describe('GET /financeiro/imports/:jobId/status', () => {
       totalRows: 0,
       processedRows: 0,
       errorCount: 1,
-      errorLog: [{ row: 0, message: 'Aba "Movimento Diário" não encontrada na planilha' }],
+      errorLog: [
+        {
+          row: 0,
+          message: 'Aba "Movimento Diário" não encontrada na planilha',
+        },
+      ],
     })
     importJobRepository.seed(job)
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -100,7 +120,10 @@ describe('GET /financeiro/imports/:jobId/status', () => {
 
   it('retorna 404 quando o jobId não existe', async () => {
     const { app, tokenService } = await buildTestApp()
-    const token = tokenService.signAccessToken({ sub: 'user-financial-manager', role: 'financial_manager' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-financial-manager',
+      role: 'financial_manager',
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -116,7 +139,10 @@ describe('GET /financeiro/imports/:jobId/status', () => {
     const job = seedJob()
     importJobRepository.seed(job)
 
-    const response = await app.inject({ method: 'GET', url: `/financeiro/imports/${job.id}/status` })
+    const response = await app.inject({
+      method: 'GET',
+      url: `/financeiro/imports/${job.id}/status`,
+    })
 
     expect(response.statusCode).toBe(401)
   })
@@ -125,7 +151,10 @@ describe('GET /financeiro/imports/:jobId/status', () => {
     const { app, tokenService, importJobRepository } = await buildTestApp()
     const job = seedJob()
     importJobRepository.seed(job)
-    const token = tokenService.signAccessToken({ sub: 'user-content-admin', role: 'content_admin' })
+    const token = tokenService.signAccessToken({
+      sub: 'user-content-admin',
+      role: 'content_admin',
+    })
 
     const response = await app.inject({
       method: 'GET',

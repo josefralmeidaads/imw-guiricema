@@ -4,23 +4,26 @@ import 'reflect-metadata'
 // (migration:run/migration:generate) importam este módulo, direta ou
 // transitivamente, então todos ficam cobertos por este import.
 import 'dotenv/config'
+
 import { DataSource } from 'typeorm'
 
-import { WorshipServiceEntity } from './entities/worship-service.entity'
-import { MonthlyReportEntity } from './entities/monthly-report.entity'
-import { UserEntity } from './entities/user.entity'
-import { RefreshTokenEntity } from './entities/refresh-token.entity'
-import { TitheEntryEntity } from './entities/tithe-entry.entity'
-import { ServiceExpenseEntity } from './entities/service-expense.entity'
+import { AnalyticsSummaryEntity } from './entities/analytics-summary.entity'
+import { CarouselImageEntity } from './entities/carousel-image.entity'
 import { FinancialAuditLogEntity } from './entities/financial-audit-log.entity'
 import { ImportJobEntity } from './entities/import-job.entity'
-import { CarouselImageEntity } from './entities/carousel-image.entity'
+import { MonthlyReportEntity } from './entities/monthly-report.entity'
 import { PostEntity } from './entities/post.entity'
-import { AnalyticsSummaryEntity } from './entities/analytics-summary.entity'
-
+import { RefreshTokenEntity } from './entities/refresh-token.entity'
+import { ServiceExpenseEntity } from './entities/service-expense.entity'
+import { TitheEntryEntity } from './entities/tithe-entry.entity'
+import { UserEntity } from './entities/user.entity'
+import { WorshipServiceEntity } from './entities/worship-service.entity'
 import { CreateFinanceiroTables1700000000000 } from './migrations/1700000000000-CreateFinanceiroTables'
 import { CreateCoreTables1700000000001 } from './migrations/1700000000001-CreateCoreTables'
 import { AddIsStaleToMonthlyReport1700000000002 } from './migrations/1700000000002-AddIsStaleToMonthlyReport'
+import { AddStorageInfoToImportJob1700000000003 } from './migrations/1700000000003-AddStorageInfoToImportJob'
+import { AddUpdatedAtToCarouselImage1700000000004 } from './migrations/1700000000004-AddUpdatedAtToCarouselImage'
+import { AddUniqueIndexToAnalyticsSummary1700000000005 } from './migrations/1700000000005-AddUniqueIndexToAnalyticsSummary'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -60,5 +63,12 @@ export const AppDataSource = new DataSource({
     PostEntity,
     AnalyticsSummaryEntity,
   ],
-  migrations: [CreateFinanceiroTables1700000000000, CreateCoreTables1700000000001, AddIsStaleToMonthlyReport1700000000002],
+  migrations: [
+    CreateFinanceiroTables1700000000000,
+    CreateCoreTables1700000000001,
+    AddIsStaleToMonthlyReport1700000000002,
+    AddStorageInfoToImportJob1700000000003,
+    AddUpdatedAtToCarouselImage1700000000004,
+    AddUniqueIndexToAnalyticsSummary1700000000005,
+  ],
 })

@@ -31,4 +31,5 @@ export interface CarouselImage {
   order: number
   isActive: boolean
   createdAt: Date
+  updatedAt: Date
 }

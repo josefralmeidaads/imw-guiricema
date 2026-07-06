@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DeleteWorshipServiceUseCase } from './delete-worship-service.use-case'
+
 import {
-  FakeWorshipServiceRepository,
   FakeFinancialAuditLogRepository,
+  FakeWorshipServiceRepository,
 } from '../../../../test-utils/fakes/financeiro.fakes'
 import type { CreateWorshipServiceInput } from '../../domain/repositories/financeiro.repository'
+import { DeleteWorshipServiceUseCase } from './delete-worship-service.use-case'
 
 /**
  * Ver specs/lancamento-manual-financeiro.md, critério de aceite 4: "Excluir
@@ -20,7 +21,13 @@ describe('DeleteWorshipServiceUseCase — soft delete + auditoria', () => {
     offeringsMissions: 0,
     offeringsOther: 0,
     tithes: [{ donorName: 'Maria Silva', rol: null, amount: 300 }],
-    expenses: [{ description: 'Material de limpeza', expenseDate: new Date('2026-02-08T00:00:00.000Z'), amount: 40 }],
+    expenses: [
+      {
+        description: 'Material de limpeza',
+        expenseDate: new Date('2026-02-08T00:00:00.000Z'),
+        amount: 40,
+      },
+    ],
     importJobId: null,
     createdById: 'user-tesoureiro',
   }
@@ -84,7 +91,9 @@ describe('DeleteWorshipServiceUseCase — soft delete + auditoria', () => {
     const auditLog = new FakeFinancialAuditLogRepository()
     const useCase = new DeleteWorshipServiceUseCase(repository, auditLog)
 
-    await expect(useCase.execute({ id: 'id-inexistente', userId: 'user-tesoureiro' })).rejects.toThrow()
+    await expect(
+      useCase.execute({ id: 'id-inexistente', userId: 'user-tesoureiro' }),
+    ).rejects.toThrow()
     expect(auditLog.entries).toHaveLength(0)
   })
 })

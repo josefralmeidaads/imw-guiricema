@@ -1,4 +1,5 @@
 import { AlertTriangle, RotateCw } from 'lucide-react'
+
 import { cn } from '../lib/cn'
 import { Button } from './button'
 
@@ -17,12 +18,26 @@ export function ErrorFallback({
   className,
 }: ErrorFallbackProps) {
   return (
-    <div className={cn('flex flex-col items-center gap-3 py-14 px-6 text-center', className)}>
-      <AlertTriangle className="h-9 w-9 text-terracotta" strokeWidth={1.5} aria-hidden="true" />
-      <p className="font-display text-lg text-ink">{title}</p>
-      <p className="max-w-md text-sm text-ink/60">{description}</p>
-      <Button type="button" variant="secondary" onClick={onRetry} className="mt-2">
-        <RotateCw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+    <div
+      className={cn(
+        'flex flex-col items-center gap-3 px-6 py-14 text-center',
+        className,
+      )}
+    >
+      <AlertTriangle
+        className="text-terracotta h-9 w-9"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
+      <p className="font-display text-ink text-lg">{title}</p>
+      <p className="text-ink/60 max-w-md text-sm">{description}</p>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={onRetry}
+        className="mt-2"
+      >
+        <RotateCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         Tentar novamente
       </Button>
     </div>

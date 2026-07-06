@@ -18,7 +18,10 @@ export interface ParseResult<T> {
 
 /** Chamado em lotes de ~50 linhas processadas (nunca por linha — ver skill
  *  websocket-progress-pattern) enquanto o parser varre a planilha. */
-export type OnBatchCallback = (processedRows: number, totalRows: number) => void | Promise<void>
+export type OnBatchCallback = (
+  processedRows: number,
+  totalRows: number,
+) => void | Promise<void>
 
 export const PROGRESS_BATCH_SIZE = 50
 

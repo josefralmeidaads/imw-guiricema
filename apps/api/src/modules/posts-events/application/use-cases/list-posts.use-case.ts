@@ -1,5 +1,8 @@
-import type { ListPostsFilter, PostRepository } from '../../domain/repositories/posts-events.repository'
 import type { Post } from '../../domain/entities/posts-events.entities'
+import type {
+  ListPostsFilter,
+  PostRepository,
+} from '../../domain/repositories/posts-events.repository'
 
 /**
  * Único use case de listagem para as rotas pública e admin — evita duas

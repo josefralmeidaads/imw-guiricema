@@ -1,13 +1,12 @@
-import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
-  createCarouselImageSchema,
   type CreateCarouselImageDto,
+  createCarouselImageSchema,
   type UpdateCarouselImageDto,
 } from '@imw/shared'
 import {
   Button,
+  Dropzone,
   Input,
   Label,
   Select,
@@ -22,14 +21,20 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@imw/ui-kit'
-import type { PostDto } from '../types'
+import { useEffect } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+
+import { uploadImageRequest } from '../api'
 import { useContentUiStore } from '../store'
-import type { CarouselImageDto } from '../types'
+import type { CarouselImageDto, PostDto } from '../types'
 
 /** Sentinela de UI para "nenhum post vinculado" — Radix Select não aceita `value=""` para itens. */
 const NO_LINKED_POST = 'none'
 
-function buildDefaultValues(item: CarouselImageDto | null, nextOrder: number): CreateCarouselImageDto {
+function buildDefaultValues(
+  item: CarouselImageDto | null,
+  nextOrder: number,
+): CreateCarouselImageDto {
   return {
     imageUrl: item?.imageUrl ?? '',
     caption: item?.caption ?? '',
@@ -41,8 +46,13 @@ function buildDefaultValues(item: CarouselImageDto | null, nextOrder: number): C
 
 interface CarouselFormSheetProps {
   posts: PostDto[]
-  createCarouselImage: (payload: CreateCarouselImageDto) => Promise<CarouselImageDto>
-  updateCarouselImage: (id: string, payload: UpdateCarouselImageDto) => Promise<CarouselImageDto>
+  createCarouselImage: (
+    payload: CreateCarouselImageDto,
+  ) => Promise<CarouselImageDto>
+  updateCarouselImage: (
+    id: string,
+    payload: UpdateCarouselImageDto,
+  ) => Promise<CarouselImageDto>
   /** Posição no final da lista para um item novo — reordenar de verdade é sempre via drag-and-drop. */
   nextOrder: number
 }
@@ -56,7 +66,9 @@ export function CarouselFormSheet({
 }: CarouselFormSheetProps) {
   const open = useContentUiStore((state) => state.carouselSheet.open)
   const editingItem = useContentUiStore((state) => state.carouselSheet.item)
-  const closeCarouselSheet = useContentUiStore((state) => state.closeCarouselSheet)
+  const closeCarouselSheet = useContentUiStore(
+    (state) => state.closeCarouselSheet,
+  )
 
   const mode = editingItem ? 'edit' : 'create'
 
@@ -93,25 +105,56 @@ export function CarouselFormSheet({
   })
 
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (!next) closeCarouselSheet() }}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) closeCarouselSheet()
+      }}
+    >
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{mode === 'create' ? 'Adicionar imagem' : 'Editar imagem'}</SheetTitle>
-          <SheetDescription>Imagens exibidas no carousel da página inicial do site.</SheetDescription>
+          <SheetTitle>
+            {mode === 'create' ? 'Adicionar imagem' : 'Editar imagem'}
+          </SheetTitle>
+          <SheetDescription>
+            Imagens exibidas no carousel da página inicial do site.
+          </SheetDescription>
         </SheetHeader>
 
-        <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1"
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="carousel-image-url">Imagem</Label>
-            <Input id="carousel-image-url" placeholder="https://..." {...register('imageUrl')} />
-            {errors.imageUrl ? <p className="text-sm text-danger">{errors.imageUrl.message}</p> : null}
+            <Controller
+              control={control}
+              name="imageUrl"
+              render={({ field }) => (
+                <Dropzone
+                  id="carousel-image-url"
+                  value={field.value || null}
+                  onUpload={async (file) => {
+                    const { url } = await uploadImageRequest(file)
+                    field.onChange(url)
+                    return url
+                  }}
+                />
+              )}
+            />
+            {errors.imageUrl ? (
+              <p className="text-sm text-danger">{errors.imageUrl.message}</p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="carousel-caption">Legenda</Label>
             <Input
               id="carousel-caption"
-              {...register('caption', { setValueAs: (v: string) => (v.trim() === '' ? null : v) })}
+              {...register('caption', {
+                setValueAs: (v: string) => (v.trim() === '' ? null : v),
+              })}
             />
           </div>
 
@@ -123,16 +166,21 @@ export function CarouselFormSheet({
               render={({ field }) => (
                 <Select
                   value={field.value ?? NO_LINKED_POST}
-                  onValueChange={(value) => field.onChange(value === NO_LINKED_POST ? null : value)}
+                  onValueChange={(value) =>
+                    field.onChange(value === NO_LINKED_POST ? null : value)
+                  }
                 >
                   <SelectTrigger id="carousel-linked-post">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NO_LINKED_POST}>Nenhum (imagem avulsa)</SelectItem>
+                    <SelectItem value={NO_LINKED_POST}>
+                      Nenhum (imagem avulsa)
+                    </SelectItem>
                     {posts.map((post) => (
                       <SelectItem key={post.id} value={post.id}>
-                        {post.title} ({post.type === 'event' ? 'Evento' : 'Notícia'})
+                        {post.title} (
+                        {post.type === 'event' ? 'Evento' : 'Notícia'})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -165,7 +213,12 @@ export function CarouselFormSheet({
             >
               Cancelar
             </button>
-            <Button type="submit" variant="secondary" className="flex-1" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="flex-1"
+              disabled={isSubmitting}
+            >
               {isSubmitting ? 'Salvando…' : 'Salvar'}
             </Button>
           </SheetFooter>

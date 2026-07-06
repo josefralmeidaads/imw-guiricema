@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { ReorderCarouselImagesUseCase } from './reorder-carousel-images.use-case'
+
 import { FakeCarouselImageRepository } from '../../../../test-utils/fakes/posts-events.fakes'
 import type { CreateCarouselImageInput } from '../../domain/repositories/posts-events.repository'
+import { ReorderCarouselImagesUseCase } from './reorder-carousel-images.use-case'
 
 /**
  * Ver specs/posts-eventos-crud.md, critério de aceite 3: "Reordenar 5 itens
@@ -33,7 +34,9 @@ describe('ReorderCarouselImagesUseCase — 1 única chamada ao repository para N
     expect(repository.reorderCallCount).toBe(0)
 
     // Simula o resultado do drag-and-drop: ordem totalmente invertida.
-    const reorderedItems = [...images].reverse().map((image, index) => ({ id: image.id, order: index }))
+    const reorderedItems = [...images]
+      .reverse()
+      .map((image, index) => ({ id: image.id, order: index }))
 
     await useCase.execute({ items: reorderedItems })
 
@@ -41,7 +44,9 @@ describe('ReorderCarouselImagesUseCase — 1 única chamada ao repository para N
     expect(repository.lastReorderBatch).toHaveLength(5)
 
     const list = await repository.list({ onlyActive: false })
-    expect(list.map((image) => image.id)).toEqual(images.map((image) => image.id).reverse())
+    expect(list.map((image) => image.id)).toEqual(
+      images.map((image) => image.id).reverse(),
+    )
   })
 
   it('reordenar apenas 2 dos 5 itens ainda assim é 1 única chamada, e os demais mantêm sua ordem', async () => {

@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
+
 import type { ToastRootProps } from '../components/toast'
 
 /**
@@ -15,7 +16,10 @@ import type { ToastRootProps } from '../components/toast'
 const TOAST_LIMIT = 3
 export const DEFAULT_TOAST_DURATION_MS = 4500
 
-export interface ToasterToast extends Omit<ToastRootProps, 'title' | 'open' | 'onOpenChange'> {
+export interface ToasterToast extends Omit<
+  ToastRootProps,
+  'title' | 'open' | 'onOpenChange'
+> {
   id: string
   title?: ReactNode
   description?: ReactNode
@@ -45,16 +49,24 @@ export function dismissToast(id: string): void {
 }
 
 /** Cria um toast; some sozinho após `duration` (padrão 4.5s, ver `Toaster`) ou ao ser fechado manualmente. */
-export function toast(options: ToastOptions): { id: string; dismiss: () => void } {
+export function toast(options: ToastOptions): {
+  id: string
+  dismiss: () => void
+} {
   const id = generateId()
-  memoryState = [...memoryState, { duration: DEFAULT_TOAST_DURATION_MS, ...options, id }].slice(
-    -TOAST_LIMIT,
-  )
+  memoryState = [
+    ...memoryState,
+    { duration: DEFAULT_TOAST_DURATION_MS, ...options, id },
+  ].slice(-TOAST_LIMIT)
   emit()
   return { id, dismiss: () => dismissToast(id) }
 }
 
-export function useToast(): { toasts: ToasterToast[]; toast: typeof toast; dismiss: typeof dismissToast } {
+export function useToast(): {
+  toasts: ToasterToast[]
+  toast: typeof toast
+  dismiss: typeof dismissToast
+} {
   const [toasts, setToasts] = useState<ToasterToast[]>(memoryState)
 
   useEffect(() => {

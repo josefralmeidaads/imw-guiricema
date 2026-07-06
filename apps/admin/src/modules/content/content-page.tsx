@@ -1,7 +1,7 @@
-import { usePosts } from './hooks/use-posts'
-import { useCarouselImages } from './hooks/use-carousel-images'
-import { PostsSection } from './components/posts-section'
 import { CarouselSection } from './components/carousel-section'
+import { PostsSection } from './components/posts-section'
+import { useCarouselImages } from './hooks/use-carousel-images'
+import { usePosts } from './hooks/use-posts'
 
 /**
  * `/conteudo` — Notícias & Eventos + Carousel da home (ver

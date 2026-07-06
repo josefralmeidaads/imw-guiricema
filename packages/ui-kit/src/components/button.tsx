@@ -1,5 +1,6 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { type ButtonHTMLAttributes, forwardRef } from 'react'
+
 import { cn } from '../lib/cn'
 
 /**
@@ -17,7 +18,8 @@ export const buttonVariants = cva(
           'bg-gold text-ink hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_14px_28px_-10px_rgba(217,164,65,0.6)]',
         ghost:
           'bg-transparent text-parchment border-parchment/40 hover:-translate-y-0.5 hover:bg-parchment/10',
-        secondary: 'bg-terracotta text-parchment hover:-translate-y-0.5 hover:brightness-110',
+        secondary:
+          'bg-terracotta text-parchment hover:-translate-y-0.5 hover:brightness-110',
       },
     },
     defaultVariants: {
@@ -27,12 +29,19 @@ export const buttonVariants = cva(
 )
 
 export interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {}
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, ...props }, ref) => {
-    return <button ref={ref} className={cn(buttonVariants({ variant }), className)} {...props} />
+    return (
+      <button
+        ref={ref}
+        className={cn(buttonVariants({ variant }), className)}
+        {...props}
+      />
+    )
   },
 )
 Button.displayName = 'Button'

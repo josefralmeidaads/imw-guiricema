@@ -1,5 +1,5 @@
-import type { WorshipServiceRepository } from '../../domain/repositories/financeiro.repository'
 import type { WorshipService } from '../../domain/entities/financeiro.entities'
+import type { WorshipServiceRepository } from '../../domain/repositories/financeiro.repository'
 
 interface Input {
   month: number

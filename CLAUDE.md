@@ -14,6 +14,7 @@ Sistema web da 1ª Igreja Wesleyana de Guiricema/MG: site público (notícias/ev
 - `apps/api` — backend Fastify, Clean Architecture (ver `apps/api/CLAUDE.md`)
 - `packages/shared` — contratos compartilhados: schemas Zod + tipos (ver `packages/shared/CLAUDE.md`)
 - `packages/ui-kit` — componentes Shadcn reaproveitados entre site e admin
+- `infra` — deploy de produção: docker-compose, reverse proxy, pipeline de CD (ver `infra/CLAUDE.md`)
 
 ## Os 3 perfis de usuário do sistema
 | Perfil | Onde acessa | O que faz |
@@ -37,7 +38,7 @@ Lucide (`lucide-react`) em todo o front, sem exceção — não misturar com emo
 ## Gerenciamento de estado (front) — três ferramentas, três papéis
 - `useContext` → dado estático injetado uma vez (usuário logado, tema).
 - **Zustand** → estado de UI local, mutação frequente (Sheets abertos, filtros de tabela).
-- **Redux Toolkit** → estado de domínio compartilhado entre módulos distantes que se beneficia de DevTools (fila de import em andamento, wizard de lançamento manual).
+- **Redux Toolkit** → estado de domínio compartilhado entre módulos distantes que se beneficia de DevTools (fila de import em andamento).
 Não usar Redux "por padrão" — só quando múltiplos componentes distantes precisam do mesmo estado de forma previsível.
 
 ## Estados de UI obrigatórios
@@ -47,3 +48,4 @@ Toda tela com dado assíncrono implementa **skeleton** (formato do conteúdo fin
 - TypeORM + PostgreSQL, `synchronize: false` fora do ambiente local — schema muda só por migration versionada.
 - Seed de desenvolvimento em `apps/api/src/database/seeds` — nunca roda em produção.
 - Docker Compose com Postgres e Redis em imagens **bitnami**.
+- Deploy de produção: VPS Hostinger, CD via GitHub Actions (ver `infra/CLAUDE.md`, `specs/deploy-hostinger-cd.md` e a skill `production-deploy-pipeline`). Nunca aplicar passo de deploy sem passar antes pela skill `hostinger-vps-provisioning` no provisionamento inicial do servidor.

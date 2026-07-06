@@ -1,13 +1,18 @@
-import { Worker } from 'bullmq'
+import {
+  createMonthlyReportSchema,
+  createWorshipServiceSchema,
+} from '@imw/shared'
 import type { ConnectionOptions, Job } from 'bullmq'
+import { Worker } from 'bullmq'
 import ExcelJS from 'exceljs'
-import { createWorshipServiceSchema, createMonthlyReportSchema } from '@imw/shared'
-import type { CreateWorshipServiceUseCase } from '../../application/use-cases/create-worship-service.use-case'
+
 import type { CreateMonthlyReportUseCase } from '../../application/use-cases/create-monthly-report.use-case'
-import type { ImportJobRepository } from '../../domain/repositories/import-job.repository'
+import type { CreateWorshipServiceUseCase } from '../../application/use-cases/create-worship-service.use-case'
 import type { ImportRowError } from '../../domain/entities/import-job.entity'
-import { parseWorshipServiceWorkbook } from '../parsers/excel-worship-service.parser'
+import type { ImportJobRepository } from '../../domain/repositories/import-job.repository'
+import type { SpreadsheetStoragePort } from '../../domain/services/spreadsheet-storage.port'
 import { parseMonthlyReportWorkbook } from '../parsers/excel-monthly-report.parser'
+import { parseWorshipServiceWorkbook } from '../parsers/excel-worship-service.parser'
 import { IMPORT_QUEUE_NAME, type ImportJobPayload } from './import-queue'
 
 export interface ImportWorkerDependencies {
@@ -15,6 +20,7 @@ export interface ImportWorkerDependencies {
   importJobRepository: ImportJobRepository
   createWorshipServiceUseCase: CreateWorshipServiceUseCase
   createMonthlyReportUseCase: CreateMonthlyReportUseCase
+  spreadsheetStorage: SpreadsheetStoragePort
 }
 
 interface FinalizeOutcome {
@@ -40,25 +46,41 @@ interface FinalizeOutcome {
  * servir de fallback confiável no endpoint REST de status caso o WebSocket
  * caia no meio do processamento.
  */
-export function createImportWorker(deps: ImportWorkerDependencies): Worker<ImportJobPayload, void> {
+export function createImportWorker(
+  deps: ImportWorkerDependencies,
+): Worker<ImportJobPayload, void> {
   return new Worker<ImportJobPayload, void>(
     IMPORT_QUEUE_NAME,
     async (job: Job<ImportJobPayload>) => {
-      const { importJobId, fileBase64 } = job.data
+      const { importJobId } = job.data
       const importJob = await deps.importJobRepository.findById(importJobId)
       if (!importJob) {
         throw new Error(`ImportJob ${importJobId} não encontrado`)
+      }
+      if (!importJob.storedFilePath) {
+        throw new Error(
+          `ImportJob ${importJobId} não tem arquivo armazenado (storedFilePath ausente)`,
+        )
       }
 
       try {
         await deps.importJobRepository.markProcessing(importJobId)
 
-        const onBatch = async (processedRows: number, totalRows: number): Promise<void> => {
+        const onBatch = async (
+          processedRows: number,
+          totalRows: number,
+        ): Promise<void> => {
           await job.updateProgress({ processedRows, totalRows })
-          await deps.importJobRepository.updateProgress(importJobId, { processedRows, totalRows })
+          await deps.importJobRepository.updateProgress(importJobId, {
+            processedRows,
+            totalRows,
+          })
         }
 
-        const buffer = Buffer.from(fileBase64, 'base64')
+        const buffer = await deps.spreadsheetStorage.read({
+          path: importJob.storedFilePath,
+          compressed: importJob.compressed,
+        })
         const workbook = new ExcelJS.Workbook()
         // exceljs declara, no topo do seu próprio index.d.ts (dentro do escopo
         // do módulo, já que o arquivo tem `export`), um `Buffer` LOCAL
@@ -77,8 +99,18 @@ export function createImportWorker(deps: ImportWorkerDependencies): Worker<Impor
 
         const outcome: FinalizeOutcome =
           importJob.importType === 'worship_service'
-            ? await finalizeWorshipServiceImport(workbook, onBatch, deps, importJob)
-            : await finalizeMonthlyReportImport(workbook, onBatch, deps, importJob)
+            ? await finalizeWorshipServiceImport(
+                workbook,
+                onBatch,
+                deps,
+                importJob,
+              )
+            : await finalizeMonthlyReportImport(
+                workbook,
+                onBatch,
+                deps,
+                importJob,
+              )
 
         await deps.importJobRepository.markDone(importJobId, {
           totalRows: outcome.totalRows,
@@ -87,7 +119,10 @@ export function createImportWorker(deps: ImportWorkerDependencies): Worker<Impor
           errorLog: outcome.errorLog,
         })
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Erro desconhecido ao processar importação'
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Erro desconhecido ao processar importação'
         await deps.importJobRepository.markFailed(importJobId, message)
         throw error
       }
@@ -104,7 +139,10 @@ async function finalizeWorshipServiceImport(
 ): Promise<FinalizeOutcome> {
   const result = await parseWorshipServiceWorkbook(workbook, onBatch)
   if (result.dto === null) {
-    throw new Error(result.errors[0]?.message ?? 'Planilha inválida: dados obrigatórios ausentes')
+    throw new Error(
+      result.errors[0]?.message ??
+        'Planilha inválida: dados obrigatórios ausentes',
+    )
   }
 
   // MESMO schema Zod do formulário manual (ver packages/shared/schemas/financeiro.ts)
@@ -130,7 +168,10 @@ async function finalizeMonthlyReportImport(
 ): Promise<FinalizeOutcome> {
   const result = await parseMonthlyReportWorkbook(workbook, onBatch)
   if (result.dto === null) {
-    throw new Error(result.errors[0]?.message ?? 'Planilha inválida: dados obrigatórios ausentes')
+    throw new Error(
+      result.errors[0]?.message ??
+        'Planilha inválida: dados obrigatórios ausentes',
+    )
   }
 
   // MESMO schema Zod do formulário manual (ver packages/shared/schemas/financeiro.ts)
@@ -147,4 +188,3 @@ async function finalizeMonthlyReportImport(
     errorLog: result.errors.length > 0 ? result.errors : null,
   }
 }
-

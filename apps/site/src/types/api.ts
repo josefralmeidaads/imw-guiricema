@@ -1,4 +1,8 @@
-import type { PostStatus, PostType } from '@imw/shared'
+import type {
+  ContentFreshnessResponseDto,
+  PostStatus,
+  PostType,
+} from '@imw/shared'
 
 /**
  * Shape da resposta HTTP pública de `/posts` e `/posts/:id`, espelhando
@@ -33,3 +37,6 @@ export interface CarouselImageResponse {
   isActive: boolean
   createdAt: string
 }
+
+/** Shape da resposta HTTP pública de `/content/freshness` — validada por `contentFreshnessResponseSchema` em `@imw/shared`. */
+export type ContentFreshnessResponse = ContentFreshnessResponseDto

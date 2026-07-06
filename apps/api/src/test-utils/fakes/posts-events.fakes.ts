@@ -1,4 +1,10 @@
 import { randomUUID } from 'node:crypto'
+
+import type {
+  CarouselImage,
+  Post,
+  PostStatus,
+} from '../../modules/posts-events/domain/entities/posts-events.entities'
 import type {
   CarouselImageRepository,
   CreateCarouselImageInput,
@@ -10,7 +16,6 @@ import type {
   UpdateCarouselImageInput,
   UpdatePostInput,
 } from '../../modules/posts-events/domain/repositories/posts-events.repository'
-import type { CarouselImage, Post, PostStatus } from '../../modules/posts-events/domain/entities/posts-events.entities'
 
 /**
  * Implementações em memória de PostRepository/CarouselImageRepository —
@@ -52,18 +57,29 @@ export class FakePostRepository implements PostRepository {
 
   async update(id: string, input: UpdatePostInput): Promise<Post> {
     const existing = this.posts.get(id)
-    if (!existing) throw new Error(`Post ${id} não encontrado no fake repository`)
+    if (!existing)
+      throw new Error(`Post ${id} não encontrado no fake repository`)
 
     const updated: Post = { ...existing, ...input, updatedAt: new Date() }
     this.posts.set(id, updated)
     return updated
   }
 
-  async updateStatus(id: string, status: PostStatus, publishedAt: Date | null): Promise<Post> {
+  async updateStatus(
+    id: string,
+    status: PostStatus,
+    publishedAt: Date | null,
+  ): Promise<Post> {
     const existing = this.posts.get(id)
-    if (!existing) throw new Error(`Post ${id} não encontrado no fake repository`)
+    if (!existing)
+      throw new Error(`Post ${id} não encontrado no fake repository`)
 
-    const updated: Post = { ...existing, status, publishedAt, updatedAt: new Date() }
+    const updated: Post = {
+      ...existing,
+      status,
+      publishedAt,
+      updatedAt: new Date(),
+    }
     this.posts.set(id, updated)
     return updated
   }
@@ -108,16 +124,30 @@ export class FakeCarouselImageRepository implements CarouselImageRepository {
   lastReorderBatch: ReorderCarouselItem[] | null = null
 
   async create(input: CreateCarouselImageInput): Promise<CarouselImage> {
-    const image: CarouselImage = { id: randomUUID(), createdAt: new Date(), ...input }
+    const now = new Date()
+    const image: CarouselImage = {
+      id: randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+      ...input,
+    }
     this.images.set(image.id, image)
     return image
   }
 
-  async update(id: string, input: UpdateCarouselImageInput): Promise<CarouselImage> {
+  async update(
+    id: string,
+    input: UpdateCarouselImageInput,
+  ): Promise<CarouselImage> {
     const existing = this.images.get(id)
-    if (!existing) throw new Error(`CarouselImage ${id} não encontrado no fake repository`)
+    if (!existing)
+      throw new Error(`CarouselImage ${id} não encontrado no fake repository`)
 
-    const updated: CarouselImage = { ...existing, ...input }
+    const updated: CarouselImage = {
+      ...existing,
+      ...input,
+      updatedAt: new Date(),
+    }
     this.images.set(id, updated)
     return updated
   }

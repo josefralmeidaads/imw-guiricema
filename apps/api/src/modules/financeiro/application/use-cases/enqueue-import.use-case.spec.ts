@@ -1,6 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import {
+  FakeImportJobRepository,
+  FakeImportQueuePort,
+  FakeSpreadsheetStorageAdapter,
+} from '../../../../test-utils/fakes/financeiro.fakes'
 import { EnqueueImportUseCase } from './enqueue-import.use-case'
-import { FakeImportJobRepository, FakeImportQueuePort } from '../../../../test-utils/fakes/financeiro.fakes'
 
 /**
  * Prova o critério de aceite "reenviar o mesmo arquivo (mesmo hash) não cria
@@ -12,12 +17,14 @@ import { FakeImportJobRepository, FakeImportQueuePort } from '../../../../test-u
 describe('EnqueueImportUseCase', () => {
   let repository: FakeImportJobRepository
   let queue: FakeImportQueuePort
+  let storage: FakeSpreadsheetStorageAdapter
   let useCase: EnqueueImportUseCase
 
   beforeEach(() => {
     repository = new FakeImportJobRepository()
     queue = new FakeImportQueuePort()
-    useCase = new EnqueueImportUseCase(repository, queue)
+    storage = new FakeSpreadsheetStorageAdapter()
+    useCase = new EnqueueImportUseCase(repository, queue, storage)
   })
 
   const input = {
@@ -40,16 +47,39 @@ describe('EnqueueImportUseCase', () => {
     expect(queue.enqueued[0]?.importJobId).toBe(result.jobId)
   })
 
+  it('grava o arquivo em disco (storage) ANTES de enfileirar, e persiste a referência no ImportJob', async () => {
+    const result = await useCase.execute(input)
+    if (result.duplicate) throw new Error('esperava duplicate: false')
+
+    // store() foi chamado — prova que o arquivo original é persistido, não
+    // mais carregado só como base64 no payload do BullMQ (ver
+    // specs/dropzone-import-financeiro.md).
+    expect(storage.stored).toHaveLength(1)
+    expect(storage.stored[0]?.buffer.equals(input.fileBuffer)).toBe(true)
+
+    // O payload enfileirado carrega só a referência, nunca o conteúdo do arquivo.
+    expect(queue.enqueued[0]).toEqual({ importJobId: result.jobId })
+
+    const job = await repository.findById(result.jobId)
+    expect(job?.storedFilePath).toBe(storage.stored[0]?.path)
+    expect(job?.compressed).toBe(false)
+  })
+
   it('bloqueia reenvio do mesmo arquivo (mesmo hash) já em fila, sem enfileirar de novo', async () => {
     const first = await useCase.execute(input)
-    if (first.duplicate) throw new Error('esperava duplicate: false na primeira chamada')
+    if (first.duplicate)
+      throw new Error('esperava duplicate: false na primeira chamada')
 
     // Reenvio do MESMO conteúdo de arquivo (mesmo hash), inclusive com nome
     // de arquivo diferente — a idempotência é por conteúdo, não por nome.
-    const second = await useCase.execute({ ...input, fileName: 'copia-renomeada.xlsx' })
+    const second = await useCase.execute({
+      ...input,
+      fileName: 'copia-renomeada.xlsx',
+    })
 
     expect(second.duplicate).toBe(true)
-    if (!second.duplicate) throw new Error('esperava duplicate: true na segunda chamada')
+    if (!second.duplicate)
+      throw new Error('esperava duplicate: true na segunda chamada')
     expect(second.job.id).toBe(first.jobId)
     // Nenhuma segunda publicação na fila — não duplica processamento/lançamentos.
     expect(queue.enqueued).toHaveLength(1)
@@ -63,7 +93,12 @@ describe('EnqueueImportUseCase', () => {
     const whileProcessing = await useCase.execute(input)
     expect(whileProcessing.duplicate).toBe(true)
 
-    await repository.markDone(first.jobId, { totalRows: 10, processedRows: 10, errorCount: 0, errorLog: null })
+    await repository.markDone(first.jobId, {
+      totalRows: 10,
+      processedRows: 10,
+      errorCount: 0,
+      errorLog: null,
+    })
     const afterDone = await useCase.execute(input)
     expect(afterDone.duplicate).toBe(true)
 
@@ -90,10 +125,14 @@ describe('EnqueueImportUseCase', () => {
     const first = await useCase.execute(input)
     if (first.duplicate) throw new Error('esperava duplicate: false')
 
-    const second = await useCase.execute({ ...input, fileBuffer: Buffer.from('conteudo-completamente-diferente') })
+    const second = await useCase.execute({
+      ...input,
+      fileBuffer: Buffer.from('conteudo-completamente-diferente'),
+    })
 
     expect(second.duplicate).toBe(false)
-    if (second.duplicate) throw new Error('esperava duplicate: false pra conteúdo diferente')
+    if (second.duplicate)
+      throw new Error('esperava duplicate: false pra conteúdo diferente')
     expect(second.jobId).not.toBe(first.jobId)
     expect(queue.enqueued).toHaveLength(2)
   })

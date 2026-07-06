@@ -1,5 +1,8 @@
-import type { PostRepository, CreatePostInput } from '../../domain/repositories/posts-events.repository'
 import type { Post } from '../../domain/entities/posts-events.entities'
+import type {
+  CreatePostInput,
+  PostRepository,
+} from '../../domain/repositories/posts-events.repository'
 
 /**
  * Todo post nasce `draft` — CreatePostInput nem tem campo `status`, então não

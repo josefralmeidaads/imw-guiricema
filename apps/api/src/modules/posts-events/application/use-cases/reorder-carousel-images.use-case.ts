@@ -1,4 +1,7 @@
-import type { CarouselImageRepository, ReorderCarouselItem } from '../../domain/repositories/posts-events.repository'
+import type {
+  CarouselImageRepository,
+  ReorderCarouselItem,
+} from '../../domain/repositories/posts-events.repository'
 
 interface Input {
   items: ReorderCarouselItem[]

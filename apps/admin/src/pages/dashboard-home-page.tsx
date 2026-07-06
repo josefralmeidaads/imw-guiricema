@@ -1,4 +1,5 @@
 import { LayoutDashboard } from 'lucide-react'
+
 import { useAuth } from '../modules/auth/auth-context'
 
 /** Dashboard "/" — acessível a qualquer role autenticado. Indicadores de
@@ -14,10 +15,15 @@ export function DashboardHomePage() {
       </div>
 
       <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-border bg-surface py-16 text-center">
-        <LayoutDashboard size={34} strokeWidth={1.75} className="text-muted" aria-hidden="true" />
+        <LayoutDashboard
+          size={34}
+          strokeWidth={1.75}
+          className="text-muted"
+          aria-hidden="true"
+        />
         <p className="max-w-sm text-sm text-muted">
-          Indicadores gerais chegam em uma próxima etapa. Use o menu lateral para navegar pelos módulos
-          liberados para o seu perfil.
+          Indicadores gerais chegam em uma próxima etapa. Use o menu lateral
+          para navegar pelos módulos liberados para o seu perfil.
         </p>
       </div>
     </div>

@@ -1,0 +1,15 @@
+# Normaliza terminação de linha pra LF no repositório, independente do SO de
+# quem commita (Windows/Linux/Mac) — evita diff-noise de CRLF e builds que
+# quebram por sensibilidade a EOL (ex.: scripts, YAML de CI).
+* text=auto eol=lf
+
+# Binários nunca passam por conversão de line-ending.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.woff binary
+*.woff2 binary

@@ -1,7 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto'
+
 import jwt from 'jsonwebtoken'
-import type { AccessTokenPayload, GeneratedRefreshToken, TokenService } from '../../domain/services/token.service'
+
 import { UnauthorizedError } from '../../../../shared-kernel/errors/domain-errors'
+import type {
+  AccessTokenPayload,
+  GeneratedRefreshToken,
+  TokenService,
+} from '../../domain/services/token.service'
 
 const ACCESS_TOKEN_TTL = '15m'
 const REFRESH_TOKEN_BYTES = 40
@@ -19,7 +25,10 @@ export class JwtTokenService implements TokenService {
       if (typeof decoded === 'string' || typeof decoded.sub !== 'string') {
         throw new UnauthorizedError('Token inválido')
       }
-      return { sub: decoded.sub, role: (decoded as { role: AccessTokenPayload['role'] }).role }
+      return {
+        sub: decoded.sub,
+        role: (decoded as { role: AccessTokenPayload['role'] }).role,
+      }
     } catch {
       throw new UnauthorizedError('Token inválido ou expirado')
     }

@@ -1,15 +1,15 @@
 export interface EnqueueImportJobInput {
-  importJobId: string
   /**
-   * Buffer do arquivo .xlsx codificado em base64 — a fila (Redis/BullMQ)
-   * guarda o payload inteiro do job em vez de referenciar um arquivo em
-   * disco/storage externo. Planilhas financeiras da igreja são pequenas
-   * (dezenas de KB), então isso evita ter que desenhar um módulo de storage
-   * de arquivos só pra esta feature nesta fase do projeto. Se algum dia os
-   * arquivos ficarem grandes, trocar por upload pra storage externo (S3) e
-   * passar só a referência aqui — ver decisão registrada no PR desta feature.
+   * O payload da fila (Redis/BullMQ) carrega só a referência — o arquivo
+   * .xlsx original já foi gravado em disco (ver SpreadsheetStoragePort /
+   * LocalSpreadsheetStorageAdapter) pelo EnqueueImportUseCase ANTES de
+   * enfileirar. O worker busca o ImportJob por este id e lê o arquivo de
+   * `importJob.storedFilePath` via o mesmo port (ver
+   * specs/dropzone-import-financeiro.md). Substituiu o payload anterior em
+   * base64, que só existia transitoriamente no Redis sem nenhuma persistência
+   * do arquivo original.
    */
-  fileBase64: string
+  importJobId: string
 }
 
 /**

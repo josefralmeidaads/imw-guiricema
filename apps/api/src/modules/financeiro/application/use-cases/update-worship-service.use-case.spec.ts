@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { UpdateWorshipServiceUseCase } from './update-worship-service.use-case'
+
 import {
-  FakeWorshipServiceRepository,
-  FakeMonthlyReportRepository,
   FakeFinancialAuditLogRepository,
+  FakeMonthlyReportRepository,
+  FakeWorshipServiceRepository,
 } from '../../../../test-utils/fakes/financeiro.fakes'
-import type { CreateMonthlyReportInput, CreateWorshipServiceInput } from '../../domain/repositories/financeiro.repository'
+import type {
+  CreateMonthlyReportInput,
+  CreateWorshipServiceInput,
+} from '../../domain/repositories/financeiro.repository'
+import { UpdateWorshipServiceUseCase } from './update-worship-service.use-case'
 
 /**
  * Ver specs/lancamento-manual-financeiro.md, critério de aceite 3: "Editar
@@ -27,7 +31,9 @@ describe('UpdateWorshipServiceUseCase — dessincronização de MonthlyReport ag
     createdById: 'user-tesoureiro',
   }
 
-  function buildMonthlyReportInput(generatedFrom: CreateMonthlyReportInput['generatedFrom']): CreateMonthlyReportInput {
+  function buildMonthlyReportInput(
+    generatedFrom: CreateMonthlyReportInput['generatedFrom'],
+  ): CreateMonthlyReportInput {
     return {
       month: 2,
       year: 2026,
@@ -48,10 +54,16 @@ describe('UpdateWorshipServiceUseCase — dessincronização de MonthlyReport ag
     const worshipServiceRepository = new FakeWorshipServiceRepository()
     const monthlyReportRepository = new FakeMonthlyReportRepository()
     const auditLog = new FakeFinancialAuditLogRepository()
-    const useCase = new UpdateWorshipServiceUseCase(worshipServiceRepository, monthlyReportRepository, auditLog)
+    const useCase = new UpdateWorshipServiceUseCase(
+      worshipServiceRepository,
+      monthlyReportRepository,
+      auditLog,
+    )
 
     const service = await worshipServiceRepository.create(worshipServiceInput)
-    const report = await monthlyReportRepository.create(buildMonthlyReportInput('aggregated_from_services'))
+    const report = await monthlyReportRepository.create(
+      buildMonthlyReportInput('aggregated_from_services'),
+    )
     expect(report.isStale).toBe(false)
 
     const result = await useCase.execute({
@@ -70,7 +82,11 @@ describe('UpdateWorshipServiceUseCase — dessincronização de MonthlyReport ag
     const worshipServiceRepository = new FakeWorshipServiceRepository()
     const monthlyReportRepository = new FakeMonthlyReportRepository()
     const auditLog = new FakeFinancialAuditLogRepository()
-    const useCase = new UpdateWorshipServiceUseCase(worshipServiceRepository, monthlyReportRepository, auditLog)
+    const useCase = new UpdateWorshipServiceUseCase(
+      worshipServiceRepository,
+      monthlyReportRepository,
+      auditLog,
+    )
 
     const service = await worshipServiceRepository.create(worshipServiceInput)
 
@@ -87,10 +103,16 @@ describe('UpdateWorshipServiceUseCase — dessincronização de MonthlyReport ag
     const worshipServiceRepository = new FakeWorshipServiceRepository()
     const monthlyReportRepository = new FakeMonthlyReportRepository()
     const auditLog = new FakeFinancialAuditLogRepository()
-    const useCase = new UpdateWorshipServiceUseCase(worshipServiceRepository, monthlyReportRepository, auditLog)
+    const useCase = new UpdateWorshipServiceUseCase(
+      worshipServiceRepository,
+      monthlyReportRepository,
+      auditLog,
+    )
 
     const service = await worshipServiceRepository.create(worshipServiceInput)
-    const report = await monthlyReportRepository.create(buildMonthlyReportInput('manual'))
+    const report = await monthlyReportRepository.create(
+      buildMonthlyReportInput('manual'),
+    )
 
     const result = await useCase.execute({
       id: service.id,
@@ -107,13 +129,23 @@ describe('UpdateWorshipServiceUseCase — dessincronização de MonthlyReport ag
     const worshipServiceRepository = new FakeWorshipServiceRepository()
     const monthlyReportRepository = new FakeMonthlyReportRepository()
     const auditLog = new FakeFinancialAuditLogRepository()
-    const useCase = new UpdateWorshipServiceUseCase(worshipServiceRepository, monthlyReportRepository, auditLog)
+    const useCase = new UpdateWorshipServiceUseCase(
+      worshipServiceRepository,
+      monthlyReportRepository,
+      auditLog,
+    )
 
     const service = await worshipServiceRepository.create(worshipServiceInput)
-    await useCase.execute({ id: service.id, changes: { offeringsCulto: 700 }, userId: 'user-tesoureiro' })
+    await useCase.execute({
+      id: service.id,
+      changes: { offeringsCulto: 700 },
+      userId: 'user-tesoureiro',
+    })
 
     expect(auditLog.entries).toHaveLength(1)
     expect(auditLog.entries[0]?.action).toBe('worship_service_updated')
-    expect(auditLog.entries[0]?.details).toMatchObject({ worshipServiceId: service.id })
+    expect(auditLog.entries[0]?.details).toMatchObject({
+      worshipServiceId: service.id,
+    })
   })
 })

@@ -1,5 +1,8 @@
-import type { WorshipServiceRepository, CreateWorshipServiceInput } from '../../domain/repositories/financeiro.repository'
 import type { WorshipService } from '../../domain/entities/financeiro.entities'
+import type {
+  CreateWorshipServiceInput,
+  WorshipServiceRepository,
+} from '../../domain/repositories/financeiro.repository'
 import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
 
 /**
@@ -22,7 +25,9 @@ export class CreateWorshipServiceUseCase {
 
     await this.auditLog.record({
       userId: input.createdById,
-      action: input.importJobId ? 'worship_service_imported' : 'worship_service_created_manually',
+      action: input.importJobId
+        ? 'worship_service_imported'
+        : 'worship_service_created_manually',
       details: { worshipServiceId: service.id, serviceDate: input.serviceDate },
     })
 

@@ -5,7 +5,10 @@
  * existe uma variação percentual bem definida — retorna `null` e quem
  * consome mostra "novo" em vez de uma porcentagem.
  */
-export function calculateDeltaPercent(current: number, previous: number): number | null {
+export function calculateDeltaPercent(
+  current: number,
+  previous: number,
+): number | null {
   if (previous === 0) return null
   return ((current - previous) / previous) * 100
 }

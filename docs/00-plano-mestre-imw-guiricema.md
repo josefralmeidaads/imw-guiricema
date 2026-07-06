@@ -214,7 +214,7 @@ Usar as três é redundante se elas não tiverem escopo bem definido. A divisão
 |---|---|---|
 | **`useContext`** | Dado estático/pouco mutável, injetado uma vez, lido em qualquer profundidade | `AuthContext` (usuário logado, role), `ThemeContext` |
 | **Zustand** | Estado de UI local ao app, mutação frequente, sem necessidade de DevTools/histórico | Estado do Sheet lateral (aberto/fechado), progresso de upload em andamento, filtros de tabela ativos |
-| **Redux Toolkit** | Estado de domínio compartilhado entre módulos, que se beneficia de DevTools/time-travel para depuração | Fila de `ImportJob` em andamento (pode ter vários simultâneos, cada um com progresso via WS), estado do wizard de lançamento manual (Formulário A/B com múltiplas etapas) |
+| **Redux Toolkit** | Estado de domínio compartilhado entre módulos, que se beneficia de DevTools/time-travel para depuração | Fila de `ImportJob` em andamento (pode ter vários simultâneos, cada um com progresso via WS). *Nota pós-implementação:* o wizard de lançamento manual (Formulário A/B) foi cogitado aqui mas acabou implementado só com React Hook Form + estado local — nenhum outro componente distante precisa ler esse estado, então Redux seria over-engineering (ver regra prática logo abaixo). |
 
 Regra prática: se dá pra resolver com `useState` local ou Zustand, não usar Redux "porque sim". Redux entra só onde múltiplos componentes distantes precisam reagir ao mesmo estado de forma previsível e você quer inspecionar transições no DevTools (ex: depurar por que um import travou em 80%).
 

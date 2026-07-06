@@ -1,8 +1,19 @@
-import type ExcelJS from 'exceljs'
 import type { CreateMonthlyReportDto } from '@imw/shared'
-import { monthNameToNumber, normalizeLabel, isCellBlank, parseAmountCell, textCell } from './excel-utils'
-import { RowProgressCounter, type OnBatchCallback, type ParseResult } from './types'
+import type ExcelJS from 'exceljs'
+
 import type { ImportRowError } from '../../domain/entities/import-job.entity'
+import {
+  isCellBlank,
+  monthNameToNumber,
+  normalizeLabel,
+  parseAmountCell,
+  textCell,
+} from './excel-utils'
+import {
+  type OnBatchCallback,
+  type ParseResult,
+  RowProgressCounter,
+} from './types'
 
 /**
  * Parser de "Relatório Financeiro Mensal" (ver
@@ -29,37 +40,45 @@ import type { ImportRowError } from '../../domain/entities/import-job.entity'
  * CreateMonthlyReportUseCase.
  */
 
-const SHEET_NAME = 'Relatorio'
-const MONTH_CELL_ROW = 4
-const MONTH_CELL_COL = 3 // C
-const YEAR_CELL_ROW = 4
-const YEAR_CELL_COL = 5 // E
+// Coordenadas exportadas: são a MESMA fonte de verdade usada pelo writer de
+// export (infrastructure/export/monthly-report-workbook-writer.ts) — ver
+// skill excel-export-fidelity, "reaproveitar as coordenadas do parser, nunca
+// duplicar". Se o layout do template mudar, import e export quebram juntos.
+export const SHEET_NAME = 'Relatorio'
+export const MONTH_CELL_ROW = 4
+export const MONTH_CELL_COL = 3 // C
+export const YEAR_CELL_ROW = 4
+export const YEAR_CELL_COL = 5 // E
 
-const PREVIOUS_BALANCE_ROW = 9
-const AMOUNT_COL = 5 // E
+export const PREVIOUS_BALANCE_ROW = 9
+export const AMOUNT_COL = 5 // E
 
-const ENTRADA_START_ROW = 10
-const ENTRADA_TOTAL_LABEL = 'TOTAL ENTRADAS'
-const ENTRADA_DESCRIPTION_COL = 2 // B
+export const ENTRADA_START_ROW = 10
+export const ENTRADA_TOTAL_LABEL = 'TOTAL ENTRADAS'
+export const ENTRADA_DESCRIPTION_COL = 2 // B
 
-const SAIDA_START_ROW = 25
-const SAIDA_TOTAL_LABEL = 'TOTAL SAIDAS'
-const SAIDA_DESCRIPTION_COL = 2 // B
+export const SAIDA_START_ROW = 25
+export const SAIDA_TOTAL_LABEL = 'TOTAL SAIDAS'
+export const SAIDA_DESCRIPTION_COL = 2 // B
 
 const MAX_DYNAMIC_SCAN_ROWS = 1000
 
-type EntradaField = 'tithesTotal' | 'offeringsTotal' | 'specialOfferingTotal' | 'missionsOfferingTotal'
+export type EntradaField =
+  | 'tithesTotal'
+  | 'offeringsTotal'
+  | 'specialOfferingTotal'
+  | 'missionsOfferingTotal'
 
-const ENTRADA_CATEGORY_MAP: Record<string, EntradaField> = {
+export const ENTRADA_CATEGORY_MAP: Record<string, EntradaField> = {
   DIZIMOS: 'tithesTotal',
   OFERTAS: 'offeringsTotal',
   'OFERTA ESPECIAL': 'specialOfferingTotal',
   'OFERTA MISSOES': 'missionsOfferingTotal',
 }
 
-type SaidaField = keyof CreateMonthlyReportDto['expenseBreakdown']
+export type SaidaField = keyof CreateMonthlyReportDto['expenseBreakdown']
 
-const SAIDA_CATEGORY_MAP: Record<string, SaidaField> = {
+export const SAIDA_CATEGORY_MAP: Record<string, SaidaField> = {
   'LUZ DA IGREJA': 'lightBill',
   'SUBSIDIO PASTORAL': 'pastoralSubsidy',
   'CAW PASTOR': 'pastoralCaw',
@@ -73,7 +92,7 @@ const SAIDA_CATEGORY_MAP: Record<string, SaidaField> = {
   INTERNET: 'internet',
 }
 
-const BUDGET_QUOTE_LABEL = 'COTA ORCAMENTARIA'
+export const BUDGET_QUOTE_LABEL = 'COTA ORCAMENTARIA'
 
 export async function parseMonthlyReportWorkbook(
   workbook: ExcelJS.Workbook,
@@ -87,14 +106,25 @@ export async function parseMonthlyReportWorkbook(
   const errors: ImportRowError[] = []
   const counter = new RowProgressCounter(onBatch)
 
-  const month = monthNameToNumber(sheet.getCell(MONTH_CELL_ROW, MONTH_CELL_COL).value)
+  const month = monthNameToNumber(
+    sheet.getCell(MONTH_CELL_ROW, MONTH_CELL_COL).value,
+  )
   if (month === null) {
-    errors.push({ row: MONTH_CELL_ROW, message: 'Mês do relatório ausente ou não reconhecido' })
+    errors.push({
+      row: MONTH_CELL_ROW,
+      message: 'Mês do relatório ausente ou não reconhecido',
+    })
   }
-  const yearAmount = parseAmountCell(sheet.getCell(YEAR_CELL_ROW, YEAR_CELL_COL))
-  const year = yearAmount !== null && Number.isInteger(yearAmount) ? yearAmount : null
+  const yearAmount = parseAmountCell(
+    sheet.getCell(YEAR_CELL_ROW, YEAR_CELL_COL),
+  )
+  const year =
+    yearAmount !== null && Number.isInteger(yearAmount) ? yearAmount : null
   if (year === null) {
-    errors.push({ row: YEAR_CELL_ROW, message: 'Ano do relatório ausente ou inválido' })
+    errors.push({
+      row: YEAR_CELL_ROW,
+      message: 'Ano do relatório ausente ou inválido',
+    })
   }
   await counter.tick()
 
@@ -105,7 +135,10 @@ export async function parseMonthlyReportWorkbook(
   if (!isCellBlank(previousBalanceCell)) {
     const parsed = parseAmountCell(previousBalanceCell)
     if (parsed === null) {
-      errors.push({ row: PREVIOUS_BALANCE_ROW, message: 'SALDO ANTERIOR não é numérico' })
+      errors.push({
+        row: PREVIOUS_BALANCE_ROW,
+        message: 'SALDO ANTERIOR não é numérico',
+      })
     } else {
       previousBalance = parsed
     }
@@ -118,37 +151,52 @@ export async function parseMonthlyReportWorkbook(
     specialOfferingTotal: 0,
     missionsOfferingTotal: 0,
   }
-  await scanDynamicSection(sheet, ENTRADA_START_ROW, ENTRADA_DESCRIPTION_COL, ENTRADA_TOTAL_LABEL, async (row) => {
-    await counter.tick()
-    const descriptionCell = sheet.getCell(row, ENTRADA_DESCRIPTION_COL)
-    const valueCell = sheet.getCell(row, AMOUNT_COL)
+  await scanDynamicSection(
+    sheet,
+    ENTRADA_START_ROW,
+    ENTRADA_DESCRIPTION_COL,
+    ENTRADA_TOTAL_LABEL,
+    async (row) => {
+      await counter.tick()
+      const descriptionCell = sheet.getCell(row, ENTRADA_DESCRIPTION_COL)
+      const valueCell = sheet.getCell(row, AMOUNT_COL)
 
-    const description = textCell(descriptionCell)
-    const valueBlank = isCellBlank(valueCell)
+      const description = textCell(descriptionCell)
+      const valueBlank = isCellBlank(valueCell)
 
-    if (description.length === 0 && valueBlank) {
-      return // linha totalmente vazia — ignora silenciosamente
-    }
-    if (description.length === 0) {
-      errors.push({ row, message: 'Valor de entrada informado sem descrição' })
-      return
-    }
-    if (valueBlank) {
-      errors.push({ row, message: `Entrada "${description}" sem valor` })
-      return
-    }
-    const amount = parseAmountCell(valueCell)
-    if (amount === null) {
-      errors.push({ row, message: `Entrada "${description}" com valor não numérico` })
-      return
-    }
-    const field = ENTRADA_CATEGORY_MAP[normalizeLabel(description)]
-    if (!field) {
-      errors.push({ row, message: `Categoria de entrada "${description}" não reconhecida` })
-      return
-    }
-    entradas[field] += amount
-  })
+      if (description.length === 0 && valueBlank) {
+        return // linha totalmente vazia — ignora silenciosamente
+      }
+      if (description.length === 0) {
+        errors.push({
+          row,
+          message: 'Valor de entrada informado sem descrição',
+        })
+        return
+      }
+      if (valueBlank) {
+        errors.push({ row, message: `Entrada "${description}" sem valor` })
+        return
+      }
+      const amount = parseAmountCell(valueCell)
+      if (amount === null) {
+        errors.push({
+          row,
+          message: `Entrada "${description}" com valor não numérico`,
+        })
+        return
+      }
+      const field = ENTRADA_CATEGORY_MAP[normalizeLabel(description)]
+      if (!field) {
+        errors.push({
+          row,
+          message: `Categoria de entrada "${description}" não reconhecida`,
+        })
+        return
+      }
+      entradas[field] += amount
+    },
+  )
 
   const expenseBreakdown: CreateMonthlyReportDto['expenseBreakdown'] = {
     lightBill: 0,
@@ -164,47 +212,59 @@ export async function parseMonthlyReportWorkbook(
     internet: 0,
     others: 0,
   }
-  await scanDynamicSection(sheet, SAIDA_START_ROW, SAIDA_DESCRIPTION_COL, SAIDA_TOTAL_LABEL, async (row) => {
-    await counter.tick()
-    const descriptionCell = sheet.getCell(row, SAIDA_DESCRIPTION_COL)
-    const valueCell = sheet.getCell(row, AMOUNT_COL)
+  await scanDynamicSection(
+    sheet,
+    SAIDA_START_ROW,
+    SAIDA_DESCRIPTION_COL,
+    SAIDA_TOTAL_LABEL,
+    async (row) => {
+      await counter.tick()
+      const descriptionCell = sheet.getCell(row, SAIDA_DESCRIPTION_COL)
+      const valueCell = sheet.getCell(row, AMOUNT_COL)
 
-    const description = textCell(descriptionCell)
-    const normalized = normalizeLabel(description)
+      const description = textCell(descriptionCell)
+      const normalized = normalizeLabel(description)
 
-    // COTA ORÇAMENTÁRIA nunca é lida da célula (mesmo que tenha fórmula) —
-    // é sempre recalculada por calcularCotaOrcamentaria dentro de
-    // CreateMonthlyReportUseCase (ver skill excel-import-validation).
-    if (normalized === BUDGET_QUOTE_LABEL) {
-      return
-    }
+      // COTA ORÇAMENTÁRIA nunca é lida da célula (mesmo que tenha fórmula) —
+      // é sempre recalculada por calcularCotaOrcamentaria dentro de
+      // CreateMonthlyReportUseCase (ver skill excel-import-validation).
+      if (normalized === BUDGET_QUOTE_LABEL) {
+        return
+      }
 
-    const valueBlank = isCellBlank(valueCell)
-    if (description.length === 0 && valueBlank) {
-      return // linha totalmente vazia — ignora silenciosamente
-    }
-    if (description.length === 0) {
-      errors.push({ row, message: 'Valor de despesa informado sem descrição' })
-      return
-    }
-    if (valueBlank) {
-      errors.push({ row, message: `Despesa "${description}" sem valor` })
-      return
-    }
-    const amount = parseAmountCell(valueCell)
-    if (amount === null) {
-      errors.push({ row, message: `Despesa "${description}" com valor não numérico` })
-      return
-    }
-    const field = SAIDA_CATEGORY_MAP[normalized]
-    if (field) {
-      expenseBreakdown[field] += amount
-    } else {
-      // Categoria não prevista nos 11 campos fixos — cai no catch-all
-      // "others" (ver comentário no topo do arquivo).
-      expenseBreakdown.others += amount
-    }
-  })
+      const valueBlank = isCellBlank(valueCell)
+      if (description.length === 0 && valueBlank) {
+        return // linha totalmente vazia — ignora silenciosamente
+      }
+      if (description.length === 0) {
+        errors.push({
+          row,
+          message: 'Valor de despesa informado sem descrição',
+        })
+        return
+      }
+      if (valueBlank) {
+        errors.push({ row, message: `Despesa "${description}" sem valor` })
+        return
+      }
+      const amount = parseAmountCell(valueCell)
+      if (amount === null) {
+        errors.push({
+          row,
+          message: `Despesa "${description}" com valor não numérico`,
+        })
+        return
+      }
+      const field = SAIDA_CATEGORY_MAP[normalized]
+      if (field) {
+        expenseBreakdown[field] += amount
+      } else {
+        // Categoria não prevista nos 11 campos fixos — cai no catch-all
+        // "others" (ver comentário no topo do arquivo).
+        expenseBreakdown.others += amount
+      }
+    },
+  )
 
   const totalRows = counter.count
   await counter.flushFinal(totalRows)
@@ -251,4 +311,3 @@ async function scanDynamicSection(
     await onRow(row)
   }
 }
-

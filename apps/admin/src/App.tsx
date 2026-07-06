@@ -1,7 +1,10 @@
 import { Skeleton, Toaster } from '@imw/ui-kit'
+import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router-dom'
+
 import { AuthProvider, useAuth } from './modules/auth/auth-context'
 import { AppRouter } from './router'
+import { store } from './store'
 
 function FullScreenLoading() {
   return (
@@ -31,11 +34,13 @@ function AppShell() {
 
 export function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppShell />
-      </AuthProvider>
-      <Toaster />
-    </BrowserRouter>
+    <Provider store={store}>
+      <BrowserRouter>
+        <AuthProvider>
+          <AppShell />
+        </AuthProvider>
+        <Toaster />
+      </BrowserRouter>
+    </Provider>
   )
 }

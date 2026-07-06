@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, Inbox } from 'lucide-react'
 import {
   Badge,
   Card,
@@ -16,6 +14,8 @@ import {
   TableHeader,
   TableRow,
 } from '@imw/ui-kit'
+import { ArrowDown, ArrowUp, Inbox } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import {
   Bar,
   BarChart,
@@ -29,16 +29,21 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { UseWorshipServicesResult } from '../hooks/use-worship-services'
+
+import { fetchMonthlyReport, fetchWorshipServices } from '../api'
 import type { UseMonthlyReportResult } from '../hooks/use-monthly-report'
 import { useMonthlyTrend } from '../hooks/use-monthly-trend'
-import { fetchMonthlyReport, fetchWorshipServices } from '../api'
-import { formatBRL } from '../lib/money'
+import type { UseWorshipServicesResult } from '../hooks/use-worship-services'
 import { previewCotaOrcamentaria } from '../lib/cota-preview'
 import { calculateDeltaPercent } from '../lib/delta'
+import { formatBRL } from '../lib/money'
 import { useFinanceiroUiStore } from '../store'
+import type {
+  MonthlyReportDto,
+  MonthlyReportExpenseBreakdownDto,
+  WorshipServiceDto,
+} from '../types'
 import { TitheRevealList } from './tithe-reveal-list'
-import type { MonthlyReportDto, MonthlyReportExpenseBreakdownDto, WorshipServiceDto } from '../types'
 
 const INCOME_COLOR = '#16A34A'
 const EXPENSE_COLOR = '#DC2626'
@@ -74,12 +79,20 @@ const EXPENSE_LABELS: Record<keyof MonthlyReportExpenseBreakdownDto, string> = {
   others: 'Outras',
 }
 
-export function getPreviousPeriod(month: number, year: number): { month: number; year: number } {
-  return month === 1 ? { month: 12, year: year - 1 } : { month: month - 1, year }
+export function getPreviousPeriod(
+  month: number,
+  year: number,
+): { month: number; year: number } {
+  return month === 1
+    ? { month: 12, year: year - 1 }
+    : { month: month - 1, year }
 }
 
 /** Comparativo "ano a ano" (ver specs/dashboard-financeiro-filtros.md): mesmo mês, ano anterior. */
-export function getPreviousYearPeriod(month: number, year: number): { month: number; year: number } {
+export function getPreviousYearPeriod(
+  month: number,
+  year: number,
+): { month: number; year: number } {
   return { month, year: year - 1 }
 }
 
@@ -125,20 +138,39 @@ export function computeEffectiveTotals(
       expenseLines: EXPENSE_FIELDS.map((key) => ({
         label: EXPENSE_LABELS[key],
         amount: report.expenseBreakdown[key],
-      })).concat([{ label: 'Cota Orçamentária', amount: report.budgetQuoteAmount }]),
+      })).concat([
+        { label: 'Cota Orçamentária', amount: report.budgetQuoteAmount },
+      ]),
     }
   }
 
-  const tithesTotal = services.reduce((sum, service) => sum + service.totalTithes, 0)
-  const offeringsTotal = services.reduce(
-    (sum, service) => sum + service.offeringsCulto + service.offeringsConstruction + service.offeringsOther,
+  const tithesTotal = services.reduce(
+    (sum, service) => sum + service.totalTithes,
     0,
   )
-  const specialOfferingTotal = services.reduce((sum, service) => sum + service.offeringsSpecial, 0)
-  const missionsOfferingTotal = services.reduce((sum, service) => sum + service.offeringsMissions, 0)
-  const serviceExpensesTotal = services.reduce((sum, service) => sum + service.totalExpenses, 0)
+  const offeringsTotal = services.reduce(
+    (sum, service) =>
+      sum +
+      service.offeringsCulto +
+      service.offeringsConstruction +
+      service.offeringsOther,
+    0,
+  )
+  const specialOfferingTotal = services.reduce(
+    (sum, service) => sum + service.offeringsSpecial,
+    0,
+  )
+  const missionsOfferingTotal = services.reduce(
+    (sum, service) => sum + service.offeringsMissions,
+    0,
+  )
+  const serviceExpensesTotal = services.reduce(
+    (sum, service) => sum + service.totalExpenses,
+    0,
+  )
   const cota = previewCotaOrcamentaria(tithesTotal, offeringsTotal)
-  const totalIncome = tithesTotal + offeringsTotal + specialOfferingTotal + missionsOfferingTotal
+  const totalIncome =
+    tithesTotal + offeringsTotal + specialOfferingTotal + missionsOfferingTotal
   const totalExpenses = serviceExpensesTotal + cota.amount
 
   return {
@@ -160,7 +192,13 @@ export function computeEffectiveTotals(
   }
 }
 
-function DeltaIndicator({ current, previous }: { current: number; previous: number }) {
+function DeltaIndicator({
+  current,
+  previous,
+}: {
+  current: number
+  previous: number
+}) {
   const delta = calculateDeltaPercent(current, previous)
   if (delta === null) {
     return <span className="text-xs font-medium text-muted">novo</span>
@@ -168,12 +206,15 @@ function DeltaIndicator({ current, previous }: { current: number; previous: numb
   const isPositive = delta >= 0
   return (
     <span
-      className={'flex items-center gap-0.5 text-xs font-medium' + (isPositive ? ' text-success' : ' text-danger')}
+      className={
+        'flex items-center gap-0.5 text-xs font-medium' +
+        (isPositive ? ' text-success' : ' text-danger')
+      }
     >
       {isPositive ? (
-        <ArrowUp size={14} strokeWidth={2} aria-hidden="true" />
+        <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <ArrowDown size={14} strokeWidth={2} aria-hidden="true" />
+        <ArrowDown size={14} strokeWidth={1.75} aria-hidden="true" />
       )}
       {Math.abs(delta).toFixed(1)}%
     </span>
@@ -233,6 +274,9 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
   const selectedMonth = useFinanceiroUiStore((state) => state.selectedMonth)
   const selectedYear = useFinanceiroUiStore((state) => state.selectedYear)
   const comparisonMode = useFinanceiroUiStore((state) => state.comparisonMode)
+  // Sinal de recarregar após um import de planilha terminar (ver store.ts) —
+  // força o refetch do período comparativo abaixo sem precisar de F5.
+  const dataVersion = useFinanceiroUiStore((state) => state.dataVersion)
   const compareEnabled = comparisonMode !== 'none'
 
   const { month: comparedMonth, year: comparedYear } =
@@ -240,8 +284,12 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       ? getPreviousYearPeriod(selectedMonth, selectedYear)
       : getPreviousPeriod(selectedMonth, selectedYear)
 
-  const [previousReport, setPreviousReport] = useState<MonthlyReportDto | null>(null)
-  const [previousServices, setPreviousServices] = useState<WorshipServiceDto[]>([])
+  const [previousReport, setPreviousReport] = useState<MonthlyReportDto | null>(
+    null,
+  )
+  const [previousServices, setPreviousServices] = useState<WorshipServiceDto[]>(
+    [],
+  )
 
   useEffect(() => {
     if (!compareEnabled) {
@@ -250,7 +298,10 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       return
     }
     let cancelled = false
-    Promise.all([fetchMonthlyReport(comparedMonth, comparedYear), fetchWorshipServices(comparedMonth, comparedYear)])
+    Promise.all([
+      fetchMonthlyReport(comparedMonth, comparedYear),
+      fetchWorshipServices(comparedMonth, comparedYear),
+    ])
       .then(([reportData, servicesData]) => {
         if (cancelled) return
         setPreviousReport(reportData)
@@ -263,7 +314,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
     return () => {
       cancelled = true
     }
-  }, [compareEnabled, comparedMonth, comparedYear])
+  }, [compareEnabled, comparedMonth, comparedYear, dataVersion])
 
   const trend = useMonthlyTrend(selectedMonth, selectedYear)
 
@@ -307,7 +358,10 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
   }
 
   const totals = computeEffectiveTotals(report.report, services.services)
-  const previousTotals = computeEffectiveTotals(previousReport, previousServices)
+  const previousTotals = computeEffectiveTotals(
+    previousReport,
+    previousServices,
+  )
 
   const compositionData = [
     { name: 'Dízimos', value: totals.tithesTotal },
@@ -325,7 +379,10 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
   ]
 
   const recentServices = [...services.services]
-    .sort((a, b) => new Date(b.serviceDate).getTime() - new Date(a.serviceDate).getTime())
+    .sort(
+      (a, b) =>
+        new Date(b.serviceDate).getTime() - new Date(a.serviceDate).getTime(),
+    )
     .slice(0, 5)
 
   const mostRecentService = recentServices[0] ?? null
@@ -341,12 +398,19 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm text-muted">Saldo para o mês seguinte</CardTitle>
+            <CardTitle className="text-sm text-muted">
+              Saldo para o mês seguinte
+            </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center justify-between">
-            <span className="text-xl font-bold text-ink">{formatBRL(totals.finalBalance)}</span>
+            <span className="text-xl font-bold text-ink">
+              {formatBRL(totals.finalBalance)}
+            </span>
             {compareEnabled ? (
-              <DeltaIndicator current={totals.finalBalance} previous={previousTotals.finalBalance} />
+              <DeltaIndicator
+                current={totals.finalBalance}
+                previous={previousTotals.finalBalance}
+              />
             ) : null}
           </CardContent>
         </Card>
@@ -355,9 +419,14 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
             <CardTitle className="text-sm text-muted">Total entradas</CardTitle>
           </CardHeader>
           <CardContent className="flex items-center justify-between">
-            <span className="text-xl font-bold text-ink">{formatBRL(totals.totalIncome)}</span>
+            <span className="text-xl font-bold text-ink">
+              {formatBRL(totals.totalIncome)}
+            </span>
             {compareEnabled ? (
-              <DeltaIndicator current={totals.totalIncome} previous={previousTotals.totalIncome} />
+              <DeltaIndicator
+                current={totals.totalIncome}
+                previous={previousTotals.totalIncome}
+              />
             ) : null}
           </CardContent>
         </Card>
@@ -366,21 +435,35 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
             <CardTitle className="text-sm text-muted">Total saídas</CardTitle>
           </CardHeader>
           <CardContent className="flex items-center justify-between">
-            <span className="text-xl font-bold text-ink">{formatBRL(totals.totalExpenses)}</span>
+            <span className="text-xl font-bold text-ink">
+              {formatBRL(totals.totalExpenses)}
+            </span>
             {compareEnabled ? (
-              <DeltaIndicator current={totals.totalExpenses} previous={previousTotals.totalExpenses} />
+              <DeltaIndicator
+                current={totals.totalExpenses}
+                previous={previousTotals.totalExpenses}
+              />
             ) : null}
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle className="text-sm text-muted">Cota orçamentária</CardTitle>
-            <Badge variant={totals.cotaRate === 0.19 ? 'warning' : 'neutral'}>{totals.cotaRate * 100}%</Badge>
+            <CardTitle className="text-sm text-muted">
+              Cota orçamentária
+            </CardTitle>
+            <Badge variant={totals.cotaRate === 0.19 ? 'warning' : 'neutral'}>
+              {totals.cotaRate * 100}%
+            </Badge>
           </CardHeader>
           <CardContent className="flex items-center justify-between">
-            <span className="text-xl font-bold text-ink">{formatBRL(totals.cotaAmount)}</span>
+            <span className="text-xl font-bold text-ink">
+              {formatBRL(totals.cotaAmount)}
+            </span>
             {compareEnabled ? (
-              <DeltaIndicator current={totals.cotaAmount} previous={previousTotals.cotaAmount} />
+              <DeltaIndicator
+                current={totals.cotaAmount}
+                previous={previousTotals.cotaAmount}
+              />
             ) : null}
           </CardContent>
         </Card>
@@ -397,7 +480,9 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                 {incomeLines.map((line) => (
                   <TableRow key={line.label}>
                     <TableCell className="text-ink">{line.label}</TableCell>
-                    <TableCell className="text-right font-medium text-ink">{formatBRL(line.amount)}</TableCell>
+                    <TableCell className="text-right font-medium text-ink">
+                      {formatBRL(line.amount)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -414,7 +499,9 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                 {totals.expenseLines.map((line) => (
                   <TableRow key={line.label}>
                     <TableCell className="text-ink">{line.label}</TableCell>
-                    <TableCell className="text-right font-medium text-ink">{formatBRL(line.amount)}</TableCell>
+                    <TableCell className="text-right font-medium text-ink">
+                      {formatBRL(line.amount)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -434,13 +521,31 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={trend.points}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E4E4E7" />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#E4E4E7"
+                  />
                   <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} width={80} tickFormatter={(value: number) => formatBRL(value)} />
+                  <YAxis
+                    tick={{ fontSize: 12 }}
+                    width={80}
+                    tickFormatter={(value: number) => formatBRL(value)}
+                  />
                   <Tooltip formatter={(value: number) => formatBRL(value)} />
                   <Legend />
-                  <Bar dataKey="income" name="Entradas" fill={INCOME_COLOR} radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="expense" name="Saídas" fill={EXPENSE_COLOR} radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="income"
+                    name="Entradas"
+                    fill={INCOME_COLOR}
+                    radius={[4, 4, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="expense"
+                    name="Saídas"
+                    fill={EXPENSE_COLOR}
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -453,13 +558,26 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           </CardHeader>
           <CardContent>
             {compositionData.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted">Sem dados de composição neste período.</p>
+              <p className="py-10 text-center text-sm text-muted">
+                Sem dados de composição neste período.
+              </p>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
-                  <Pie data={compositionData} dataKey="value" nameKey="name" outerRadius={90} label>
+                  <Pie
+                    data={compositionData}
+                    dataKey="value"
+                    nameKey="name"
+                    outerRadius={90}
+                    label
+                  >
                     {compositionData.map((entry, index) => (
-                      <Cell key={entry.name} fill={COMPOSITION_COLORS[index % COMPOSITION_COLORS.length]} />
+                      <Cell
+                        key={entry.name}
+                        fill={
+                          COMPOSITION_COLORS[index % COMPOSITION_COLORS.length]
+                        }
+                      />
                     ))}
                   </Pie>
                   <Tooltip formatter={(value: number) => formatBRL(value)} />
@@ -477,7 +595,9 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         </CardHeader>
         <CardContent>
           {recentServices.length === 0 ? (
-            <p className="py-4 text-sm text-muted">Nenhum culto lançado neste período.</p>
+            <p className="py-4 text-sm text-muted">
+              Nenhum culto lançado neste período.
+            </p>
           ) : (
             <Table>
               <TableHeader>
@@ -492,11 +612,24 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
               <TableBody>
                 {recentServices.map((service) => (
                   <TableRow key={service.id}>
-                    <TableCell>{new Date(service.serviceDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
-                    <TableCell className="text-right">{formatBRL(service.totalOfferings)}</TableCell>
-                    <TableCell className="text-right">{formatBRL(service.totalTithes)}</TableCell>
-                    <TableCell className="text-right">{formatBRL(service.totalExpenses)}</TableCell>
-                    <TableCell className="text-right font-semibold">{formatBRL(service.netTotal)}</TableCell>
+                    <TableCell>
+                      {new Date(service.serviceDate).toLocaleDateString(
+                        'pt-BR',
+                        { timeZone: 'UTC' },
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {formatBRL(service.totalOfferings)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {formatBRL(service.totalTithes)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {formatBRL(service.totalExpenses)}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      {formatBRL(service.netTotal)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -518,7 +651,9 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           {mostRecentService ? (
             <TitheRevealList tithes={mostRecentService.tithes} />
           ) : (
-            <p className="py-4 text-sm text-muted">Nenhum culto lançado neste período.</p>
+            <p className="py-4 text-sm text-muted">
+              Nenhum culto lançado neste período.
+            </p>
           )}
         </CardContent>
       </Card>

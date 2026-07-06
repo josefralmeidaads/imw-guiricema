@@ -1,6 +1,9 @@
-import type { PostRepository } from '../../domain/repositories/posts-events.repository'
-import type { Post, PostStatus } from '../../domain/entities/posts-events.entities'
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type {
+  Post,
+  PostStatus,
+} from '../../domain/entities/posts-events.entities'
+import type { PostRepository } from '../../domain/repositories/posts-events.repository'
 
 interface Input {
   id: string
@@ -20,7 +23,10 @@ export class PublishPostUseCase {
     const existing = await this.repository.findById(id)
     if (!existing) throw new NotFoundError('Post não encontrado')
 
-    const publishedAt = status === 'published' && !existing.publishedAt ? new Date() : existing.publishedAt
+    const publishedAt =
+      status === 'published' && !existing.publishedAt
+        ? new Date()
+        : existing.publishedAt
 
     return this.repository.updateStatus(id, status, publishedAt)
   }

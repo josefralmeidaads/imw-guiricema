@@ -1,0 +1,56 @@
+import type { CreateUserDto, UpdateUserRoleDto } from '@imw/shared'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+
+import type { CreateUserUseCase } from '../../application/use-cases/create-user.use-case'
+import type { ListUsersUseCase } from '../../application/use-cases/list-users.use-case'
+import type { UpdateUserRoleUseCase } from '../../application/use-cases/update-user-role.use-case'
+import { userToHttp } from '../mappers/to-http'
+
+/**
+ * Gestão de usuários (GET /admin/users, POST /admin/users, PATCH
+ * /admin/users/:id/role) — separado de AuthController porque é outro
+ * aggregate (User como recurso administrável por um super_admin, não
+ * sessão/login) — mesma granularidade de PostController/CarouselImageController
+ * em posts-events.
+ */
+export class UserManagementController {
+  constructor(
+    private readonly listUsersUseCase: ListUsersUseCase,
+    private readonly updateUserRoleUseCase: UpdateUserRoleUseCase,
+    private readonly createUserUseCase: CreateUserUseCase,
+  ) {}
+
+  list = async (
+    _request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    const users = await this.listUsersUseCase.execute()
+    reply.send(users.map(userToHttp))
+  }
+
+  create = async (
+    request: FastifyRequest<{ Body: CreateUserDto }>,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    const created = await this.createUserUseCase.execute(request.body)
+    reply.status(201).send(userToHttp(created))
+  }
+
+  updateRole = async (
+    request: FastifyRequest<{
+      Params: { id: string }
+      Body: UpdateUserRoleDto
+    }>,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    // request.user é garantido pelo preHandler requireRole('super_admin')
+    // (ver user-management.routes.ts) — sempre populado neste ponto.
+    const actingUserId = request.user!.id
+    const updated = await this.updateUserRoleUseCase.execute({
+      targetUserId: request.params.id,
+      newRole: request.body.role,
+      actingUserId,
+    })
+    reply.send(userToHttp(updated))
+  }
+}

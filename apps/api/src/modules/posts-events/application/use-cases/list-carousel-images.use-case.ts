@@ -1,8 +1,8 @@
+import type { CarouselImage } from '../../domain/entities/posts-events.entities'
 import type {
   CarouselImageRepository,
   ListCarouselImagesFilter,
 } from '../../domain/repositories/posts-events.repository'
-import type { CarouselImage } from '../../domain/entities/posts-events.entities'
 
 /**
  * Único use case de listagem para as rotas pública e admin (mesmo raciocínio

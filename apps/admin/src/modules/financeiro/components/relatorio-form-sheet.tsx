@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
-  createMonthlyReportSchema,
   type CreateMonthlyReportDto,
+  createMonthlyReportSchema,
   type UpdateMonthlyReportDto,
 } from '@imw/shared'
 import {
@@ -24,11 +22,18 @@ import {
   SheetTitle,
 } from '@imw/ui-kit'
 import { Wand2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+
 import { fetchWorshipServices } from '../api'
-import { formatBRL } from '../lib/money'
 import { previewCotaOrcamentaria } from '../lib/cota-preview'
+import { formatBRL } from '../lib/money'
 import { useFinanceiroUiStore } from '../store'
-import type { MonthlyReportDto, MonthlyReportExpenseBreakdownDto, WorshipServiceDto } from '../types'
+import type {
+  MonthlyReportDto,
+  MonthlyReportExpenseBreakdownDto,
+  WorshipServiceDto,
+} from '../types'
 
 const MONTHS = [
   'Janeiro',
@@ -105,7 +110,8 @@ function buildDefaultValues(
       specialOfferingTotal: report.specialOfferingTotal,
       missionsOfferingTotal: report.missionsOfferingTotal,
       expenseBreakdown: { ...report.expenseBreakdown },
-      generatedFromAggregation: report.generatedFrom === 'aggregated_from_services',
+      generatedFromAggregation:
+        report.generatedFrom === 'aggregated_from_services',
     }
   }
   return {
@@ -122,18 +128,30 @@ function buildDefaultValues(
 }
 
 interface RelatorioFormSheetProps {
-  createMonthlyReport: (payload: CreateMonthlyReportDto) => Promise<MonthlyReportDto>
-  updateMonthlyReport: (id: string, payload: UpdateMonthlyReportDto) => Promise<MonthlyReportDto>
+  createMonthlyReport: (
+    payload: CreateMonthlyReportDto,
+  ) => Promise<MonthlyReportDto>
+  updateMonthlyReport: (
+    id: string,
+    payload: UpdateMonthlyReportDto,
+  ) => Promise<MonthlyReportDto>
 }
 
 /**
  * Formulário B — Relatório Mensal (espelha `relatorio_financeiro_imw_guiricema.xlsx`).
  * Ver specs/lancamento-manual-financeiro.md e skill `cota-orcamentaria-rule`.
  */
-export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }: RelatorioFormSheetProps) {
+export function RelatorioFormSheet({
+  createMonthlyReport,
+  updateMonthlyReport,
+}: RelatorioFormSheetProps) {
   const open = useFinanceiroUiStore((state) => state.relatorioSheet.open)
-  const editingReport = useFinanceiroUiStore((state) => state.relatorioSheet.report)
-  const closeRelatorioSheet = useFinanceiroUiStore((state) => state.closeRelatorioSheet)
+  const editingReport = useFinanceiroUiStore(
+    (state) => state.relatorioSheet.report,
+  )
+  const closeRelatorioSheet = useFinanceiroUiStore(
+    (state) => state.closeRelatorioSheet,
+  )
   const defaultMonth = useFinanceiroUiStore((state) => state.selectedMonth)
   const defaultYear = useFinanceiroUiStore((state) => state.selectedYear)
 
@@ -168,7 +186,9 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
   // (ver banner de dessincronização acima) é recalculado — reabrir o Sheet e
   // apertar o mesmo botão de novo, não existe uma rota de recálculo separada
   // no backend (ver apps/api .../update-worship-service.use-case.ts).
-  const [servicesForPeriod, setServicesForPeriod] = useState<WorshipServiceDto[]>([])
+  const [servicesForPeriod, setServicesForPeriod] = useState<
+    WorshipServiceDto[]
+  >([])
   useEffect(() => {
     if (!open || !watchedMonth || !watchedYear) {
       setServicesForPeriod([])
@@ -201,7 +221,10 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
     (Number(specialOfferingTotal) || 0) +
     (Number(missionsOfferingTotal) || 0)
 
-  const cotaPreview = previewCotaOrcamentaria(Number(tithesTotal) || 0, Number(offeringsTotal) || 0)
+  const cotaPreview = previewCotaOrcamentaria(
+    Number(tithesTotal) || 0,
+    Number(offeringsTotal) || 0,
+  )
 
   const totalExpensesWithoutCota = EXPENSE_FIELDS.reduce(
     (sum, key) => sum + (Number(expenseBreakdown[key]) || 0),
@@ -216,18 +239,35 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
   // Ofertas de culto + construção + outras caem todas no bucket genérico
   // "Ofertas" por isso.
   const handlePrefillFromServices = (): void => {
-    const nextTithesTotal = servicesForPeriod.reduce((sum, service) => sum + service.totalTithes, 0)
-    const nextOfferingsTotal = servicesForPeriod.reduce(
-      (sum, service) => sum + service.offeringsCulto + service.offeringsConstruction + service.offeringsOther,
+    const nextTithesTotal = servicesForPeriod.reduce(
+      (sum, service) => sum + service.totalTithes,
       0,
     )
-    const nextSpecialOfferingTotal = servicesForPeriod.reduce((sum, service) => sum + service.offeringsSpecial, 0)
-    const nextMissionsOfferingTotal = servicesForPeriod.reduce((sum, service) => sum + service.offeringsMissions, 0)
+    const nextOfferingsTotal = servicesForPeriod.reduce(
+      (sum, service) =>
+        sum +
+        service.offeringsCulto +
+        service.offeringsConstruction +
+        service.offeringsOther,
+      0,
+    )
+    const nextSpecialOfferingTotal = servicesForPeriod.reduce(
+      (sum, service) => sum + service.offeringsSpecial,
+      0,
+    )
+    const nextMissionsOfferingTotal = servicesForPeriod.reduce(
+      (sum, service) => sum + service.offeringsMissions,
+      0,
+    )
 
     setValue('tithesTotal', nextTithesTotal, { shouldDirty: true })
     setValue('offeringsTotal', nextOfferingsTotal, { shouldDirty: true })
-    setValue('specialOfferingTotal', nextSpecialOfferingTotal, { shouldDirty: true })
-    setValue('missionsOfferingTotal', nextMissionsOfferingTotal, { shouldDirty: true })
+    setValue('specialOfferingTotal', nextSpecialOfferingTotal, {
+      shouldDirty: true,
+    })
+    setValue('missionsOfferingTotal', nextMissionsOfferingTotal, {
+      shouldDirty: true,
+    })
     // Marca a origem como agregada — o backend usa isso para gravar
     // `generatedFrom: 'aggregated_from_services'` (ver specs/lancamento-manual-financeiro.md),
     // que é o que permite a UpdateWorshipServiceUseCase avisar sobre
@@ -249,24 +289,39 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
   })
 
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (!next) closeRelatorioSheet() }}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) closeRelatorioSheet()
+      }}
+    >
       <SheetContent className="max-w-lg overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>{mode === 'create' ? 'Novo relatório mensal' : 'Editar relatório mensal'}</SheetTitle>
-          <SheetDescription>Reproduz os mesmos campos do relatório financeiro mensal.</SheetDescription>
+          <SheetTitle>
+            {mode === 'create'
+              ? 'Novo relatório mensal'
+              : 'Editar relatório mensal'}
+          </SheetTitle>
+          <SheetDescription>
+            Reproduz os mesmos campos do relatório financeiro mensal.
+          </SheetDescription>
         </SheetHeader>
 
         {mode === 'edit' && editingReport?.isStale ? (
           <div className="flex items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2">
             <Badge variant="warning">Dessincronizado</Badge>
             <p className="text-sm text-ink">
-              Este relatório pode estar dessincronizado — um culto que o alimentou foi editado depois. Revise
-              os totais antes de salvar.
+              Este relatório pode estar dessincronizado — um culto que o
+              alimentou foi editado depois. Revise os totais antes de salvar.
             </p>
           </div>
         ) : null}
 
-        <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-6 overflow-y-auto pr-1">
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          className="flex flex-1 flex-col gap-6 overflow-y-auto pr-1"
+        >
           <div className="flex gap-3">
             <div className="flex flex-1 flex-col gap-1.5">
               <Label htmlFor="report-month">Mês</Label>
@@ -274,7 +329,10 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
                 control={control}
                 name="month"
                 render={({ field }) => (
-                  <Select value={String(field.value)} onValueChange={(value) => field.onChange(Number(value))}>
+                  <Select
+                    value={String(field.value)}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                  >
                     <SelectTrigger id="report-month">
                       <SelectValue />
                     </SelectTrigger>
@@ -291,7 +349,11 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
             </div>
             <div className="flex w-28 flex-col gap-1.5">
               <Label htmlFor="report-year">Ano</Label>
-              <Input id="report-year" type="number" {...register('year', { valueAsNumber: true })} />
+              <Input
+                id="report-year"
+                type="number"
+                {...register('year', { valueAsNumber: true })}
+              />
             </div>
           </div>
 
@@ -326,14 +388,28 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="report-tithes-total">Dízimos</Label>
-                <Input id="report-tithes-total" type="number" step="0.01" min="0" {...register('tithesTotal', { valueAsNumber: true })} />
+                <Input
+                  id="report-tithes-total"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...register('tithesTotal', { valueAsNumber: true })}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="report-offerings-total">Ofertas</Label>
-                <Input id="report-offerings-total" type="number" step="0.01" min="0" {...register('offeringsTotal', { valueAsNumber: true })} />
+                <Input
+                  id="report-offerings-total"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...register('offeringsTotal', { valueAsNumber: true })}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="report-special-offering-total">Oferta Especial</Label>
+                <Label htmlFor="report-special-offering-total">
+                  Oferta Especial
+                </Label>
                 <Input
                   id="report-special-offering-total"
                   type="number"
@@ -343,13 +419,17 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="report-missions-offering-total">Oferta Missões</Label>
+                <Label htmlFor="report-missions-offering-total">
+                  Oferta Missões
+                </Label>
                 <Input
                   id="report-missions-offering-total"
                   type="number"
                   step="0.01"
                   min="0"
-                  {...register('missionsOfferingTotal', { valueAsNumber: true })}
+                  {...register('missionsOfferingTotal', {
+                    valueAsNumber: true,
+                  })}
                 />
               </div>
             </div>
@@ -365,13 +445,17 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
             <div className="grid grid-cols-2 gap-3">
               {EXPENSE_FIELDS.map((key) => (
                 <div key={key} className="flex flex-col gap-1.5">
-                  <Label htmlFor={`report-expense-${key}`}>{EXPENSE_LABELS[key]}</Label>
+                  <Label htmlFor={`report-expense-${key}`}>
+                    {EXPENSE_LABELS[key]}
+                  </Label>
                   <Input
                     id={`report-expense-${key}`}
                     type="number"
                     step="0.01"
                     min="0"
-                    {...register(`expenseBreakdown.${key}` as const, { valueAsNumber: true })}
+                    {...register(`expenseBreakdown.${key}` as const, {
+                      valueAsNumber: true,
+                    })}
                   />
                 </div>
               ))}
@@ -380,14 +464,23 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center gap-2">
                 <Label htmlFor="report-cota">Cota Orçamentária</Label>
-                <Badge variant={cotaPreview.rate === 0.19 ? 'warning' : 'neutral'}>
+                <Badge
+                  variant={cotaPreview.rate === 0.19 ? 'warning' : 'neutral'}
+                >
                   {cotaPreview.rate * 100}%
                 </Badge>
               </div>
-              <Input id="report-cota" type="text" value={formatBRL(cotaPreview.amount)} disabled readOnly />
+              <Input
+                id="report-cota"
+                type="text"
+                value={formatBRL(cotaPreview.amount)}
+                disabled
+                readOnly
+              />
               <p className="text-xs text-muted">
-                Sempre recalculada no backend a partir de dízimos + ofertas do mês — este valor é só uma
-                prévia, nunca é aceito diretamente do formulário.
+                Sempre recalculada no backend a partir de dízimos + ofertas do
+                mês — este valor é só uma prévia, nunca é aceito diretamente do
+                formulário.
               </p>
             </div>
 
@@ -402,7 +495,9 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
             <span>{formatBRL(finalBalance)}</span>
           </div>
           {errors.expenseBreakdown ? (
-            <p className="text-sm text-danger">Revise os valores de saída informados.</p>
+            <p className="text-sm text-danger">
+              Revise os valores de saída informados.
+            </p>
           ) : null}
 
           <SheetFooter>
@@ -413,7 +508,12 @@ export function RelatorioFormSheet({ createMonthlyReport, updateMonthlyReport }:
             >
               Cancelar
             </button>
-            <Button type="submit" variant="secondary" className="flex-1" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="flex-1"
+              disabled={isSubmitting}
+            >
               {isSubmitting ? 'Salvando…' : 'Salvar relatório'}
             </Button>
           </SheetFooter>

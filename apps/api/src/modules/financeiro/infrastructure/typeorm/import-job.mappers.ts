@@ -1,5 +1,5 @@
-import type { ImportJob } from '../../domain/entities/import-job.entity'
 import type { ImportJobEntity } from '../../../../database/entities/import-job.entity'
+import type { ImportJob } from '../../domain/entities/import-job.entity'
 
 export function toDomainImportJob(entity: ImportJobEntity): ImportJob {
   return {
@@ -15,5 +15,7 @@ export function toDomainImportJob(entity: ImportJobEntity): ImportJob {
     uploadedById: entity.uploadedById,
     createdAt: entity.createdAt,
     finishedAt: entity.finishedAt,
+    storedFilePath: entity.storedFilePath,
+    compressed: entity.compressed,
   }
 }

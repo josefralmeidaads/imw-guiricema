@@ -1,14 +1,18 @@
 import { DataSource, Repository } from 'typeorm'
+
+import { PostEntity } from '../../../../database/entities/post.entity'
+import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type {
+  Post,
+  PostStatus,
+} from '../../domain/entities/posts-events.entities'
 import type {
   CreatePostInput,
   ListPostsFilter,
   PostRepository,
   UpdatePostInput,
 } from '../../domain/repositories/posts-events.repository'
-import type { Post, PostStatus } from '../../domain/entities/posts-events.entities'
-import { PostEntity } from '../../../../database/entities/post.entity'
 import { toDomainPost } from './mappers'
-import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
 
 /**
  * Única implementação deste módulo autorizada a importar TypeORM/DataSource
@@ -43,7 +47,11 @@ export class PostTypeOrmRepository implements PostRepository {
     return toDomainPost(updated)
   }
 
-  async updateStatus(id: string, status: PostStatus, publishedAt: Date | null): Promise<Post> {
+  async updateStatus(
+    id: string,
+    status: PostStatus,
+    publishedAt: Date | null,
+  ): Promise<Post> {
     const existing = await this.posts.findOne({ where: { id } })
     if (!existing) throw new NotFoundError(`Post ${id} não encontrado`)
 
@@ -62,7 +70,9 @@ export class PostTypeOrmRepository implements PostRepository {
   }
 
   async findPublishedById(id: string): Promise<Post | null> {
-    const entity = await this.posts.findOne({ where: { id, status: 'published' } })
+    const entity = await this.posts.findOne({
+      where: { id, status: 'published' },
+    })
     return entity ? toDomainPost(entity) : null
   }
 

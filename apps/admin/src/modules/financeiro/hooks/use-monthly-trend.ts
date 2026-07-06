@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+
 import { fetchMonthlyReport } from '../api'
+import { useFinanceiroUiStore } from '../store'
 
 export type FetchStatus = 'loading' | 'success' | 'error'
 
@@ -29,7 +31,11 @@ function formatLabel(month: number, year: number): string {
 }
 
 /** Volta `count` pares (mês, ano) terminando em (month, year), do mais antigo para o mais recente. */
-function buildPeriods(month: number, year: number, count: number): { month: number; year: number }[] {
+function buildPeriods(
+  month: number,
+  year: number,
+  count: number,
+): { month: number; year: number }[] {
   const periods: { month: number; year: number }[] = []
   let m = month
   let y = year
@@ -56,16 +62,24 @@ export interface UseMonthlyTrendResult {
  * para este gráfico secundário (o KPI "ao vivo" do mês corrente já mostra o
  * total agregado dos WorshipService com destaque em outro lugar do dashboard).
  */
-export function useMonthlyTrend(month: number, year: number): UseMonthlyTrendResult {
+export function useMonthlyTrend(
+  month: number,
+  year: number,
+): UseMonthlyTrendResult {
   const [points, setPoints] = useState<MonthlyTrendPoint[]>([])
   const [status, setStatus] = useState<FetchStatus>('loading')
+  // Sinal de recarregar após um import de planilha terminar (ver store.ts) —
+  // não muda o formato do array retornado, só força um novo fetch.
+  const dataVersion = useFinanceiroUiStore((state) => state.dataVersion)
 
   useEffect(() => {
     let cancelled = false
     setStatus('loading')
 
     const periods = buildPeriods(month, year, 6)
-    Promise.all(periods.map((period) => fetchMonthlyReport(period.month, period.year)))
+    Promise.all(
+      periods.map((period) => fetchMonthlyReport(period.month, period.year)),
+    )
       .then((reports) => {
         if (cancelled) return
         setPoints(
@@ -87,7 +101,7 @@ export function useMonthlyTrend(month: number, year: number): UseMonthlyTrendRes
     return () => {
       cancelled = true
     }
-  }, [month, year])
+  }, [month, year, dataVersion])
 
   return { points, status }
 }

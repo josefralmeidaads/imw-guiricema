@@ -1,10 +1,12 @@
-import type { UserRepository, RefreshTokenRepository } from '../../domain/repositories/auth.repository'
+import { UnauthorizedError } from '../../../../shared-kernel/errors/domain-errors'
+import type { User } from '../../domain/entities/auth.entities'
+import type {
+  RefreshTokenRepository,
+  UserRepository,
+} from '../../domain/repositories/auth.repository'
 import type { PasswordHasher } from '../../domain/services/password-hasher'
 import type { TokenService } from '../../domain/services/token.service'
-import type { User } from '../../domain/entities/auth.entities'
-import { UnauthorizedError } from '../../../../shared-kernel/errors/domain-errors'
-
-const REFRESH_TOKEN_TTL_DAYS = 7
+import { REFRESH_TOKEN_TTL_DAYS } from '../constants'
 
 interface Input {
   email: string
@@ -39,14 +41,22 @@ export class LoginUseCase {
       throw new UnauthorizedError('Credenciais inválidas')
     }
 
-    const passwordMatches = await this.passwordHasher.compare(password, user.passwordHash)
+    const passwordMatches = await this.passwordHasher.compare(
+      password,
+      user.passwordHash,
+    )
     if (!passwordMatches) {
       throw new UnauthorizedError('Credenciais inválidas')
     }
 
-    const accessToken = this.tokenService.signAccessToken({ sub: user.id, role: user.role })
+    const accessToken = this.tokenService.signAccessToken({
+      sub: user.id,
+      role: user.role,
+    })
     const refreshToken = this.tokenService.generateRefreshToken()
-    const refreshTokenExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000)
+    const refreshTokenExpiresAt = new Date(
+      Date.now() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+    )
 
     await this.refreshTokens.create({
       userId: user.id,
@@ -55,6 +65,11 @@ export class LoginUseCase {
     })
     await this.users.touchLastLogin(user.id)
 
-    return { user, accessToken, refreshToken: refreshToken.value, refreshTokenExpiresAt }
+    return {
+      user,
+      accessToken,
+      refreshToken: refreshToken.value,
+      refreshTokenExpiresAt,
+    }
   }
 }

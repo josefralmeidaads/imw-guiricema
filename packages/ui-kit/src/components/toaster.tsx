@@ -1,5 +1,12 @@
 import { useToast } from '../hooks/use-toast'
-import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from './toast'
+import {
+  Toast,
+  ToastClose,
+  ToastDescription,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+} from './toast'
 
 /**
  * Monta uma vez na raiz do app (ex. `App.tsx`) — todo `toast()` chamado em
@@ -12,10 +19,18 @@ export function Toaster() {
   return (
     <ToastProvider>
       {toasts.map(({ id, title, description, action, ...props }) => (
-        <Toast key={id} {...props} onOpenChange={(open) => { if (!open) dismiss(id) }}>
+        <Toast
+          key={id}
+          {...props}
+          onOpenChange={(open) => {
+            if (!open) dismiss(id)
+          }}
+        >
           <div className="flex flex-col gap-1">
             {title ? <ToastTitle>{title}</ToastTitle> : null}
-            {description ? <ToastDescription>{description}</ToastDescription> : null}
+            {description ? (
+              <ToastDescription>{description}</ToastDescription>
+            ) : null}
           </div>
           {action}
           <ToastClose />

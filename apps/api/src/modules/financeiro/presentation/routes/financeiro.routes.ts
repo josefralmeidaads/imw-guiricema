@@ -1,22 +1,23 @@
+import {
+  type CreateMonthlyReportDto,
+  createMonthlyReportSchema,
+  type CreateWorshipServiceDto,
+  createWorshipServiceSchema,
+  type MonthYearQuery,
+  monthYearQuerySchema,
+  type UpdateMonthlyReportDto,
+  updateMonthlyReportSchema,
+  type UpdateWorshipServiceDto,
+  updateWorshipServiceSchema,
+} from '@imw/shared'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import {
-  createWorshipServiceSchema,
-  updateWorshipServiceSchema,
-  createMonthlyReportSchema,
-  updateMonthlyReportSchema,
-  monthYearQuerySchema,
-  type CreateWorshipServiceDto,
-  type UpdateWorshipServiceDto,
-  type CreateMonthlyReportDto,
-  type UpdateMonthlyReportDto,
-  type MonthYearQuery,
-} from '@imw/shared'
-import type { WorshipServiceController } from '../controllers/worship-service.controller'
-import type { MonthlyReportController } from '../controllers/monthly-report.controller'
+
 import { createAuthenticate } from '../../../../shared-kernel/http/middlewares/authenticate'
 import { requireRole } from '../../../../shared-kernel/http/middlewares/require-role'
 import type { TokenService } from '../../../auth/domain/services/token.service'
+import type { MonthlyReportController } from '../controllers/monthly-report.controller'
+import type { WorshipServiceController } from '../controllers/worship-service.controller'
 
 const idParamSchema = z.object({ id: z.string().uuid() })
 
@@ -31,7 +32,10 @@ export function registerFinanceiroRoutes(
   worshipServiceController: WorshipServiceController,
   monthlyReportController: MonthlyReportController,
 ): void {
-  const preHandler = [createAuthenticate(tokenService), requireRole('financial_manager', 'super_admin')]
+  const preHandler = [
+    createAuthenticate(tokenService),
+    requireRole('financial_manager', 'super_admin'),
+  ]
 
   app.get<{ Querystring: MonthYearQuery }>(
     '/financeiro/worship-services',
@@ -45,7 +49,10 @@ export function registerFinanceiroRoutes(
   )
   app.patch<{ Params: { id: string }; Body: UpdateWorshipServiceDto }>(
     '/financeiro/worship-services/:id',
-    { preHandler, schema: { params: idParamSchema, body: updateWorshipServiceSchema } },
+    {
+      preHandler,
+      schema: { params: idParamSchema, body: updateWorshipServiceSchema },
+    },
     (request, reply) => worshipServiceController.update(request, reply),
   )
   app.delete<{ Params: { id: string } }>(
@@ -66,7 +73,10 @@ export function registerFinanceiroRoutes(
   )
   app.patch<{ Params: { id: string }; Body: UpdateMonthlyReportDto }>(
     '/financeiro/monthly-reports/:id',
-    { preHandler, schema: { params: idParamSchema, body: updateMonthlyReportSchema } },
+    {
+      preHandler,
+      schema: { params: idParamSchema, body: updateMonthlyReportSchema },
+    },
     (request, reply) => monthlyReportController.update(request, reply),
   )
   app.delete<{ Params: { id: string } }>(

@@ -1,6 +1,9 @@
-import type { CarouselImage, Post } from '../../domain/entities/posts-events.entities'
-import type { PostEntity } from '../../../../database/entities/post.entity'
 import type { CarouselImageEntity } from '../../../../database/entities/carousel-image.entity'
+import type { PostEntity } from '../../../../database/entities/post.entity'
+import type {
+  CarouselImage,
+  Post,
+} from '../../domain/entities/posts-events.entities'
 
 export function toDomainPost(entity: PostEntity): Post {
   return {
@@ -21,7 +24,9 @@ export function toDomainPost(entity: PostEntity): Post {
   }
 }
 
-export function toDomainCarouselImage(entity: CarouselImageEntity): CarouselImage {
+export function toDomainCarouselImage(
+  entity: CarouselImageEntity,
+): CarouselImage {
   return {
     id: entity.id,
     imageUrl: entity.imageUrl,
@@ -30,5 +35,6 @@ export function toDomainCarouselImage(entity: CarouselImageEntity): CarouselImag
     order: entity.order,
     isActive: entity.isActive,
     createdAt: entity.createdAt,
+    updatedAt: entity.updatedAt,
   }
 }

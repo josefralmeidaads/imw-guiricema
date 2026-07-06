@@ -1,13 +1,21 @@
-import type { MonthlyReportRepository, CreateMonthlyReportInput } from '../../domain/repositories/financeiro.repository'
-import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
-import type { MonthlyReport } from '../../domain/entities/financeiro.entities'
-import { Money } from '../../domain/value-objects/money.vo'
-import { calcularCotaOrcamentaria } from '../../domain/rules/calcular-cota-orcamentaria'
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { MonthlyReport } from '../../domain/entities/financeiro.entities'
+import type {
+  CreateMonthlyReportInput,
+  MonthlyReportRepository,
+} from '../../domain/repositories/financeiro.repository'
+import type { FinancialAuditLogRepository } from '../../domain/repositories/financial-audit-log.repository'
+import { calcularCotaOrcamentaria } from '../../domain/rules/calcular-cota-orcamentaria'
+import { Money } from '../../domain/value-objects/money.vo'
 
 export interface UpdateMonthlyReportUseCaseInput {
   id: string
-  changes: Partial<Omit<CreateMonthlyReportInput, 'generatedFrom' | 'budgetQuoteRate' | 'budgetQuoteAmount'>>
+  changes: Partial<
+    Omit<
+      CreateMonthlyReportInput,
+      'generatedFrom' | 'budgetQuoteRate' | 'budgetQuoteAmount'
+    >
+  >
   userId: string
 }
 
@@ -23,13 +31,21 @@ export class UpdateMonthlyReportUseCase {
     private readonly auditLog: FinancialAuditLogRepository,
   ) {}
 
-  async execute({ id, changes, userId }: UpdateMonthlyReportUseCaseInput): Promise<MonthlyReport> {
+  async execute({
+    id,
+    changes,
+    userId,
+  }: UpdateMonthlyReportUseCaseInput): Promise<MonthlyReport> {
     const before = await this.repository.findById(id)
     if (!before) throw new NotFoundError('MonthlyReport não encontrado')
 
     const tithesTotal = changes.tithesTotal ?? before.tithesTotal.toReais()
-    const offeringsTotal = changes.offeringsTotal ?? before.offeringsTotal.toReais()
-    const cota = calcularCotaOrcamentaria(Money.fromReais(tithesTotal), Money.fromReais(offeringsTotal))
+    const offeringsTotal =
+      changes.offeringsTotal ?? before.offeringsTotal.toReais()
+    const cota = calcularCotaOrcamentaria(
+      Money.fromReais(tithesTotal),
+      Money.fromReais(offeringsTotal),
+    )
 
     const report = await this.repository.update(id, {
       ...changes,
@@ -40,7 +56,11 @@ export class UpdateMonthlyReportUseCase {
     await this.auditLog.record({
       userId,
       action: 'monthly_report_updated',
-      details: { reportId: id, changes, budgetQuoteRate: report.budgetQuoteRate },
+      details: {
+        reportId: id,
+        changes,
+        budgetQuoteRate: report.budgetQuoteRate,
+      },
     })
 
     return report

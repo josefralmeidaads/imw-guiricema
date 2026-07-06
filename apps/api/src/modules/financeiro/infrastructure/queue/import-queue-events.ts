@@ -1,7 +1,8 @@
-import { QueueEvents } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
-import { IMPORT_QUEUE_NAME } from './import-queue'
+import { QueueEvents } from 'bullmq'
+
 import type { WebSocketJobRegistry } from '../../../../shared-kernel/websocket/websocket-job-registry'
+import { IMPORT_QUEUE_NAME } from './import-queue'
 
 export interface ImportProgressMessage {
   type: 'progress' | 'completed' | 'failed'
@@ -49,4 +50,3 @@ export function createImportQueueEvents(
 
   return queueEvents
 }
-

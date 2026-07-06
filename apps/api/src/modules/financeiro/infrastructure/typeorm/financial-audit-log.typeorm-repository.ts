@@ -1,9 +1,10 @@
 import { DataSource, Repository } from 'typeorm'
+
+import { FinancialAuditLogEntity } from '../../../../database/entities/financial-audit-log.entity'
 import type {
   FinancialAuditLogEntry,
   FinancialAuditLogRepository,
 } from '../../domain/repositories/financial-audit-log.repository'
-import { FinancialAuditLogEntity } from '../../../../database/entities/financial-audit-log.entity'
 
 /**
  * Única implementação deste módulo autorizada a importar TypeORM/DataSource
