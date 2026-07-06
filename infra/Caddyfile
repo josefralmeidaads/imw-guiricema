@@ -1,0 +1,20 @@
+# Reverse proxy de produção — TLS automático via Let's Encrypt (Caddy emite
+# e renova sozinho, desde que os 3 domínios abaixo já resolvam pro IP deste
+# VPS e as portas 80/443 estejam liberadas no firewall — ver
+# infra/RUNBOOK-provisioning.md, passo 6).
+#
+# Nomes dos serviços (site/admin/api) são resolvidos pela rede interna que o
+# docker-compose.prod.yml cria entre os containers — nenhum deles publica
+# porta pro host, só o Caddy.
+
+imwguiricema.com.br {
+	reverse_proxy site:80
+}
+
+admin.imwguiricema.com.br {
+	reverse_proxy admin:80
+}
+
+api.imwguiricema.com.br {
+	reverse_proxy api:3000
+}

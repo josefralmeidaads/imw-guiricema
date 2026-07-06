@@ -1,0 +1,110 @@
+# Stack de PRODUÇÃO (VPS Hostinger) — NÃO confundir com o docker-compose.yml
+# da raiz do monorepo, que é só para desenvolvimento local.
+#
+# Diferenças deliberadas em relação ao compose de dev:
+#   - api/admin/site usam `image:` apontando pra tag publicada no ghcr.io
+#     (nunca `build:` — a imagem já vem pronta da CI, ver infra/CLAUDE.md).
+#   - postgres/redis NUNCA publicam porta pro host (sem `ports:`) — só
+#     acessíveis pela rede interna que o Compose cria entre os serviços
+#     deste arquivo. Debug de banco em produção é via
+#     `docker compose exec postgres psql ...`, nunca porta pública.
+#   - api publica a porta 3000 só em loopback (127.0.0.1:3000:3000), não em
+#     0.0.0.0 — permite ao infra/deploy.sh rodar `curl 127.0.0.1:3000/health`
+#     diretamente no host (gate de saúde do deploy) sem depender do Caddy/DNS
+#     já estarem resolvendo, e sem expor a API "crua" (sem TLS) pra internet;
+#     o tráfego público de fato passa sempre pelo Caddy (80/443).
+#   - Único serviço com porta pública de verdade é o "caddy" (80/443).
+#
+# Variáveis esperadas em ".env" (mesma pasta deste arquivo, chmod 600,
+# criado no runbook de provisionamento — nunca versionado):
+#   POSTGRES_PASSWORD, JWT_SECRET, GOOGLE_CLIENT_ID
+# Variável esperada no ambiente do shell no momento do `docker compose up`
+# (setada pelo infra/deploy.sh, não fica salva em arquivo):
+#   IMAGE_TAG — SHA do commit cuja imagem deve subir (ou tag anterior, em
+#   caso de rollback).
+#
+# Decisão de design: REDIS_PASSWORD não é um secret separado — reaproveita
+# POSTGRES_PASSWORD como senha do Redis também (mesmo padrão do
+# docker-compose.yml de dev, que usa o mesmo literal "imw_dev_password" pros
+# dois). Evita depender de um 4º secret que ainda não existe no .env do
+# servidor. Se no futuro fizer sentido segregar, basta trocar por uma
+# variável REDIS_PASSWORD própria aqui e no .env.
+services:
+  postgres:
+    image: bitnamilegacy/postgresql:16
+    restart: unless-stopped
+    environment:
+      POSTGRESQL_USERNAME: imw
+      POSTGRESQL_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env de /opt/imw-guiricema}
+      POSTGRESQL_DATABASE: imw_guiricema
+    volumes: ["postgres_data:/bitnami/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "imw", "-d", "imw_guiricema"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: bitnamilegacy/redis:7.4
+    restart: unless-stopped
+    environment:
+      ALLOW_EMPTY_PASSWORD: "no"
+      REDIS_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env de /opt/imw-guiricema}
+    volumes: ["redis_data:/bitnami/redis/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env de /opt/imw-guiricema}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: ghcr.io/josefralmeidaads/imw-guiricema-api:${IMAGE_TAG:?defina IMAGE_TAG (SHA da imagem a subir) antes de rodar docker compose}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://imw:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env de /opt/imw-guiricema}@postgres:5432/imw_guiricema
+      REDIS_URL: redis://:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env de /opt/imw-guiricema}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env de /opt/imw-guiricema}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID no .env de /opt/imw-guiricema}
+      PORT: "3000"
+    # Loopback-only: ver nota de design no topo do arquivo.
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: ["financeiro_uploads:/app/apps/api/uploads/financeiro"]
+
+  admin:
+    # VITE_API_URL e VITE_GOOGLE_CLIENT_ID já foram embutidos no bundle em
+    # build time pela CI (Vite bake, ver apps/admin/Dockerfile) — a imagem
+    # publicada no ghcr.io não recebe nenhuma env de runtime.
+    image: ghcr.io/josefralmeidaads/imw-guiricema-admin:${IMAGE_TAG:?defina IMAGE_TAG (SHA da imagem a subir) antes de rodar docker compose}
+    restart: unless-stopped
+    depends_on: [api]
+
+  site:
+    # Mesma observação do "admin": VITE_API_URL já embutido em build time.
+    image: ghcr.io/josefralmeidaads/imw-guiricema-site:${IMAGE_TAG:?defina IMAGE_TAG (SHA da imagem a subir) antes de rodar docker compose}
+    restart: unless-stopped
+    depends_on: [api]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api, admin, site]
+
+volumes:
+  postgres_data:
+  redis_data:
+  financeiro_uploads:
+  caddy_data:
+  caddy_config:
