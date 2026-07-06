@@ -19,5 +19,9 @@ COPY apps/site/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/site/dist /usr/share/nginx/html
 
 EXPOSE 80
+# 127.0.0.1, nunca "localhost": nginx só escuta em IPv4 (listen 80; sem
+# stanza [::]), mas "localhost" resolve pra ::1 primeiro no container —
+# wget tenta só o primeiro endereço e falha com "Connection refused",
+# mesmo com o nginx saudável (visto em produção, ver infra/RUNBOOK).
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
-  CMD wget -qO- http://localhost/ >/dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1
