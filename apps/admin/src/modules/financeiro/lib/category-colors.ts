@@ -30,7 +30,11 @@ const COTA_LABELS = new Set(['Cota Orçamentária', 'Cota Orçamentária (prévi
  * ofertas por subtipo (`getOfferingsBreakdownColor`) — nunca arco-íris (ver
  * `admin-visual-redesign-workflow`).
  */
-function withOpacityRamp(baseColorHex: string, index: number, total: number): string {
+function withOpacityRamp(
+  baseColorHex: string,
+  index: number,
+  total: number,
+): string {
   const minOpacity = 0.35
   const maxOpacity = 1
   const denominator = Math.max(total - 1, 1)
@@ -81,7 +85,8 @@ export const OFFERINGS_BREAKDOWN_LABELS: readonly string[] = [
  */
 export function getOfferingsBreakdownColor(label: string): string {
   const index = OFFERINGS_BREAKDOWN_LABELS.indexOf(label)
-  if (index === -1) return INCOME_CATEGORY_COLORS.Ofertas ?? NEUTRAL_ACCENT_COLOR
+  if (index === -1)
+    return INCOME_CATEGORY_COLORS.Ofertas ?? NEUTRAL_ACCENT_COLOR
   return withOpacityRamp(
     INCOME_CATEGORY_COLORS.Ofertas ?? NEUTRAL_ACCENT_COLOR,
     index,

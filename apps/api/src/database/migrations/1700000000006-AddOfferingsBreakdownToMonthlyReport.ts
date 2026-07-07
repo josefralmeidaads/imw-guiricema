@@ -37,9 +37,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm'
  * já existe em `offerings_total_cents` — descartá-las não perde nenhum total
  * oficial, só a granularidade por subtipo dos relatórios agregados.
  */
-export class AddOfferingsBreakdownToMonthlyReport1700000000006
-  implements MigrationInterface
-{
+export class AddOfferingsBreakdownToMonthlyReport1700000000006 implements MigrationInterface {
   name = 'AddOfferingsBreakdownToMonthlyReport1700000000006'
 
   public async up(queryRunner: QueryRunner): Promise<void> {

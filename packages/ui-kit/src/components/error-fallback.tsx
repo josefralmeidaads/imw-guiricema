@@ -29,9 +29,7 @@ export function ErrorFallback({
         strokeWidth={1.5}
         aria-hidden="true"
       />
-      <p className="font-display text-ink text-lg dark:text-zinc-50">
-        {title}
-      </p>
+      <p className="font-display text-ink text-lg dark:text-zinc-50">{title}</p>
       <p className="text-ink/60 max-w-md text-sm dark:text-zinc-400">
         {description}
       </p>

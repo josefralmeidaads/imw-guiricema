@@ -40,7 +40,9 @@ describe('getExpenseSliceColor', () => {
 describe('getOfferingsBreakdownColor', () => {
   it('devolve tons de roxo (mesma cor-base de "Ofertas"), opacidade decrescente por subtipo', () => {
     const culto = getOfferingsBreakdownColor('Ofertas de Culto')
-    const construction = getOfferingsBreakdownColor('Ofertas Construção e Reforma')
+    const construction = getOfferingsBreakdownColor(
+      'Ofertas Construção e Reforma',
+    )
     const other = getOfferingsBreakdownColor('Ofertas Outras')
 
     expect(culto.startsWith('#7C3AED')).toBe(true)
@@ -70,9 +72,7 @@ describe('getIncomeSliceColor', () => {
       true,
     )
     expect(
-      getIncomeSliceColor('Ofertas Construção e Reforma').startsWith(
-        '#7C3AED',
-      ),
+      getIncomeSliceColor('Ofertas Construção e Reforma').startsWith('#7C3AED'),
     ).toBe(true)
     expect(getIncomeSliceColor('Ofertas Outras').startsWith('#7C3AED')).toBe(
       true,
