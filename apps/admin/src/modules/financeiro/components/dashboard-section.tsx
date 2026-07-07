@@ -19,10 +19,11 @@ import {
 import {
   ArrowDown,
   ArrowUp,
-  BarChart3,
+  Calendar,
   Inbox,
   type LucideIcon,
   Percent,
+  PieChart as PieChartIcon,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -477,6 +478,74 @@ function SectionCardHeader({
   )
 }
 
+interface TrendChartStat {
+  label: string
+  value: string
+  icon: LucideIcon
+  color: string
+}
+
+/**
+ * Header do card "Entradas x Saídas" — título/descrição à esquerda, caixas de
+ * total (6 meses) à direita separadas por borda, inspirado no padrão
+ * "Bar Chart - Interactive" do shadcn/ui (referência do usuário). Renderizado
+ * como filho direto de `Card`, sem `CardHeader` (que teria padding fixo
+ * incompatível com este layout de 2 colunas).
+ */
+function TrendChartHeader({
+  title,
+  description,
+  stats,
+  loading,
+}: {
+  title: string
+  description: ReactNode
+  stats: TrendChartStat[]
+  loading: boolean
+}) {
+  return (
+    <div className="flex flex-col border-b border-border dark:border-zinc-800 sm:flex-row sm:items-stretch">
+      <div className="flex flex-1 flex-col justify-center gap-1 px-6 py-4">
+        <CardTitle className="text-ink dark:text-zinc-50">{title}</CardTitle>
+        <CardDescription className="dark:text-zinc-400">
+          {description}
+        </CardDescription>
+      </div>
+      <div className="flex border-t border-border dark:border-zinc-800 sm:border-t-0">
+        {loading
+          ? stats.map((stat) => (
+              <div
+                key={stat.label}
+                className="flex flex-1 flex-col justify-center gap-2 border-l border-border px-6 py-4 first:border-l-0 dark:border-zinc-800 sm:min-w-[9rem]"
+              >
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-6 w-20" />
+              </div>
+            ))
+          : stats.map((stat) => (
+              <div
+                key={stat.label}
+                className="flex flex-1 flex-col justify-center gap-1 border-l border-border px-6 py-4 first:border-l-0 dark:border-zinc-800 sm:min-w-[9rem]"
+              >
+                <span className="flex items-center gap-1.5 text-xs text-muted dark:text-zinc-500">
+                  <stat.icon
+                    size={12}
+                    strokeWidth={1.75}
+                    style={{ color: stat.color }}
+                    aria-hidden="true"
+                  />
+                  {stat.label}
+                </span>
+                <span className="text-lg font-bold tabular-nums text-ink dark:text-zinc-50">
+                  {stat.value}
+                </span>
+              </div>
+            ))}
+      </div>
+    </div>
+  )
+}
+
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
@@ -725,6 +794,15 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       )
     : []
 
+  const sixMonthIncomeTotal = trend.points.reduce(
+    (sum, point) => sum + point.income,
+    0,
+  )
+  const sixMonthExpenseTotal = trend.points.reduce(
+    (sum, point) => sum + point.expense,
+    0,
+  )
+
   const trendInsight = (() => {
     if (!trendReady) return null
     const last = trend.points.at(-1)
@@ -911,9 +989,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       </div>
 
       <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-        <SectionCardHeader
-          icon={BarChart3}
-          accentColor={NEUTRAL_ACCENT_COLOR}
+        <TrendChartHeader
           title="Entradas x Saídas — últimos 6 meses"
           description={
             <>
@@ -921,6 +997,21 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
               {periodLabel}.
             </>
           }
+          loading={trend.status === 'loading'}
+          stats={[
+            {
+              label: 'Total entradas',
+              value: formatBRL(sixMonthIncomeTotal),
+              icon: TrendingUp,
+              color: INCOME_ACCENT_COLOR,
+            },
+            {
+              label: 'Total saídas',
+              value: formatBRL(sixMonthExpenseTotal),
+              icon: TrendingDown,
+              color: EXPENSE_ACCENT_COLOR,
+            },
+          ]}
         />
         <CardContent>
           {trend.status === 'loading' ? (
@@ -936,11 +1027,15 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                 <XAxis
                   dataKey="label"
                   tick={{ fontSize: 12, fill: chartAxisColor }}
+                  tickLine={false}
+                  axisLine={false}
                 />
                 <YAxis
                   tick={{ fontSize: 12, fill: chartAxisColor }}
                   width={80}
                   tickFormatter={(value: number) => formatBRL(value)}
+                  tickLine={false}
+                  axisLine={false}
                 />
                 <Tooltip
                   cursor={{ fill: 'rgba(113, 113, 122, 0.08)' }}
@@ -967,6 +1062,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                   )}
                 />
                 <Legend
+                  iconType="circle"
                   wrapperStyle={{ fontSize: 12, color: chartAxisColor }}
                 />
                 <Bar
@@ -986,7 +1082,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           )}
         </CardContent>
         {trendInsight ? (
-          <CardFooter className="flex-col items-start gap-1 border-t border-border pt-3 dark:border-zinc-800">
+          <CardFooter className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-3 dark:border-zinc-800">
             <p className="flex items-center gap-1 text-sm font-medium text-ink dark:text-zinc-200">
               {trendInsight.isPositive ? (
                 <TrendingUp
@@ -1007,7 +1103,11 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
               {Math.abs(trendInsight.delta).toFixed(1)}% nas entradas em relação
               ao mês anterior
             </p>
-            <p className="text-xs text-muted dark:text-zinc-500">
+            <span className="text-muted dark:text-zinc-600" aria-hidden="true">
+              •
+            </span>
+            <p className="flex items-center gap-1 text-xs text-muted dark:text-zinc-500">
+              <Calendar size={12} strokeWidth={1.75} aria-hidden="true" />
               {trend.points[0]?.label} – {trend.points.at(-1)?.label}
             </p>
           </CardFooter>
@@ -1016,14 +1116,12 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-          <CardHeader>
-            <CardTitle className="text-ink dark:text-zinc-50">
-              Composição das entradas
-            </CardTitle>
-            <CardDescription className="dark:text-zinc-400">
-              Proporção de cada fonte de entrada em {periodLabel}.
-            </CardDescription>
-          </CardHeader>
+          <SectionCardHeader
+            icon={PieChartIcon}
+            accentColor={INCOME_ACCENT_COLOR}
+            title="Composição das Entradas"
+            description={`Proporção de cada fonte de entrada em ${periodLabel}.`}
+          />
           <CardContent>
             {compositionData.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted dark:text-zinc-500">
@@ -1095,7 +1193,10 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                       />
                     )}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend
+                    iconType="circle"
+                    wrapperStyle={{ fontSize: 12, color: chartAxisColor }}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             )}
@@ -1103,15 +1204,17 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         </Card>
 
         <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-          <CardHeader>
-            <CardTitle className="text-ink dark:text-zinc-50">
-              Composição das saídas
-            </CardTitle>
-            <CardDescription className="dark:text-zinc-400">
-              Proporção de cada categoria de despesa (destaque em dourado para a
-              Cota Orçamentária) em {periodLabel}.
-            </CardDescription>
-          </CardHeader>
+          <SectionCardHeader
+            icon={PieChartIcon}
+            accentColor={EXPENSE_ACCENT_COLOR}
+            title="Composição das Saídas"
+            description={
+              <>
+                Proporção de cada categoria de despesa (destaque em dourado para
+                a Cota Orçamentária) em {periodLabel}.
+              </>
+            }
+          />
           <CardContent>
             {expenseCompositionData.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted dark:text-zinc-500">
@@ -1187,7 +1290,10 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                       />
                     )}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend
+                    iconType="circle"
+                    wrapperStyle={{ fontSize: 12, color: chartAxisColor }}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             )}
