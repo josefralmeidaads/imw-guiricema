@@ -9,6 +9,9 @@ export interface MonthlyTrendPoint {
   label: string
   income: number
   expense: number
+  /** `0` quando o mês ainda não tem `MonthlyReport` fechado (mesma simplificação de `income`/`expense` abaixo) — alimenta o mini-sparkline dos cards de KPI. */
+  finalBalance: number
+  cotaAmount: number
 }
 
 const MONTH_ABBREVIATIONS = [
@@ -89,6 +92,8 @@ export function useMonthlyTrend(
               label: formatLabel(period.month, period.year),
               income: report?.totalIncome ?? 0,
               expense: report?.totalExpenses ?? 0,
+              finalBalance: report?.finalBalance ?? 0,
+              cotaAmount: report?.budgetQuoteAmount ?? 0,
             }
           }),
         )

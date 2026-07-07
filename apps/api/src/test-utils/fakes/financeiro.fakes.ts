@@ -209,6 +209,20 @@ function buildMonthlyReport(
   const offeringsTotal = Money.fromReais(input.offeringsTotal)
   const specialOfferingTotal = Money.fromReais(input.specialOfferingTotal)
   const missionsOfferingTotal = Money.fromReais(input.missionsOfferingTotal)
+  // Detalhamento opcional de offeringsTotal — ver
+  // apps/api/src/modules/financeiro/domain/repositories/financeiro.repository.ts.
+  const offeringsCultoTotal =
+    input.offeringsCultoTotal != null
+      ? Money.fromReais(input.offeringsCultoTotal)
+      : null
+  const offeringsConstructionTotal =
+    input.offeringsConstructionTotal != null
+      ? Money.fromReais(input.offeringsConstructionTotal)
+      : null
+  const offeringsOtherTotal =
+    input.offeringsOtherTotal != null
+      ? Money.fromReais(input.offeringsOtherTotal)
+      : null
   const budgetQuoteAmount = Money.fromReais(input.budgetQuoteAmount)
 
   const expenseBreakdown =
@@ -242,6 +256,9 @@ function buildMonthlyReport(
     offeringsTotal,
     specialOfferingTotal,
     missionsOfferingTotal,
+    offeringsCultoTotal,
+    offeringsConstructionTotal,
+    offeringsOtherTotal,
     expenseBreakdown,
     budgetQuoteRate: input.budgetQuoteRate,
     budgetQuoteAmount,
@@ -309,6 +326,18 @@ export class FakeMonthlyReportRepository implements MonthlyReportRepository {
         input.specialOfferingTotal ?? existing.specialOfferingTotal.toReais(),
       missionsOfferingTotal:
         input.missionsOfferingTotal ?? existing.missionsOfferingTotal.toReais(),
+      offeringsCultoTotal:
+        input.offeringsCultoTotal !== undefined
+          ? input.offeringsCultoTotal
+          : (existing.offeringsCultoTotal?.toReais() ?? null),
+      offeringsConstructionTotal:
+        input.offeringsConstructionTotal !== undefined
+          ? input.offeringsConstructionTotal
+          : (existing.offeringsConstructionTotal?.toReais() ?? null),
+      offeringsOtherTotal:
+        input.offeringsOtherTotal !== undefined
+          ? input.offeringsOtherTotal
+          : (existing.offeringsOtherTotal?.toReais() ?? null),
       expenseBreakdown:
         input.expenseBreakdown ??
         EXPENSE_BREAKDOWN_KEYS.reduce<Record<string, number>>(

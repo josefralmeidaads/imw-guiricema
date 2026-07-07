@@ -2,6 +2,8 @@ import {
   Badge,
   Card,
   CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
   EmptyState,
@@ -14,13 +16,25 @@ import {
   TableHeader,
   TableRow,
 } from '@imw/ui-kit'
-import { ArrowDown, ArrowUp, Inbox } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Inbox,
+  type LucideIcon,
+  Percent,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  Label,
   Legend,
   Pie,
   PieChart,
@@ -34,8 +48,18 @@ import { fetchMonthlyReport, fetchWorshipServices } from '../api'
 import type { UseMonthlyReportResult } from '../hooks/use-monthly-report'
 import { useMonthlyTrend } from '../hooks/use-monthly-trend'
 import type { UseWorshipServicesResult } from '../hooks/use-worship-services'
+import {
+  EXPENSE_ACCENT_COLOR,
+  getExpenseSliceColor,
+  getIncomeSliceColor,
+  HIGHLIGHT_ACCENT_COLOR,
+  INCOME_ACCENT_COLOR,
+  NEUTRAL_ACCENT_COLOR,
+} from '../lib/category-colors'
 import { previewCotaOrcamentaria } from '../lib/cota-preview'
 import { calculateDeltaPercent } from '../lib/delta'
+import { formatCount } from '../lib/format-count'
+import { formatDateBR, formatMonthYearBR } from '../lib/format-date'
 import { formatBRL } from '../lib/money'
 import { useFinanceiroUiStore } from '../store'
 import type {
@@ -44,10 +68,6 @@ import type {
   WorshipServiceDto,
 } from '../types'
 import { TitheRevealList } from './tithe-reveal-list'
-
-const INCOME_COLOR = '#16A34A'
-const EXPENSE_COLOR = '#DC2626'
-const COMPOSITION_COLORS = ['#2563EB', '#16A34A', '#D97706', '#7C3AED']
 
 const EXPENSE_FIELDS: (keyof MonthlyReportExpenseBreakdownDto)[] = [
   'lightBill',
@@ -108,6 +128,19 @@ interface EffectiveTotals {
   offeringsTotal: number
   specialOfferingTotal: number
   missionsOfferingTotal: number
+  /**
+   * Detalhamento de `offeringsTotal` (Culto/Construção/Outras) — `null`
+   * quando a fonte não tem esse dado (relatório fechado antes do
+   * detalhamento existir, ou `generatedFrom: 'manual' | 'imported'`). Nunca
+   * tratar `null` como `0`: significa "sem detalhe", não "detalhe zero" (ver
+   * apps/api/src/database/entities/monthly-report.entity.ts e
+   * specs/financeiro-dashboard-redesign.md). No caminho "ao vivo"
+   * (`isLive`), sempre vem preenchido — é a mesma soma que já compõe
+   * `offeringsTotal`, calculada direto do WorshipService do mês.
+   */
+  offeringsCultoTotal: number | null
+  offeringsConstructionTotal: number | null
+  offeringsOtherTotal: number | null
   expenseLines: { label: string; amount: number }[]
 }
 
@@ -135,6 +168,9 @@ export function computeEffectiveTotals(
       offeringsTotal: report.offeringsTotal,
       specialOfferingTotal: report.specialOfferingTotal,
       missionsOfferingTotal: report.missionsOfferingTotal,
+      offeringsCultoTotal: report.offeringsCultoTotal,
+      offeringsConstructionTotal: report.offeringsConstructionTotal,
+      offeringsOtherTotal: report.offeringsOtherTotal,
       expenseLines: EXPENSE_FIELDS.map((key) => ({
         label: EXPENSE_LABELS[key],
         amount: report.expenseBreakdown[key],
@@ -148,14 +184,24 @@ export function computeEffectiveTotals(
     (sum, service) => sum + service.totalTithes,
     0,
   )
-  const offeringsTotal = services.reduce(
-    (sum, service) =>
-      sum +
-      service.offeringsCulto +
-      service.offeringsConstruction +
-      service.offeringsOther,
+  // Detalhamento por subtipo — sempre disponível no caminho "ao vivo" (soma
+  // direta do WorshipService, que nunca perde essa granularidade), ao
+  // contrário de um MonthlyReport fechado antigo (ver comentário de
+  // `EffectiveTotals.offeringsCultoTotal` acima).
+  const offeringsCultoTotal = services.reduce(
+    (sum, service) => sum + service.offeringsCulto,
     0,
   )
+  const offeringsConstructionTotal = services.reduce(
+    (sum, service) => sum + service.offeringsConstruction,
+    0,
+  )
+  const offeringsOtherTotal = services.reduce(
+    (sum, service) => sum + service.offeringsOther,
+    0,
+  )
+  const offeringsTotal =
+    offeringsCultoTotal + offeringsConstructionTotal + offeringsOtherTotal
   const specialOfferingTotal = services.reduce(
     (sum, service) => sum + service.offeringsSpecial,
     0,
@@ -185,6 +231,9 @@ export function computeEffectiveTotals(
     offeringsTotal,
     specialOfferingTotal,
     missionsOfferingTotal,
+    offeringsCultoTotal,
+    offeringsConstructionTotal,
+    offeringsOtherTotal,
     expenseLines: [
       { label: 'Despesas de cultos lançados', amount: serviceExpensesTotal },
       { label: 'Cota Orçamentária (prévia)', amount: cota.amount },
@@ -201,23 +250,193 @@ function DeltaIndicator({
 }) {
   const delta = calculateDeltaPercent(current, previous)
   if (delta === null) {
-    return <span className="text-xs font-medium text-muted">novo</span>
+    return (
+      <span className="rounded-full bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted dark:bg-zinc-800 dark:text-zinc-400">
+        novo
+      </span>
+    )
   }
   const isPositive = delta >= 0
   return (
     <span
       className={
-        'flex items-center gap-0.5 text-xs font-medium' +
-        (isPositive ? ' text-success' : ' text-danger')
+        'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold' +
+        (isPositive
+          ? ' bg-success/10 text-success dark:bg-emerald-500/15 dark:text-emerald-400'
+          : ' bg-danger/10 text-danger dark:bg-rose-500/15 dark:text-rose-400')
       }
     >
       {isPositive ? (
-        <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
+        <ArrowUp size={12} strokeWidth={2} aria-hidden="true" />
       ) : (
-        <ArrowDown size={14} strokeWidth={1.75} aria-hidden="true" />
+        <ArrowDown size={12} strokeWidth={2} aria-hidden="true" />
       )}
       {Math.abs(delta).toFixed(1)}%
     </span>
+  )
+}
+
+/** Um item já normalizado para o tooltip customizado — nunca depende dos
+ * tipos genéricos internos do Recharts (`Payload<TValue,TName>`), só de
+ * campos primitivos que o card de tooltip realmente usa. */
+interface ChartTooltipItem {
+  name: string
+  value: number
+  color?: string | undefined
+}
+
+/**
+ * Tooltip customizado (ver spec `financeiro-dashboard-redesign.md`): mostra
+ * valor em BRL e, quando `total` é informado (gráficos de composição),
+ * também o percentual da fatia — nunca o tooltip cru do Recharts.
+ */
+function ChartTooltipContent({
+  active,
+  label,
+  items,
+  total,
+}: {
+  active?: boolean | undefined
+  label?: string | undefined
+  items: ChartTooltipItem[]
+  total?: number | undefined
+}) {
+  if (!active || items.length === 0) return null
+  return (
+    <div className="min-w-[11rem] rounded-lg border border-border bg-white/95 px-3 py-2 shadow-lg backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/95">
+      {label ? (
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted dark:text-zinc-400">
+          {label}
+        </p>
+      ) : null}
+      <ul className="flex flex-col gap-1">
+        {items.map((item, index) => {
+          const percent = total && total > 0 ? (item.value / total) * 100 : null
+          return (
+            // eslint-disable-next-line react/no-array-index-key -- payload do Recharts não expõe um id estável por fatia/barra
+            <li
+              key={`${item.name}-${index}`}
+              className="flex items-center justify-between gap-3 text-xs"
+            >
+              <span className="flex items-center gap-1.5 text-ink dark:text-zinc-300">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                  aria-hidden="true"
+                />
+                {item.name}
+              </span>
+              <span className="whitespace-nowrap font-semibold tabular-nums text-ink dark:text-zinc-50">
+                {formatBRL(item.value)}
+                {percent !== null ? (
+                  <span className="ml-1 font-normal text-muted dark:text-zinc-400">
+                    ({percent.toFixed(1)}%)
+                  </span>
+                ) : null}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+interface SparklinePoint {
+  value: number
+}
+
+/**
+ * Mini-tendência dos últimos 6 meses embutida em cada card de KPI (ver
+ * referência visual "Remos" na spec) — reaproveita a MESMA série já buscada
+ * por `useMonthlyTrend` para o gráfico "Entradas x Saídas", sem nenhuma
+ * chamada de API extra.
+ */
+function KpiSparkline({
+  data,
+  color,
+}: {
+  data: SparklinePoint[]
+  color: string
+}) {
+  if (data.length < 2) return null
+  return (
+    <div className="mt-3 h-10 w-full" aria-hidden="true">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart
+          data={data}
+          margin={{ top: 2, right: 0, bottom: 0, left: 0 }}
+        >
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={color}
+            strokeWidth={1.75}
+            fill={color}
+            fillOpacity={0.15}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+interface KpiCardProps {
+  icon: LucideIcon
+  accentColor: string
+  title: string
+  subtitle: string
+  valueLabel: string
+  delta?: { current: number; previous: number } | undefined
+  sparklineData: SparklinePoint[]
+  headerBadge?: React.ReactNode
+}
+
+/** Card de KPI padronizado — ícone + acento de cor semântica + delta +
+ * mini-sparkline (ver skill `shadcn-dashboard-conventions`, "Cards"). */
+function KpiCard({
+  icon: Icon,
+  accentColor,
+  title,
+  subtitle,
+  valueLabel,
+  delta,
+  sparklineData,
+  headerBadge,
+}: KpiCardProps) {
+  return (
+    <Card
+      className="rounded-xl border-t-[3px] border-border shadow-sm transition hover:-translate-y-0.5 hover:shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
+      style={{ borderTopColor: accentColor }}
+    >
+      <CardHeader className="flex-row items-start justify-between gap-2 pb-1">
+        <div className="flex items-center gap-2">
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
+            style={{ backgroundColor: `${accentColor}1F`, color: accentColor }}
+          >
+            <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <CardTitle className="text-sm font-medium text-muted dark:text-zinc-400">
+            {title}
+          </CardTitle>
+        </div>
+        {headerBadge}
+      </CardHeader>
+      <CardContent>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xl font-bold tabular-nums text-ink dark:text-zinc-50">
+            {valueLabel}
+          </span>
+          {delta ? (
+            <DeltaIndicator current={delta.current} previous={delta.previous} />
+          ) : null}
+        </div>
+        <p className="mt-1 text-xs text-muted dark:text-zinc-500">{subtitle}</p>
+        <KpiSparkline data={sparklineData} color={accentColor} />
+      </CardContent>
+    </Card>
   )
 }
 
@@ -227,18 +446,19 @@ function DashboardSkeleton() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
           // eslint-disable-next-line react/no-array-index-key -- linhas de skeleton não têm identidade própria
-          <Card key={index}>
+          <Card key={index} className="rounded-xl">
             <CardHeader>
               <Skeleton className="h-4 w-24" />
             </CardHeader>
             <CardContent>
               <Skeleton className="h-7 w-32" />
+              <Skeleton className="mt-3 h-10 w-full" />
             </CardContent>
           </Card>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
+        <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
           <CardContent className="flex flex-col gap-2 pt-4">
             {Array.from({ length: 5 }).map((_, index) => (
               // eslint-disable-next-line react/no-array-index-key -- linhas de skeleton não têm identidade própria
@@ -246,7 +466,7 @@ function DashboardSkeleton() {
             ))}
           </CardContent>
         </Card>
-        <Card>
+        <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
           <CardContent className="flex flex-col gap-2 pt-4">
             {Array.from({ length: 5 }).map((_, index) => (
               // eslint-disable-next-line react/no-array-index-key -- linhas de skeleton não têm identidade própria
@@ -255,11 +475,23 @@ function DashboardSkeleton() {
           </CardContent>
         </Card>
       </div>
-      <Card>
+      <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
         <CardContent className="pt-4">
           <Skeleton className="h-64 w-full" />
         </CardContent>
       </Card>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+          <CardContent className="pt-4">
+            <Skeleton className="h-64 w-full" />
+          </CardContent>
+        </Card>
+        <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+          <CardContent className="pt-4">
+            <Skeleton className="h-64 w-full" />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }
@@ -328,7 +560,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
 
   if (isError) {
     return (
-      <Card>
+      <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
         <ErrorFallback
           title="Não foi possível carregar o dashboard"
           description="Ocorreu um erro ao buscar os dados financeiros do período. Tente novamente."
@@ -347,7 +579,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
 
   if (isEmpty) {
     return (
-      <Card>
+      <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
         <EmptyState
           icon={Inbox}
           title="Nenhum lançamento neste período"
@@ -362,13 +594,38 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
     previousReport,
     previousServices,
   )
+  const periodLabel = formatMonthYearBR(selectedMonth, selectedYear)
+
+  // Detalha "Ofertas" em Culto/Construção/Outras quando o dado existe (ver
+  // `EffectiveTotals.offeringsCultoTotal`) — relatórios fechados antes desse
+  // detalhamento existir (ou gerados de forma manual/importada) continuam
+  // mostrando só a fatia combinada "Ofertas", sem quebrar (nunca tratar
+  // `null` como `0`).
+  const hasOfferingsBreakdown =
+    totals.offeringsCultoTotal !== null &&
+    totals.offeringsConstructionTotal !== null &&
+    totals.offeringsOtherTotal !== null
+  const offeringsEntries = hasOfferingsBreakdown
+    ? [
+        { name: 'Ofertas de Culto', value: totals.offeringsCultoTotal ?? 0 },
+        {
+          name: 'Ofertas Construção e Reforma',
+          value: totals.offeringsConstructionTotal ?? 0,
+        },
+        { name: 'Ofertas Outras', value: totals.offeringsOtherTotal ?? 0 },
+      ]
+    : [{ name: 'Ofertas', value: totals.offeringsTotal }]
 
   const compositionData = [
     { name: 'Dízimos', value: totals.tithesTotal },
-    { name: 'Ofertas', value: totals.offeringsTotal },
+    ...offeringsEntries,
     { name: 'Oferta Especial', value: totals.specialOfferingTotal },
     { name: 'Oferta Missões', value: totals.missionsOfferingTotal },
   ].filter((entry) => entry.value > 0)
+
+  const expenseCompositionData = totals.expenseLines.filter(
+    (line) => line.amount > 0,
+  )
 
   const incomeLines = [
     { label: 'Saldo Anterior', amount: totals.previousBalance },
@@ -387,6 +644,54 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
 
   const mostRecentService = recentServices[0] ?? null
 
+  // Mini-sparklines dos cards de KPI: reaproveita a série de 6 meses já
+  // buscada por `useMonthlyTrend`, substituindo só o último ponto (mês
+  // selecionado) pelo total "ao vivo" já calculado acima quando o relatório
+  // do mês ainda não foi fechado — sem isso, o sparkline cairia pra zero no
+  // último ponto e destoaria do KPI ao lado (ver `computeEffectiveTotals`).
+  const trendReady = trend.status === 'success' && trend.points.length > 1
+  function withLiveOverride(
+    points: SparklinePoint[],
+    liveValue: number,
+  ): SparklinePoint[] {
+    if (!totals.isLive || points.length === 0) return points
+    return [...points.slice(0, -1), { value: liveValue }]
+  }
+  const balanceSparkline = trendReady
+    ? withLiveOverride(
+        trend.points.map((point) => ({ value: point.finalBalance })),
+        totals.finalBalance,
+      )
+    : []
+  const incomeSparkline = trendReady
+    ? withLiveOverride(
+        trend.points.map((point) => ({ value: point.income })),
+        totals.totalIncome,
+      )
+    : []
+  const expenseSparkline = trendReady
+    ? withLiveOverride(
+        trend.points.map((point) => ({ value: point.expense })),
+        totals.totalExpenses,
+      )
+    : []
+  const cotaSparkline = trendReady
+    ? withLiveOverride(
+        trend.points.map((point) => ({ value: point.cotaAmount })),
+        totals.cotaAmount,
+      )
+    : []
+
+  const trendInsight = (() => {
+    if (!trendReady) return null
+    const last = trend.points.at(-1)
+    const previous = trend.points.at(-2)
+    if (!last || !previous) return null
+    const delta = calculateDeltaPercent(last.income, previous.income)
+    if (delta === null) return null
+    return { delta, isPositive: delta >= 0 }
+  })()
+
   return (
     <div className="flex flex-col gap-6">
       {totals.isLive ? (
@@ -396,91 +701,99 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       ) : null}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted">
-              Saldo para o mês seguinte
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <span className="text-xl font-bold text-ink">
-              {formatBRL(totals.finalBalance)}
-            </span>
-            {compareEnabled ? (
-              <DeltaIndicator
-                current={totals.finalBalance}
-                previous={previousTotals.finalBalance}
-              />
-            ) : null}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted">Total entradas</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <span className="text-xl font-bold text-ink">
-              {formatBRL(totals.totalIncome)}
-            </span>
-            {compareEnabled ? (
-              <DeltaIndicator
-                current={totals.totalIncome}
-                previous={previousTotals.totalIncome}
-              />
-            ) : null}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted">Total saídas</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <span className="text-xl font-bold text-ink">
-              {formatBRL(totals.totalExpenses)}
-            </span>
-            {compareEnabled ? (
-              <DeltaIndicator
-                current={totals.totalExpenses}
-                previous={previousTotals.totalExpenses}
-              />
-            ) : null}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle className="text-sm text-muted">
-              Cota orçamentária
-            </CardTitle>
+        <KpiCard
+          icon={Wallet}
+          accentColor={NEUTRAL_ACCENT_COLOR}
+          title="Saldo para o mês seguinte"
+          subtitle={`Entradas − saídas de ${periodLabel}.`}
+          valueLabel={formatBRL(totals.finalBalance)}
+          delta={
+            compareEnabled
+              ? {
+                  current: totals.finalBalance,
+                  previous: previousTotals.finalBalance,
+                }
+              : undefined
+          }
+          sparklineData={balanceSparkline}
+        />
+        <KpiCard
+          icon={TrendingUp}
+          accentColor={INCOME_ACCENT_COLOR}
+          title="Total entradas"
+          subtitle={`Dízimos + ofertas de ${periodLabel}.`}
+          valueLabel={formatBRL(totals.totalIncome)}
+          delta={
+            compareEnabled
+              ? {
+                  current: totals.totalIncome,
+                  previous: previousTotals.totalIncome,
+                }
+              : undefined
+          }
+          sparklineData={incomeSparkline}
+        />
+        <KpiCard
+          icon={TrendingDown}
+          accentColor={EXPENSE_ACCENT_COLOR}
+          title="Total saídas"
+          subtitle={`Despesas administrativas + Cota de ${periodLabel}.`}
+          valueLabel={formatBRL(totals.totalExpenses)}
+          delta={
+            compareEnabled
+              ? {
+                  current: totals.totalExpenses,
+                  previous: previousTotals.totalExpenses,
+                }
+              : undefined
+          }
+          sparklineData={expenseSparkline}
+        />
+        <KpiCard
+          icon={Percent}
+          accentColor={HIGHLIGHT_ACCENT_COLOR}
+          title="Cota orçamentária"
+          subtitle="Sobre dízimos + ofertas: acima de R$10.000 aplica 19%, senão 15%."
+          valueLabel={formatBRL(totals.cotaAmount)}
+          delta={
+            compareEnabled
+              ? {
+                  current: totals.cotaAmount,
+                  previous: previousTotals.cotaAmount,
+                }
+              : undefined
+          }
+          sparklineData={cotaSparkline}
+          headerBadge={
             <Badge variant={totals.cotaRate === 0.19 ? 'warning' : 'neutral'}>
               {totals.cotaRate * 100}%
             </Badge>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <span className="text-xl font-bold text-ink">
-              {formatBRL(totals.cotaAmount)}
-            </span>
-            {compareEnabled ? (
-              <DeltaIndicator
-                current={totals.cotaAmount}
-                previous={previousTotals.cotaAmount}
-              />
-            ) : null}
-          </CardContent>
-        </Card>
+          }
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
+        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
           <CardHeader>
-            <CardTitle>Entradas detalhadas</CardTitle>
+            <CardTitle className="text-ink dark:text-zinc-50">
+              Entradas detalhadas
+            </CardTitle>
+            <CardDescription className="dark:text-zinc-400">
+              Composição das entradas de {periodLabel}.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableBody>
                 {incomeLines.map((line) => (
-                  <TableRow key={line.label}>
-                    <TableCell className="text-ink">{line.label}</TableCell>
-                    <TableCell className="text-right font-medium text-ink">
+                  <TableRow
+                    key={line.label}
+                    className="dark:border-zinc-800 dark:hover:bg-zinc-800/50"
+                  >
+                    <TableCell className="text-ink dark:text-zinc-300">
+                      {line.label}
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums text-ink dark:text-zinc-50">
                       {formatBRL(line.amount)}
                     </TableCell>
                   </TableRow>
@@ -489,17 +802,27 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
             </Table>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
           <CardHeader>
-            <CardTitle>Saídas detalhadas</CardTitle>
+            <CardTitle className="text-ink dark:text-zinc-50">
+              Saídas detalhadas
+            </CardTitle>
+            <CardDescription className="dark:text-zinc-400">
+              Despesas administrativas + Cota Orçamentária de {periodLabel}.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableBody>
                 {totals.expenseLines.map((line) => (
-                  <TableRow key={line.label}>
-                    <TableCell className="text-ink">{line.label}</TableCell>
-                    <TableCell className="text-right font-medium text-ink">
+                  <TableRow
+                    key={line.label}
+                    className="dark:border-zinc-800 dark:hover:bg-zinc-800/50"
+                  >
+                    <TableCell className="text-ink dark:text-zinc-300">
+                      {line.label}
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums text-ink dark:text-zinc-50">
                       {formatBRL(line.amount)}
                     </TableCell>
                   </TableRow>
@@ -510,55 +833,116 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Entradas x Saídas — últimos 6 meses</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {trend.status === 'loading' ? (
-              <Skeleton className="h-64 w-full" />
-            ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={trend.points}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#E4E4E7"
-                  />
-                  <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                  <YAxis
-                    tick={{ fontSize: 12 }}
-                    width={80}
-                    tickFormatter={(value: number) => formatBRL(value)}
-                  />
-                  <Tooltip formatter={(value: number) => formatBRL(value)} />
-                  <Legend />
-                  <Bar
-                    dataKey="income"
-                    name="Entradas"
-                    fill={INCOME_COLOR}
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="expense"
-                    name="Saídas"
-                    fill={EXPENSE_COLOR}
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
+      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <CardHeader>
+          <CardTitle className="text-ink dark:text-zinc-50">
+            Entradas x Saídas — últimos 6 meses
+          </CardTitle>
+          <CardDescription className="dark:text-zinc-400">
+            Comparativo mensal a partir dos relatórios fechados, terminando em{' '}
+            {periodLabel}.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {trend.status === 'loading' ? (
+            <Skeleton className="h-64 w-full" />
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={trend.points}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="#E4E4E7"
+                />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                <YAxis
+                  tick={{ fontSize: 12 }}
+                  width={80}
+                  tickFormatter={(value: number) => formatBRL(value)}
+                />
+                <Tooltip
+                  cursor={{ fill: 'rgba(113, 113, 122, 0.08)' }}
+                  content={(tooltipProps) => (
+                    <ChartTooltipContent
+                      active={tooltipProps.active}
+                      label={
+                        typeof tooltipProps.label === 'string'
+                          ? tooltipProps.label
+                          : undefined
+                      }
+                      items={(tooltipProps.payload ?? []).map((entry) => ({
+                        name:
+                          typeof entry.name === 'string'
+                            ? entry.name
+                            : String(entry.name ?? ''),
+                        value:
+                          typeof entry.value === 'number'
+                            ? entry.value
+                            : Number(entry.value ?? 0),
+                        color: entry.color,
+                      }))}
+                    />
+                  )}
+                />
+                <Legend />
+                <Bar
+                  dataKey="income"
+                  name="Entradas"
+                  fill={INCOME_ACCENT_COLOR}
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="expense"
+                  name="Saídas"
+                  fill={EXPENSE_ACCENT_COLOR}
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </CardContent>
+        {trendInsight ? (
+          <CardFooter className="flex-col items-start gap-1 border-t border-border pt-3 dark:border-zinc-800">
+            <p className="flex items-center gap-1 text-sm font-medium text-ink dark:text-zinc-200">
+              {trendInsight.isPositive ? (
+                <TrendingUp
+                  size={14}
+                  strokeWidth={1.75}
+                  className="text-success dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+              ) : (
+                <TrendingDown
+                  size={14}
+                  strokeWidth={1.75}
+                  className="text-danger dark:text-rose-400"
+                  aria-hidden="true"
+                />
+              )}
+              {trendInsight.isPositive ? 'Alta' : 'Queda'} de{' '}
+              {Math.abs(trendInsight.delta).toFixed(1)}% nas entradas em relação
+              ao mês anterior
+            </p>
+            <p className="text-xs text-muted dark:text-zinc-500">
+              {trend.points[0]?.label} – {trend.points.at(-1)?.label}
+            </p>
+          </CardFooter>
+        ) : null}
+      </Card>
 
-        <Card>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
           <CardHeader>
-            <CardTitle>Composição das entradas</CardTitle>
+            <CardTitle className="text-ink dark:text-zinc-50">
+              Composição das entradas
+            </CardTitle>
+            <CardDescription className="dark:text-zinc-400">
+              Proporção de cada fonte de entrada em {periodLabel}.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {compositionData.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted">
+              <p className="py-10 text-center text-sm text-muted dark:text-zinc-500">
                 Sem dados de composição neste período.
               </p>
             ) : (
@@ -568,20 +952,158 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                     data={compositionData}
                     dataKey="value"
                     nameKey="name"
-                    outerRadius={90}
-                    label
+                    innerRadius={70}
+                    outerRadius={100}
+                    paddingAngle={2}
                   >
-                    {compositionData.map((entry, index) => (
+                    {compositionData.map((entry) => (
                       <Cell
                         key={entry.name}
-                        fill={
-                          COMPOSITION_COLORS[index % COMPOSITION_COLORS.length]
-                        }
+                        fill={getIncomeSliceColor(entry.name)}
                       />
                     ))}
+                    <Label
+                      position="center"
+                      content={(labelProps) => {
+                        const viewBox = labelProps.viewBox
+                        const cx =
+                          viewBox && 'cx' in viewBox ? viewBox.cx : undefined
+                        const cy =
+                          viewBox && 'cy' in viewBox ? viewBox.cy : undefined
+                        if (cx === undefined || cy === undefined) return null
+                        return (
+                          <text x={cx} y={cy} textAnchor="middle">
+                            <tspan
+                              x={cx}
+                              dy="-0.4em"
+                              className="fill-ink text-base font-bold dark:fill-zinc-50"
+                            >
+                              {formatBRL(totals.totalIncome)}
+                            </tspan>
+                            <tspan
+                              x={cx}
+                              dy="1.4em"
+                              className="fill-muted text-xs dark:fill-zinc-500"
+                            >
+                              Total
+                            </tspan>
+                          </text>
+                        )
+                      }}
+                    />
                   </Pie>
-                  <Tooltip formatter={(value: number) => formatBRL(value)} />
-                  <Legend />
+                  <Tooltip
+                    content={(tooltipProps) => (
+                      <ChartTooltipContent
+                        active={tooltipProps.active}
+                        total={totals.totalIncome}
+                        items={(tooltipProps.payload ?? []).map((entry) => ({
+                          name:
+                            typeof entry.name === 'string'
+                              ? entry.name
+                              : String(entry.name ?? ''),
+                          value:
+                            typeof entry.value === 'number'
+                              ? entry.value
+                              : Number(entry.value ?? 0),
+                          color: entry.color,
+                        }))}
+                      />
+                    )}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+          <CardHeader>
+            <CardTitle className="text-ink dark:text-zinc-50">
+              Composição das saídas
+            </CardTitle>
+            <CardDescription className="dark:text-zinc-400">
+              Proporção de cada categoria de despesa (destaque em dourado para a
+              Cota Orçamentária) em {periodLabel}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {expenseCompositionData.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted dark:text-zinc-500">
+                Sem dados de composição neste período.
+              </p>
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
+                <PieChart>
+                  <Pie
+                    data={expenseCompositionData}
+                    dataKey="amount"
+                    nameKey="label"
+                    innerRadius={70}
+                    outerRadius={100}
+                    paddingAngle={2}
+                  >
+                    {expenseCompositionData.map((entry, index) => (
+                      <Cell
+                        key={entry.label}
+                        fill={getExpenseSliceColor(
+                          entry.label,
+                          index,
+                          expenseCompositionData.length,
+                        )}
+                      />
+                    ))}
+                    <Label
+                      position="center"
+                      content={(labelProps) => {
+                        const viewBox = labelProps.viewBox
+                        const cx =
+                          viewBox && 'cx' in viewBox ? viewBox.cx : undefined
+                        const cy =
+                          viewBox && 'cy' in viewBox ? viewBox.cy : undefined
+                        if (cx === undefined || cy === undefined) return null
+                        return (
+                          <text x={cx} y={cy} textAnchor="middle">
+                            <tspan
+                              x={cx}
+                              dy="-0.4em"
+                              className="fill-ink text-base font-bold dark:fill-zinc-50"
+                            >
+                              {formatBRL(totals.totalExpenses)}
+                            </tspan>
+                            <tspan
+                              x={cx}
+                              dy="1.4em"
+                              className="fill-muted text-xs dark:fill-zinc-500"
+                            >
+                              Total
+                            </tspan>
+                          </text>
+                        )
+                      }}
+                    />
+                  </Pie>
+                  <Tooltip
+                    content={(tooltipProps) => (
+                      <ChartTooltipContent
+                        active={tooltipProps.active}
+                        total={totals.totalExpenses}
+                        items={(tooltipProps.payload ?? []).map((entry) => ({
+                          name:
+                            typeof entry.name === 'string'
+                              ? entry.name
+                              : String(entry.name ?? ''),
+                          value:
+                            typeof entry.value === 'number'
+                              ? entry.value
+                              : Number(entry.value ?? 0),
+                          color: entry.color,
+                        }))}
+                      />
+                    )}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
                 </PieChart>
               </ResponsiveContainer>
             )}
@@ -589,45 +1111,60 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         </Card>
       </div>
 
-      <Card>
+      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
         <CardHeader>
-          <CardTitle>Lançamentos de culto recentes</CardTitle>
+          <CardTitle className="text-ink dark:text-zinc-50">
+            Lançamentos de culto recentes
+          </CardTitle>
+          <CardDescription className="dark:text-zinc-400">
+            Mostrando os {formatCount(recentServices.length)} mais recentes de{' '}
+            {formatCount(services.services.length)} cultos lançados em{' '}
+            {periodLabel}.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {recentServices.length === 0 ? (
-            <p className="py-4 text-sm text-muted">
+            <p className="py-4 text-sm text-muted dark:text-zinc-500">
               Nenhum culto lançado neste período.
             </p>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Data</TableHead>
-                  <TableHead className="text-right">Ofertas</TableHead>
-                  <TableHead className="text-right">Dízimos</TableHead>
-                  <TableHead className="text-right">Despesas</TableHead>
-                  <TableHead className="text-right">Líquido</TableHead>
+                <TableRow className="dark:border-zinc-800">
+                  <TableHead className="dark:text-zinc-400">Data</TableHead>
+                  <TableHead className="text-right dark:text-zinc-400">
+                    Ofertas
+                  </TableHead>
+                  <TableHead className="text-right dark:text-zinc-400">
+                    Dízimos
+                  </TableHead>
+                  <TableHead className="text-right dark:text-zinc-400">
+                    Despesas
+                  </TableHead>
+                  <TableHead className="text-right dark:text-zinc-400">
+                    Líquido
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {recentServices.map((service) => (
-                  <TableRow key={service.id}>
-                    <TableCell>
-                      {new Date(service.serviceDate).toLocaleDateString(
-                        'pt-BR',
-                        { timeZone: 'UTC' },
-                      )}
+                  <TableRow
+                    key={service.id}
+                    className="dark:border-zinc-800 dark:hover:bg-zinc-800/50"
+                  >
+                    <TableCell className="dark:text-zinc-300">
+                      {formatDateBR(service.serviceDate)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right tabular-nums dark:text-zinc-300">
                       {formatBRL(service.totalOfferings)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right tabular-nums dark:text-zinc-300">
                       {formatBRL(service.totalTithes)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right tabular-nums dark:text-zinc-300">
                       {formatBRL(service.totalExpenses)}
                     </TableCell>
-                    <TableCell className="text-right font-semibold">
+                    <TableCell className="text-right font-semibold tabular-nums text-ink dark:text-zinc-50">
                       {formatBRL(service.netTotal)}
                     </TableCell>
                   </TableRow>
@@ -638,20 +1175,26 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
         <CardHeader>
-          <CardTitle>
+          <CardTitle className="text-ink dark:text-zinc-50">
             Dízimos do culto mais recente
             {mostRecentService
-              ? ` (${new Date(mostRecentService.serviceDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })})`
+              ? ` (${formatDateBR(mostRecentService.serviceDate)})`
               : ''}
           </CardTitle>
+          {mostRecentService ? (
+            <CardDescription className="dark:text-zinc-400">
+              {formatCount(mostRecentService.tithes.length)} dizimista(s)
+              lançado(s) neste culto — nomes ocultos por padrão.
+            </CardDescription>
+          ) : null}
         </CardHeader>
         <CardContent>
           {mostRecentService ? (
             <TitheRevealList tithes={mostRecentService.tithes} />
           ) : (
-            <p className="py-4 text-sm text-muted">
+            <p className="py-4 text-sm text-muted dark:text-zinc-500">
               Nenhum culto lançado neste período.
             </p>
           )}

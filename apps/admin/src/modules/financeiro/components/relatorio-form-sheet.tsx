@@ -109,6 +109,13 @@ function buildDefaultValues(
       offeringsTotal: report.offeringsTotal,
       specialOfferingTotal: report.specialOfferingTotal,
       missionsOfferingTotal: report.missionsOfferingTotal,
+      // Detalhe de `offeringsTotal` — só existe quando o relatório foi
+      // gerado (ou recalculado) a partir do atalho de agregação; preservado
+      // ao reabrir o Sheet em modo editar, senão `handlePrefillFromServices`
+      // seria a única forma de repopular esses 3 campos.
+      offeringsCultoTotal: report.offeringsCultoTotal,
+      offeringsConstructionTotal: report.offeringsConstructionTotal,
+      offeringsOtherTotal: report.offeringsOtherTotal,
       expenseBreakdown: { ...report.expenseBreakdown },
       generatedFromAggregation:
         report.generatedFrom === 'aggregated_from_services',
@@ -122,6 +129,9 @@ function buildDefaultValues(
     offeringsTotal: 0,
     specialOfferingTotal: 0,
     missionsOfferingTotal: 0,
+    offeringsCultoTotal: null,
+    offeringsConstructionTotal: null,
+    offeringsOtherTotal: null,
     expenseBreakdown: { ...EMPTY_BREAKDOWN },
     generatedFromAggregation: false,
   }
@@ -237,20 +247,37 @@ export function RelatorioFormSheet({
   // planilha real só tem colunas para dízimos/ofertas/especial/missões — não
   // existe uma coluna própria para "construção" nesse relatório agregado.
   // Ofertas de culto + construção + outras caem todas no bucket genérico
-  // "Ofertas" por isso.
+  // "Ofertas" (campo visível `offeringsTotal`) por isso — o detalhamento por
+  // subtipo é gravado à parte (`offeringsCultoTotal`/`offeringsConstructionTotal`/
+  // `offeringsOtherTotal`, sem input visível equivalente, já que a planilha
+  // real não tem essas 3 colunas nesse relatório) só para não perder a
+  // granularidade que o WorshipService já tinha (ver
+  // specs/financeiro-dashboard-redesign.md).
   const handlePrefillFromServices = (): void => {
     const nextTithesTotal = servicesForPeriod.reduce(
       (sum, service) => sum + service.totalTithes,
       0,
     )
-    const nextOfferingsTotal = servicesForPeriod.reduce(
-      (sum, service) =>
-        sum +
-        service.offeringsCulto +
-        service.offeringsConstruction +
-        service.offeringsOther,
+    // Detalhamento por subtipo do bucket "Ofertas" (ver
+    // specs/financeiro-dashboard-redesign.md, "Abertos / pendências") —
+    // gravado ao lado do total combinado só quando a origem é a agregação de
+    // WorshipService, que é a única que tem esse detalhe disponível.
+    const nextOfferingsCultoTotal = servicesForPeriod.reduce(
+      (sum, service) => sum + service.offeringsCulto,
       0,
     )
+    const nextOfferingsConstructionTotal = servicesForPeriod.reduce(
+      (sum, service) => sum + service.offeringsConstruction,
+      0,
+    )
+    const nextOfferingsOtherTotal = servicesForPeriod.reduce(
+      (sum, service) => sum + service.offeringsOther,
+      0,
+    )
+    const nextOfferingsTotal =
+      nextOfferingsCultoTotal +
+      nextOfferingsConstructionTotal +
+      nextOfferingsOtherTotal
     const nextSpecialOfferingTotal = servicesForPeriod.reduce(
       (sum, service) => sum + service.offeringsSpecial,
       0,
@@ -266,6 +293,15 @@ export function RelatorioFormSheet({
       shouldDirty: true,
     })
     setValue('missionsOfferingTotal', nextMissionsOfferingTotal, {
+      shouldDirty: true,
+    })
+    setValue('offeringsCultoTotal', nextOfferingsCultoTotal, {
+      shouldDirty: true,
+    })
+    setValue('offeringsConstructionTotal', nextOfferingsConstructionTotal, {
+      shouldDirty: true,
+    })
+    setValue('offeringsOtherTotal', nextOfferingsOtherTotal, {
       shouldDirty: true,
     })
     // Marca a origem como agregada — o backend usa isso para gravar

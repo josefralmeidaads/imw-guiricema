@@ -49,6 +49,36 @@ export class MonthlyReportEntity {
   @Column({ name: 'missions_offering_total_cents', type: 'int', default: 0 })
   missionsOfferingTotalCents!: number
 
+  // Detalhamento do bucket combinado `offerings_total_cents` — só existe pra
+  // relatórios gerados via `generatedFrom: 'aggregated_from_services'`
+  // (agregação dos WorshipService do mês, que já guardam esse detalhe
+  // individualmente). Relatórios `manual`/`imported` (planilha mensal não tem
+  // essas 3 colunas) e relatórios fechados antes desta migration ficam com
+  // `null` nos três — front deve tratar `null` como "sem detalhe disponível,
+  // mostrar só o total combinado" (ver
+  // apps/admin/src/modules/financeiro/components/dashboard-section.tsx e
+  // specs/financeiro-dashboard-redesign.md, seção "Abertos / pendências").
+  @Column({
+    name: 'offerings_culto_total_cents',
+    type: 'int',
+    nullable: true,
+  })
+  offeringsCultoTotalCents!: number | null
+
+  @Column({
+    name: 'offerings_construction_total_cents',
+    type: 'int',
+    nullable: true,
+  })
+  offeringsConstructionTotalCents!: number | null
+
+  @Column({
+    name: 'offerings_other_total_cents',
+    type: 'int',
+    nullable: true,
+  })
+  offeringsOtherTotalCents!: number | null
+
   @Column({ name: 'expense_breakdown', type: 'jsonb' })
   expenseBreakdown!: MonthlyReportExpenseBreakdownRaw
 

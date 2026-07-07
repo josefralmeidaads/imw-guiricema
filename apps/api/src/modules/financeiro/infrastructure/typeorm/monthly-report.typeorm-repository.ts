@@ -14,6 +14,18 @@ import { toDomainMonthlyReport, toExpenseBreakdownRaw } from './mappers'
 import { isUniqueViolation } from './postgres-errors'
 
 /**
+ * Converte o detalhamento opcional de ofertas (reais, `number | null |
+ * undefined` vindo de CreateMonthlyReportInput) para o formato persistido
+ * (cents, `number | null`) — `undefined` (campo nunca enviado, caminho
+ * manual/importado) e `null` (enviado explicitamente como "sem detalhe")
+ * colapsam para o mesmo `NULL` no banco. Ver
+ * apps/api/src/database/entities/monthly-report.entity.ts.
+ */
+function toNullableCents(reais: number | null | undefined): number | null {
+  return reais != null ? Money.fromReais(reais).toCents() : null
+}
+
+/**
  * Única implementação deste módulo autorizada a importar TypeORM/DataSource
  * (ver apps/api/CLAUDE.md e apps/api/src/modules/financeiro/CLAUDE.md).
  *
@@ -45,6 +57,11 @@ export class MonthlyReportTypeOrmRepository implements MonthlyReportRepository {
       missionsOfferingTotalCents: Money.fromReais(
         input.missionsOfferingTotal,
       ).toCents(),
+      offeringsCultoTotalCents: toNullableCents(input.offeringsCultoTotal),
+      offeringsConstructionTotalCents: toNullableCents(
+        input.offeringsConstructionTotal,
+      ),
+      offeringsOtherTotalCents: toNullableCents(input.offeringsOtherTotal),
       expenseBreakdown: toExpenseBreakdownRaw(input.expenseBreakdown),
       budgetQuoteRate: input.budgetQuoteRate,
       budgetQuoteAmountCents: Money.fromReais(
@@ -112,6 +129,18 @@ export class MonthlyReportTypeOrmRepository implements MonthlyReportRepository {
       patch.missionsOfferingTotalCents = Money.fromReais(
         input.missionsOfferingTotal,
       ).toCents()
+    if (input.offeringsCultoTotal !== undefined)
+      patch.offeringsCultoTotalCents = toNullableCents(
+        input.offeringsCultoTotal,
+      )
+    if (input.offeringsConstructionTotal !== undefined)
+      patch.offeringsConstructionTotalCents = toNullableCents(
+        input.offeringsConstructionTotal,
+      )
+    if (input.offeringsOtherTotal !== undefined)
+      patch.offeringsOtherTotalCents = toNullableCents(
+        input.offeringsOtherTotal,
+      )
     if (input.expenseBreakdown !== undefined)
       patch.expenseBreakdown = toExpenseBreakdownRaw(input.expenseBreakdown)
     if (input.generatedFrom !== undefined)
