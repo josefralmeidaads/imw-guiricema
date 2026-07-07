@@ -20,10 +20,13 @@ import {
   ArrowDown,
   ArrowUp,
   Calendar,
+  Equal,
+  HandCoins,
   Inbox,
   type LucideIcon,
   Percent,
   PieChart as PieChartIcon,
+  Receipt,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -934,9 +937,30 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                     </TableCell>
                   </TableRow>
                 ))}
+                <TableRow className="border-t-2 border-border font-semibold dark:border-zinc-700">
+                  <TableCell className="flex items-center gap-1.5 text-ink dark:text-zinc-50">
+                    <Equal size={14} strokeWidth={1.75} aria-hidden="true" />
+                    Total
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                    {formatBRL(
+                      incomeLines.reduce((sum, line) => sum + line.amount, 0),
+                    )}
+                  </TableCell>
+                </TableRow>
               </TableBody>
             </Table>
           </CardContent>
+          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink dark:border-zinc-800 dark:text-zinc-200">
+            <TrendingUp
+              size={14}
+              strokeWidth={1.75}
+              className="text-success dark:text-emerald-400"
+              aria-hidden="true"
+            />
+            Total de entradas:{' '}
+            {formatBRL(incomeLines.reduce((sum, line) => sum + line.amount, 0))}
+          </CardFooter>
         </Card>
         <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
           <SectionCardHeader
@@ -982,9 +1006,35 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                     </TableCell>
                   </TableRow>
                 ))}
+                <TableRow className="border-t-2 border-border font-semibold dark:border-zinc-700">
+                  <TableCell className="flex items-center gap-1.5 text-ink dark:text-zinc-50">
+                    <Equal size={14} strokeWidth={1.75} aria-hidden="true" />
+                    Total
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                    {formatBRL(
+                      totals.expenseLines.reduce(
+                        (sum, line) => sum + line.amount,
+                        0,
+                      ),
+                    )}
+                  </TableCell>
+                </TableRow>
               </TableBody>
             </Table>
           </CardContent>
+          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink dark:border-zinc-800 dark:text-zinc-200">
+            <TrendingDown
+              size={14}
+              strokeWidth={1.75}
+              className="text-danger dark:text-rose-400"
+              aria-hidden="true"
+            />
+            Total de saídas:{' '}
+            {formatBRL(
+              totals.expenseLines.reduce((sum, line) => sum + line.amount, 0),
+            )}
+          </CardFooter>
         </Card>
       </div>
 
@@ -1302,16 +1352,18 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       </div>
 
       <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-        <CardHeader>
-          <CardTitle className="text-ink dark:text-zinc-50">
-            Lançamentos de culto recentes
-          </CardTitle>
-          <CardDescription className="dark:text-zinc-400">
-            Mostrando os {formatCount(recentServices.length)} mais recentes de{' '}
-            {formatCount(services.services.length)} cultos lançados em{' '}
-            {periodLabel}.
-          </CardDescription>
-        </CardHeader>
+        <SectionCardHeader
+          icon={Receipt}
+          accentColor={NEUTRAL_ACCENT_COLOR}
+          title="Lançamentos de Culto Recentes"
+          description={
+            <>
+              Mostrando os {formatCount(recentServices.length)} mais recentes de{' '}
+              {formatCount(services.services.length)} cultos lançados em{' '}
+              {periodLabel}.
+            </>
+          }
+        />
         <CardContent>
           {recentServices.length === 0 ? (
             <p className="py-4 text-sm text-muted dark:text-zinc-500">
@@ -1359,27 +1411,75 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                     </TableCell>
                   </TableRow>
                 ))}
+                {recentServices.length > 0 ? (
+                  <TableRow className="border-t-2 border-border font-semibold dark:border-zinc-700">
+                    <TableCell className="flex items-center gap-1.5 text-ink dark:text-zinc-50">
+                      <Equal size={14} strokeWidth={1.75} aria-hidden="true" />
+                      Total
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                      {formatBRL(
+                        recentServices.reduce(
+                          (sum, service) => sum + service.totalOfferings,
+                          0,
+                        ),
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                      {formatBRL(
+                        recentServices.reduce(
+                          (sum, service) => sum + service.totalTithes,
+                          0,
+                        ),
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                      {formatBRL(
+                        recentServices.reduce(
+                          (sum, service) => sum + service.totalExpenses,
+                          0,
+                        ),
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                      {formatBRL(
+                        recentServices.reduce(
+                          (sum, service) => sum + service.netTotal,
+                          0,
+                        ),
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ) : null}
               </TableBody>
             </Table>
           )}
         </CardContent>
+        {recentServices.length > 0 ? (
+          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink dark:border-zinc-800 dark:text-zinc-200">
+            <Wallet size={14} strokeWidth={1.75} aria-hidden="true" />
+            Total líquido no período mostrado:{' '}
+            {formatBRL(
+              recentServices.reduce(
+                (sum, service) => sum + service.netTotal,
+                0,
+              ),
+            )}
+          </CardFooter>
+        ) : null}
       </Card>
 
       <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-        <CardHeader>
-          <CardTitle className="text-ink dark:text-zinc-50">
-            Dízimos do culto mais recente
-            {mostRecentService
-              ? ` (${formatDateBR(mostRecentService.serviceDate)})`
-              : ''}
-          </CardTitle>
-          {mostRecentService ? (
-            <CardDescription className="dark:text-zinc-400">
-              {formatCount(mostRecentService.tithes.length)} dizimista(s)
-              lançado(s) neste culto — nomes ocultos por padrão.
-            </CardDescription>
-          ) : null}
-        </CardHeader>
+        <SectionCardHeader
+          icon={HandCoins}
+          accentColor={INCOME_ACCENT_COLOR}
+          title={`Dízimos do Culto Mais Recente${mostRecentService ? ` (${formatDateBR(mostRecentService.serviceDate)})` : ''}`}
+          description={
+            mostRecentService
+              ? `${formatCount(mostRecentService.tithes.length)} dizimista(s) lançado(s) neste culto — nomes ocultos por padrão.`
+              : 'Nenhum culto lançado neste período.'
+          }
+        />
         <CardContent>
           {mostRecentService ? (
             <TitheRevealList tithes={mostRecentService.tithes} />
