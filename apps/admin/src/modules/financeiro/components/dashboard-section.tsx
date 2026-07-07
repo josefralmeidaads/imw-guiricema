@@ -19,6 +19,7 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  BarChart3,
   Inbox,
   type LucideIcon,
   Percent,
@@ -26,7 +27,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import {
   Area,
   AreaChart,
@@ -44,6 +45,7 @@ import {
   YAxis,
 } from 'recharts'
 
+import { useThemeStore } from '../../../store/theme.store'
 import { fetchMonthlyReport, fetchWorshipServices } from '../api'
 import type { UseMonthlyReportResult } from '../hooks/use-monthly-report'
 import { useMonthlyTrend } from '../hooks/use-monthly-trend'
@@ -440,6 +442,41 @@ function KpiCard({
   )
 }
 
+/**
+ * Header padronizado de card de dado (tabela ou gráfico) — mesmo badge de
+ * ícone que `KpiCard` já usa, mas com um divisor entre o bloco do título e a
+ * descrição (ver skill `shadcn-dashboard-conventions`, checklist "Título vs.
+ * subtítulo do card").
+ */
+function SectionCardHeader({
+  icon: Icon,
+  accentColor,
+  title,
+  description,
+}: {
+  icon: LucideIcon
+  accentColor: string
+  title: string
+  description: ReactNode
+}) {
+  return (
+    <CardHeader className="gap-0">
+      <div className="flex items-center gap-2 border-b border-border pb-3 dark:border-zinc-800">
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
+          style={{ backgroundColor: `${accentColor}1F`, color: accentColor }}
+        >
+          <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <CardTitle className="text-ink dark:text-zinc-50">{title}</CardTitle>
+      </div>
+      <CardDescription className="pt-2 dark:text-zinc-400">
+        {description}
+      </CardDescription>
+    </CardHeader>
+  )
+}
+
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
@@ -510,6 +547,12 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
   // força o refetch do período comparativo abaixo sem precisar de F5.
   const dataVersion = useFinanceiroUiStore((state) => state.dataVersion)
   const compareEnabled = comparisonMode !== 'none'
+  // Contraste dos gráficos Recharts em dark mode (grid/eixos/legenda não
+  // herdam `dark:` do Tailwind — são atributos SVG/inline style do próprio
+  // Recharts, ver skill `shadcn-dashboard-conventions`).
+  const theme = useThemeStore((state) => state.theme)
+  const chartAxisColor = theme === 'dark' ? '#A1A1AA' : '#52525B'
+  const chartGridColor = theme === 'dark' ? '#3F3F46' : '#E4E4E7'
 
   const { month: comparedMonth, year: comparedYear } =
     comparisonMode === 'previous_year'
@@ -774,16 +817,22 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-          <CardHeader>
-            <CardTitle className="text-ink dark:text-zinc-50">
-              Entradas detalhadas
-            </CardTitle>
-            <CardDescription className="dark:text-zinc-400">
-              Composição das entradas de {periodLabel}.
-            </CardDescription>
-          </CardHeader>
+          <SectionCardHeader
+            icon={TrendingUp}
+            accentColor={INCOME_ACCENT_COLOR}
+            title="Entradas Detalhadas"
+            description={`Composição das entradas de ${periodLabel}.`}
+          />
           <CardContent>
             <Table>
+              <TableHeader>
+                <TableRow className="dark:border-zinc-800">
+                  <TableHead className="dark:text-zinc-500">Entradas</TableHead>
+                  <TableHead className="text-right dark:text-zinc-500">
+                    Valor R$
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
               <TableBody>
                 {incomeLines.map((line) => (
                   <TableRow
@@ -791,7 +840,16 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                     className="dark:border-zinc-800 dark:hover:bg-zinc-800/50"
                   >
                     <TableCell className="text-ink dark:text-zinc-300">
-                      {line.label}
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor: getIncomeSliceColor(line.label),
+                          }}
+                          aria-hidden="true"
+                        />
+                        {line.label}
+                      </span>
                     </TableCell>
                     <TableCell className="text-right font-medium tabular-nums text-ink dark:text-zinc-50">
                       {formatBRL(line.amount)}
@@ -803,24 +861,43 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           </CardContent>
         </Card>
         <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-          <CardHeader>
-            <CardTitle className="text-ink dark:text-zinc-50">
-              Saídas detalhadas
-            </CardTitle>
-            <CardDescription className="dark:text-zinc-400">
-              Despesas administrativas + Cota Orçamentária de {periodLabel}.
-            </CardDescription>
-          </CardHeader>
+          <SectionCardHeader
+            icon={TrendingDown}
+            accentColor={EXPENSE_ACCENT_COLOR}
+            title="Saídas Detalhadas"
+            description={`Despesas administrativas + Cota Orçamentária de ${periodLabel}.`}
+          />
           <CardContent>
             <Table>
+              <TableHeader>
+                <TableRow className="dark:border-zinc-800">
+                  <TableHead className="dark:text-zinc-500">Despesas</TableHead>
+                  <TableHead className="text-right dark:text-zinc-500">
+                    Valor R$
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
               <TableBody>
-                {totals.expenseLines.map((line) => (
+                {totals.expenseLines.map((line, index) => (
                   <TableRow
                     key={line.label}
                     className="dark:border-zinc-800 dark:hover:bg-zinc-800/50"
                   >
                     <TableCell className="text-ink dark:text-zinc-300">
-                      {line.label}
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor: getExpenseSliceColor(
+                              line.label,
+                              index,
+                              totals.expenseLines.length,
+                            ),
+                          }}
+                          aria-hidden="true"
+                        />
+                        {line.label}
+                      </span>
                     </TableCell>
                     <TableCell className="text-right font-medium tabular-nums text-ink dark:text-zinc-50">
                       {formatBRL(line.amount)}
@@ -834,15 +911,17 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       </div>
 
       <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-        <CardHeader>
-          <CardTitle className="text-ink dark:text-zinc-50">
-            Entradas x Saídas — últimos 6 meses
-          </CardTitle>
-          <CardDescription className="dark:text-zinc-400">
-            Comparativo mensal a partir dos relatórios fechados, terminando em{' '}
-            {periodLabel}.
-          </CardDescription>
-        </CardHeader>
+        <SectionCardHeader
+          icon={BarChart3}
+          accentColor={NEUTRAL_ACCENT_COLOR}
+          title="Entradas x Saídas — últimos 6 meses"
+          description={
+            <>
+              Comparativo mensal a partir dos relatórios fechados, terminando em{' '}
+              {periodLabel}.
+            </>
+          }
+        />
         <CardContent>
           {trend.status === 'loading' ? (
             <Skeleton className="h-64 w-full" />
@@ -852,11 +931,14 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="#E4E4E7"
+                  stroke={chartGridColor}
                 />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 12, fill: chartAxisColor }}
+                />
                 <YAxis
-                  tick={{ fontSize: 12 }}
+                  tick={{ fontSize: 12, fill: chartAxisColor }}
                   width={80}
                   tickFormatter={(value: number) => formatBRL(value)}
                 />
@@ -884,7 +966,9 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                     />
                   )}
                 />
-                <Legend />
+                <Legend
+                  wrapperStyle={{ fontSize: 12, color: chartAxisColor }}
+                />
                 <Bar
                   dataKey="income"
                   name="Entradas"

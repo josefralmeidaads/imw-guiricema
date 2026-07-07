@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { calculateDeltaPercent } from '../lib/delta'
 import type {
@@ -11,6 +11,17 @@ import {
   getPreviousPeriod,
   getPreviousYearPeriod,
 } from './dashboard-section'
+
+// `dashboard-section.tsx` importa `useThemeStore` (só usado no componente de
+// UI, pra contraste do gráfico Recharts em dark mode — ver skill
+// `shadcn-dashboard-conventions`). O `create()` do Zustand real lê
+// `window.localStorage` já na carga do módulo, o que quebra neste arquivo de
+// spec (ambiente `node`, sem `window` — só as funções puras de domínio são
+// testadas aqui, nunca o componente renderizado). Mock leve só pra permitir
+// o import, sem tocar no store real.
+vi.mock('../../../store/theme.store', () => ({
+  useThemeStore: () => 'light',
+}))
 
 const expenseBreakdown: MonthlyReportExpenseBreakdownDto = {
   lightBill: 120,
