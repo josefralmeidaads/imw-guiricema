@@ -4,6 +4,11 @@ import {
   Card,
   EmptyState,
   ErrorFallback,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Skeleton,
   Table,
   TableBody,
@@ -16,7 +21,17 @@ import {
   TabsTrigger,
   toast,
 } from '@imw/ui-kit'
-import { Download, FileText, Inbox, Pencil, Trash2, Upload } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FileText,
+  Inbox,
+  Pencil,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 import { exportMonthlyReportRequest, exportWorshipServiceRequest } from '../api'
 import type { UseMonthlyReportResult } from '../hooks/use-monthly-report'
@@ -40,6 +55,15 @@ const MONTHS = [
   'Novembro',
   'Dezembro',
 ]
+
+type OriginFilter = 'all' | 'manual' | 'imported'
+type PageSize = 10 | 25
+
+const ORIGIN_FILTER_LABELS: Record<OriginFilter, string> = {
+  all: 'Todas',
+  manual: 'Manual',
+  imported: 'Planilha',
+}
 
 /** Dispara o download de um blob via link temporário — padrão simples sem dependências extras. */
 function downloadBlob(blob: Blob, fileName: string): void {
@@ -105,6 +129,38 @@ export function LancamentosSection({
   )
 
   const openImportPanel = useFinanceiroUiStore((state) => state.openImportPanel)
+
+  // Filtro por origem e paginação da tabela de cultos são 100% client-side —
+  // a lista já chega escopada por mês/período (ver `MonthYearFilter`), então
+  // não vale a pena mexer na API/servidor para um volume naturalmente pequeno.
+  const [cultoOriginFilter, setCultoOriginFilter] =
+    useState<OriginFilter>('all')
+  const [cultoPage, setCultoPage] = useState(1)
+  const [cultoPageSize, setCultoPageSize] = useState<PageSize>(10)
+
+  const filteredCultos = services.services.filter((service) => {
+    if (cultoOriginFilter === 'manual') return !service.importJobId
+    if (cultoOriginFilter === 'imported') return Boolean(service.importJobId)
+    return true
+  })
+
+  const cultoTotalPages = Math.max(
+    1,
+    Math.ceil(filteredCultos.length / cultoPageSize),
+  )
+  const cultoCurrentPage = Math.min(cultoPage, cultoTotalPages)
+  const cultoStartIndex = (cultoCurrentPage - 1) * cultoPageSize
+  const paginatedCultos = filteredCultos.slice(
+    cultoStartIndex,
+    cultoStartIndex + cultoPageSize,
+  )
+
+  // Sempre volta pra primeira página quando o filtro muda ou quando o
+  // tamanho da lista original muda (ex: novo período, exclusão) — evita
+  // ficar preso numa página que deixou de existir.
+  useEffect(() => {
+    setCultoPage(1)
+  }, [cultoOriginFilter, services.services.length])
 
   const handleExportCulto = async (
     service: WorshipServiceDto,
@@ -210,94 +266,198 @@ export function LancamentosSection({
               }
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Data</TableHead>
-                  <TableHead>Origem</TableHead>
-                  <TableHead className="text-right">Ofertas</TableHead>
-                  <TableHead className="text-right">Dízimos</TableHead>
-                  <TableHead className="text-right">Despesas</TableHead>
-                  <TableHead className="text-right">Líquido</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              {services.status === 'loading' ? (
-                <CultosTableSkeleton />
-              ) : (
-                <TableBody>
-                  {services.services.map((service) => (
-                    <TableRow key={service.id}>
-                      <TableCell>
-                        {new Date(service.serviceDate).toLocaleDateString(
-                          'pt-BR',
-                          { timeZone: 'UTC' },
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={service.importJobId ? 'info' : 'neutral'}
-                        >
-                          {service.importJobId ? 'Planilha' : 'Manual'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatBRL(service.totalOfferings)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatBRL(service.totalTithes)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatBRL(service.totalExpenses)}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {formatBRL(service.netTotal)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => void handleExportCulto(service)}
-                            aria-label="Exportar lançamento de culto para planilha"
-                            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
-                          >
-                            <Download
-                              size={18}
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditCulto(service)}
-                            aria-label="Editar lançamento de culto"
-                            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
-                          >
-                            <Pencil
-                              size={18}
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => requestDeleteCulto(service)}
-                            aria-label="Excluir lançamento de culto"
-                            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
-                          >
-                            <Trash2
-                              size={18}
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        </div>
+            <>
+              <div className="flex flex-wrap items-center gap-2 border-b border-border p-4 dark:border-zinc-800">
+                <span className="text-sm font-medium text-ink dark:text-zinc-300">
+                  Origem
+                </span>
+                <Select
+                  value={cultoOriginFilter}
+                  onValueChange={(value) =>
+                    setCultoOriginFilter(value as OriginFilter)
+                  }
+                  disabled={services.status === 'loading'}
+                >
+                  <SelectTrigger
+                    className="w-40"
+                    aria-label="Filtrar cultos por origem"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(ORIGIN_FILTER_LABELS) as OriginFilter[]).map(
+                      (option) => (
+                        <SelectItem key={option} value={option}>
+                          {ORIGIN_FILTER_LABELS[option]}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Data</TableHead>
+                    <TableHead>Origem</TableHead>
+                    <TableHead className="text-right">Ofertas</TableHead>
+                    <TableHead className="text-right">Dízimos</TableHead>
+                    <TableHead className="text-right">Despesas</TableHead>
+                    <TableHead className="text-right">Líquido</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                {services.status === 'loading' ? (
+                  <CultosTableSkeleton />
+                ) : paginatedCultos.length === 0 ? (
+                  <TableBody>
+                    <TableRow>
+                      <TableCell
+                        colSpan={7}
+                        className="py-8 text-center text-sm text-muted dark:text-zinc-500"
+                      >
+                        Nenhum culto encontrado para esta origem.
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              )}
-            </Table>
+                  </TableBody>
+                ) : (
+                  <TableBody>
+                    {paginatedCultos.map((service) => (
+                      <TableRow key={service.id}>
+                        <TableCell>
+                          {new Date(service.serviceDate).toLocaleDateString(
+                            'pt-BR',
+                            { timeZone: 'UTC' },
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={service.importJobId ? 'info' : 'neutral'}
+                          >
+                            {service.importJobId ? 'Planilha' : 'Manual'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatBRL(service.totalOfferings)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatBRL(service.totalTithes)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatBRL(service.totalExpenses)}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold">
+                          {formatBRL(service.netTotal)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleExportCulto(service)}
+                              aria-label="Exportar lançamento de culto para planilha"
+                              className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
+                            >
+                              <Download
+                                size={18}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditCulto(service)}
+                              aria-label="Editar lançamento de culto"
+                              className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
+                            >
+                              <Pencil
+                                size={18}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => requestDeleteCulto(service)}
+                              aria-label="Excluir lançamento de culto"
+                              className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
+                            >
+                              <Trash2
+                                size={18}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                )}
+              </Table>
+              {services.status === 'success' ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4 dark:border-zinc-800">
+                  <div className="flex items-center gap-2 text-sm text-muted dark:text-zinc-400">
+                    <span>Linhas por página</span>
+                    <Select
+                      value={String(cultoPageSize)}
+                      onValueChange={(value) =>
+                        setCultoPageSize(Number(value) as PageSize)
+                      }
+                    >
+                      <SelectTrigger
+                        className="w-20"
+                        aria-label="Linhas por página"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="25">25</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center gap-3 text-sm text-ink dark:text-zinc-300">
+                    <span>
+                      Página {cultoCurrentPage} de {cultoTotalPages}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCultoPage((prev) => Math.max(1, prev - 1))
+                        }
+                        disabled={cultoCurrentPage <= 1}
+                        aria-label="Página anterior"
+                        className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                      >
+                        <ChevronLeft
+                          size={18}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCultoPage((prev) =>
+                            Math.min(cultoTotalPages, prev + 1),
+                          )
+                        }
+                        disabled={cultoCurrentPage >= cultoTotalPages}
+                        aria-label="Próxima página"
+                        className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                      >
+                        <ChevronRight
+                          size={18}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </>
           )}
         </Card>
       ) : (

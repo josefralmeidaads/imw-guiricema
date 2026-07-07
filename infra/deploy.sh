@@ -58,6 +58,20 @@ deploy_tag() {
   local tag="$1"
   echo "Subindo tag=${tag} (docker compose pull + up -d)..."
   IMAGE_TAG="$tag" docker compose -f "$COMPOSE_FILE" --env-file .env pull
+  # Roda as migrations pendentes ANTES do "up -d" trocar o container da api:
+  # o schema precisa estar pronto antes de qualquer request novo chegar na
+  # versão nova da API. Usa a mesma imagem/tag que está sendo deployada
+  # (nunca a imagem antiga), contra o Postgres já saudável (o serviço
+  # "postgres" tem depends_on: condition: service_healthy no
+  # docker-compose.prod.yml, e "docker compose run" respeita esse contrato).
+  # Com "set -euo pipefail" no topo, se a migration falhar o script para
+  # aqui — o "up -d" abaixo nunca roda e a versão anterior continua no ar.
+  # Idempotente também no caminho de rollback (deploy_tag "$previous_tag"):
+  # o TypeORM rastreia migrations já aplicadas numa tabela de controle
+  # própria e não reaplica nada, então rodar de novo aqui é inofensivo.
+  echo "Rodando migrations (tag=${tag})..."
+  IMAGE_TAG="$tag" docker compose -f "$COMPOSE_FILE" --env-file .env run --rm api \
+    node --import tsx node_modules/typeorm/cli.js migration:run -d src/database/data-source.ts
   IMAGE_TAG="$tag" docker compose -f "$COMPOSE_FILE" --env-file .env up -d
   # Caddyfile pode ter mudado nesta mesma sync (ver step de scp no workflow
   # de CD); reload é idempotente e não derruba conexões em andamento.
