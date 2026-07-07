@@ -28,13 +28,17 @@ export function EmptyState({
       )}
     >
       <Icon
-        className="text-ink/30 h-9 w-9"
+        className="text-ink/30 h-9 w-9 dark:text-white/30"
         strokeWidth={1.5}
         aria-hidden="true"
       />
-      <p className="font-display text-ink text-lg">{title}</p>
+      <p className="font-display text-ink text-lg dark:text-zinc-50">
+        {title}
+      </p>
       {description ? (
-        <p className="text-ink/60 max-w-md text-sm">{description}</p>
+        <p className="text-ink/60 max-w-md text-sm dark:text-zinc-400">
+          {description}
+        </p>
       ) : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>

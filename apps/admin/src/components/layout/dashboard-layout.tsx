@@ -1,8 +1,13 @@
 import type { UserRole } from '@imw/shared'
 import { FileText, LayoutDashboard, LogOut, Users, Wallet } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../modules/auth/auth-context'
+import { useSidebarStore } from '../../store/sidebar.store'
+import { Sidebar } from './sidebar/sidebar'
+import { SidebarNavItem } from './sidebar/sidebar-nav-item'
+import { SidebarTrigger } from './sidebar/sidebar-trigger'
+import { ThemeToggle } from './theme-toggle'
 
 const ROLE_LABELS: Record<UserRole, string> = {
   content_admin: 'Admin de conteúdo',
@@ -23,21 +28,15 @@ const PAGE_TITLES: Record<string, string> = {
   '/usuarios': 'Usuários',
 }
 
-function navLinkClassName({ isActive }: { isActive: boolean }): string {
-  const base =
-    'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors'
-  return isActive
-    ? `${base} bg-subtle text-ink`
-    : `${base} text-muted hover:bg-subtle hover:text-ink`
-}
-
 /**
- * Shell do dashboard: sidebar fixa + topbar (ver docs/admin-conteudo-imw.html).
- * Item "Financeiro" só renderiza para `financial_manager`/`super_admin` — a
- * mesma regra que o `RoleGuard` aplica na rota (ver .claude/skills/rbac-guard-checklist).
+ * Shell do dashboard: sidebar colapsável + topbar (ver
+ * specs/admin-theme-toggle-sidebar.md). Item "Financeiro" só renderiza para
+ * `financial_manager`/`super_admin` — a mesma regra que o `RoleGuard` aplica
+ * na rota (ver .claude/skills/rbac-guard-checklist).
  */
 export function DashboardLayout() {
   const { user, logout } = useAuth()
+  const collapsed = useSidebarStore((state) => state.collapsed)
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -54,68 +53,93 @@ export function DashboardLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-bg">
-      <aside className="flex w-[230px] flex-shrink-0 flex-col border-r border-border bg-surface p-4">
-        <div className="mb-4 border-b border-border pb-4">
-          <p className="text-sm font-bold text-ink">IMW Guiricema</p>
-          <p className="mt-0.5 text-xs text-muted">Painel administrativo</p>
-        </div>
-
-        <nav className="flex flex-1 flex-col gap-0.5">
-          <NavLink to="/" end className={navLinkClassName}>
-            <LayoutDashboard size={20} strokeWidth={1.75} aria-hidden="true" />
-            Visão geral
-          </NavLink>
-
-          {canSeeConteudo ? (
-            <NavLink to="/conteudo" className={navLinkClassName}>
-              <FileText size={20} strokeWidth={1.75} aria-hidden="true" />
-              Notícias &amp; Eventos
-            </NavLink>
-          ) : null}
-
-          {canSeeFinanceiro ? (
-            <NavLink to="/financeiro" className={navLinkClassName}>
-              <Wallet size={20} strokeWidth={1.75} aria-hidden="true" />
-              Financeiro
-            </NavLink>
-          ) : null}
-
-          {canSeeUsuarios ? (
-            <NavLink to="/usuarios" className={navLinkClassName}>
-              <Users size={20} strokeWidth={1.75} aria-hidden="true" />
-              Usuários
-            </NavLink>
-          ) : null}
-        </nav>
-
-        {/* `user.role` é tipado como `UserRole | null` (ver auth-context.tsx),
-            mas quem chega até este layout já passou pelo RoleGuard, que
-            redireciona role: null para /pendente antes daqui — na prática
-            nunca é null neste ponto. Guard defensivo mesmo assim, só pra
-            satisfazer o tipo sem precisar de `Record<UserRole | null, ...>`. */}
-        {user?.role ? (
-          <div className="mt-4 rounded-md bg-subtle p-3">
-            <p className="text-sm font-semibold text-ink">
-              {ROLE_LABELS[user.role]}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              {ROLE_DESCRIPTIONS[user.role]}
-            </p>
+    <div className="flex min-h-screen bg-bg dark:bg-zinc-950">
+      <Sidebar>
+        <div className="flex flex-col p-4">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-border pb-4 dark:border-zinc-800">
+            <div
+              className={
+                'overflow-hidden transition-[width,opacity] duration-300 ease-in-out' +
+                (collapsed ? ' w-0 opacity-0' : ' w-auto opacity-100')
+              }
+            >
+              <p className="whitespace-nowrap text-sm font-bold text-ink dark:text-zinc-50">
+                IMW Guiricema
+              </p>
+              <p className="mt-0.5 whitespace-nowrap text-xs text-muted dark:text-zinc-400">
+                Painel administrativo
+              </p>
+            </div>
+            <SidebarTrigger />
           </div>
-        ) : null}
-      </aside>
+
+          <nav className="flex flex-1 flex-col gap-0.5">
+            <SidebarNavItem
+              to="/"
+              end
+              icon={LayoutDashboard}
+              label="Visão geral"
+            />
+
+            {canSeeConteudo ? (
+              <SidebarNavItem
+                to="/conteudo"
+                icon={FileText}
+                label="Notícias & Eventos"
+              />
+            ) : null}
+
+            {canSeeFinanceiro ? (
+              <SidebarNavItem
+                to="/financeiro"
+                icon={Wallet}
+                label="Financeiro"
+              />
+            ) : null}
+
+            {canSeeUsuarios ? (
+              <SidebarNavItem to="/usuarios" icon={Users} label="Usuários" />
+            ) : null}
+          </nav>
+
+          {/* `user.role` é tipado como `UserRole | null` (ver auth-context.tsx),
+              mas quem chega até este layout já passou pelo RoleGuard, que
+              redireciona role: null para /pendente antes daqui — na prática
+              nunca é null neste ponto. Guard defensivo mesmo assim, só pra
+              satisfazer o tipo sem precisar de `Record<UserRole | null, ...>`. */}
+          {user?.role ? (
+            <div
+              className={
+                'mt-4 overflow-hidden rounded-md bg-subtle transition-[width,opacity,padding] duration-300 ease-in-out dark:bg-zinc-800' +
+                (collapsed ? ' w-0 p-0 opacity-0' : ' w-auto p-3 opacity-100')
+              }
+            >
+              <p className="whitespace-nowrap text-sm font-semibold text-ink dark:text-zinc-50">
+                {ROLE_LABELS[user.role]}
+              </p>
+              <p className="mt-1 whitespace-nowrap text-xs leading-relaxed text-muted dark:text-zinc-400">
+                {ROLE_DESCRIPTIONS[user.role]}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </Sidebar>
 
       <div className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-6 py-3.5">
-          <h1 className="text-base font-semibold text-ink">{pageTitle}</h1>
+        <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-6 py-3.5 dark:border-zinc-800 dark:bg-zinc-900">
+          <h1 className="text-base font-semibold text-ink dark:text-zinc-50">
+            {pageTitle}
+          </h1>
 
           <div className="flex items-center gap-3">
-            <span className="text-sm text-muted">{user?.name}</span>
+            <ThemeToggle />
+            <span className="text-sm text-muted dark:text-zinc-400">
+              {user?.name}
+            </span>
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:hover:bg-zinc-800"
             >
               <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
               Sair
