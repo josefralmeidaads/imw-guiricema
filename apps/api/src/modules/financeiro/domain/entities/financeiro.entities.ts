@@ -67,6 +67,15 @@ export interface MonthlyReport {
   offeringsTotal: Money
   specialOfferingTotal: Money
   missionsOfferingTotal: Money
+  // Detalhamento de `offeringsTotal` (Culto/Construção/Outras) — `null`
+  // quando o relatório não tem esse detalhe disponível (gerado antes desta
+  // migration, ou `generatedFrom: 'manual' | 'imported'`, que nunca captura
+  // esse detalhe na origem). Só `generatedFrom: 'aggregated_from_services'`
+  // preenche os 3 a partir do WorshipService do mês (ver
+  // apps/api/src/database/entities/monthly-report.entity.ts).
+  offeringsCultoTotal: Money | null
+  offeringsConstructionTotal: Money | null
+  offeringsOtherTotal: Money | null
   expenseBreakdown: MonthlyReportExpenseBreakdown
   budgetQuoteRate: 0.15 | 0.19
   budgetQuoteAmount: Money

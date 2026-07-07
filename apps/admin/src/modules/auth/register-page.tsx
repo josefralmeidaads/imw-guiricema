@@ -1,22 +1,24 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { type RegisterUserDto, registerUserSchema } from '@imw/shared'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-} from '@imw/ui-kit'
 import axios from 'axios'
-import { UserPlus } from 'lucide-react'
+import { Mail, User, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { useAuth } from './auth-context'
+import { AuthBackgroundVideo } from './components/auth-background-video'
+import { AuthPasswordInput } from './components/auth-password-input'
+import { AuthButton } from './components/button'
+import {
+  AuthCard,
+  AuthCardContent,
+  AuthCardDescription,
+  AuthCardHeader,
+  AuthCardTitle,
+} from './components/card'
+import { AuthInput } from './components/input'
+import { AuthLabel } from './components/label'
 import { GoogleAuthButton } from './google-auth-button'
 
 export function RegisterPage() {
@@ -86,98 +88,104 @@ export function RegisterPage() {
   })
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Criar conta</CardTitle>
-          <CardDescription>
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 px-4">
+      <AuthBackgroundVideo />
+
+      <AuthCard className="relative w-full max-w-sm">
+        <div className="px-8 pt-8">
+          <div className="inline-flex rounded-full border border-white/10 bg-white/5 p-1 text-sm font-medium">
+            <Link
+              to="/login"
+              className="rounded-full px-4 py-1.5 text-white/50 transition-colors hover:text-white/80"
+            >
+              Entrar
+            </Link>
+            <span className="rounded-full bg-white/10 px-4 py-1.5 text-white">
+              Cadastre-se
+            </span>
+          </div>
+        </div>
+
+        <AuthCardHeader>
+          <AuthCardTitle>Criar conta</AuthCardTitle>
+          <AuthCardDescription>
             Cadastre-se para solicitar acesso ao painel administrativo. Um
             administrador precisa aprovar sua conta antes que você consiga
             acessar qualquer módulo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </AuthCardDescription>
+        </AuthCardHeader>
+
+        <AuthCardContent>
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Nome</Label>
-              <Input
+              <AuthLabel htmlFor="name">Nome</AuthLabel>
+              <AuthInput
                 id="name"
                 type="text"
                 autoComplete="name"
+                icon={<User size={16} strokeWidth={1.75} aria-hidden="true" />}
                 {...register('name')}
               />
               {errors.name ? (
-                <p className="text-sm text-danger">{errors.name.message}</p>
+                <p className="text-sm text-red-400">{errors.name.message}</p>
               ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="email">E-mail</Label>
-              <Input
+              <AuthLabel htmlFor="email">E-mail</AuthLabel>
+              <AuthInput
                 id="email"
                 type="email"
                 autoComplete="email"
+                icon={<Mail size={16} strokeWidth={1.75} aria-hidden="true" />}
                 {...register('email')}
               />
               {errors.email ? (
-                <p className="text-sm text-danger">{errors.email.message}</p>
+                <p className="text-sm text-red-400">{errors.email.message}</p>
               ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="password">Senha</Label>
-              <Input
+              <AuthLabel htmlFor="password">Senha</AuthLabel>
+              <AuthPasswordInput
                 id="password"
-                type="password"
                 autoComplete="new-password"
                 {...register('password')}
               />
               {errors.password ? (
-                <p className="text-sm text-danger">{errors.password.message}</p>
+                <p className="text-sm text-red-400">
+                  {errors.password.message}
+                </p>
               ) : null}
             </div>
 
             {formError ? (
-              <p role="alert" className="text-sm text-danger">
+              <p role="alert" className="text-sm text-red-400">
                 {formError}
               </p>
             ) : null}
 
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={isSubmitting}
-              className="mt-1"
-            >
+            <AuthButton type="submit" disabled={isSubmitting} className="mt-1">
               <UserPlus size={18} strokeWidth={1.75} aria-hidden="true" />
               {isSubmitting ? 'Criando conta…' : 'Criar conta'}
-            </Button>
+            </AuthButton>
           </form>
 
-          <div className="my-4 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
-            <span className="h-px flex-1 bg-border" />
-            ou
-            <span className="h-px flex-1 bg-border" />
+          <div className="my-4 flex items-center gap-3 text-xs uppercase tracking-wide text-white/40">
+            <span className="h-px flex-1 bg-white/10" />
+            ou entre com
+            <span className="h-px flex-1 bg-white/10" />
           </div>
 
           <GoogleAuthButton
             label="Cadastrar com Google"
+            theme="glass"
             onCredential={() => {
               justRegisteredRef.current = true
             }}
           />
-
-          <p className="mt-4 text-center text-sm text-muted">
-            Já tem conta?{' '}
-            <Link
-              to="/login"
-              className="font-medium text-ink underline underline-offset-2"
-            >
-              Entrar
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
+        </AuthCardContent>
+      </AuthCard>
     </div>
   )
 }

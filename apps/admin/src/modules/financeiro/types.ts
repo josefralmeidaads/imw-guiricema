@@ -68,6 +68,16 @@ export interface MonthlyReportDto {
   offeringsTotal: number
   specialOfferingTotal: number
   missionsOfferingTotal: number
+  /**
+   * Detalhamento de `offeringsTotal` (Culto/Construção/Outras) — `null`
+   * quando o relatório não tem esse dado (gerado antes do detalhamento
+   * existir, ou `generatedFrom: 'manual' | 'imported'`, que nunca captura
+   * esse detalhe na origem). Só `generatedFrom: 'aggregated_from_services'`
+   * preenche os 3. Ver specs/financeiro-dashboard-redesign.md.
+   */
+  offeringsCultoTotal: number | null
+  offeringsConstructionTotal: number | null
+  offeringsOtherTotal: number | null
   expenseBreakdown: MonthlyReportExpenseBreakdownDto
   budgetQuoteRate: 0.15 | 0.19
   budgetQuoteAmount: number

@@ -8,6 +8,10 @@ on:
     branches: [main, homolog]
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: read
+
 env:
   NODE_VERSION: "22"
 
@@ -16,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       shared: ${{ steps.filter.outputs.shared }}
+      ui-kit: ${{ steps.filter.outputs.ui-kit }}
       site: ${{ steps.filter.outputs.site }}
       admin: ${{ steps.filter.outputs.admin }}
       api: ${{ steps.filter.outputs.api }}

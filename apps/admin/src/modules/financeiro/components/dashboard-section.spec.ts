@@ -39,6 +39,9 @@ function buildReport(
     offeringsTotal: 500,
     specialOfferingTotal: 50,
     missionsOfferingTotal: 20,
+    offeringsCultoTotal: null,
+    offeringsConstructionTotal: null,
+    offeringsOtherTotal: null,
     expenseBreakdown,
     budgetQuoteRate: 0.19,
     budgetQuoteAmount: 2_090,
@@ -91,12 +94,32 @@ describe('computeEffectiveTotals', () => {
     expect(totals.previousBalance).toBe(1_000)
     expect(totals.tithesTotal).toBe(10_500)
     expect(totals.offeringsTotal).toBe(500)
+    // Relatório sem detalhamento (ver buildReport) — nunca vira 0, fica null
+    // pra distinguir "sem dado" de "detalhe zerado" (ver
+    // specs/financeiro-dashboard-redesign.md).
+    expect(totals.offeringsCultoTotal).toBeNull()
+    expect(totals.offeringsConstructionTotal).toBeNull()
+    expect(totals.offeringsOtherTotal).toBeNull()
     // 12 categorias fixas da planilha + a linha de Cota Orçamentária
     expect(totals.expenseLines).toHaveLength(13)
     expect(totals.expenseLines.at(-1)).toEqual({
       label: 'Cota Orçamentária',
       amount: 2_090,
     })
+  })
+
+  it('repassa o detalhamento de ofertas do MonthlyReport quando ele existe (gerado via aggregated_from_services)', () => {
+    const report = buildReport({
+      generatedFrom: 'aggregated_from_services',
+      offeringsCultoTotal: 350,
+      offeringsConstructionTotal: 150,
+      offeringsOtherTotal: 0,
+    })
+    const totals = computeEffectiveTotals(report, [])
+
+    expect(totals.offeringsCultoTotal).toBe(350)
+    expect(totals.offeringsConstructionTotal).toBe(150)
+    expect(totals.offeringsOtherTotal).toBe(0)
   })
 
   it('agrega WorshipService "ao vivo" (isLive = true) — caso real de fev/2026: dízimos R$10.500 + ofertas R$500 → cota 19% → R$2.090', () => {
@@ -124,6 +147,11 @@ describe('computeEffectiveTotals', () => {
     expect(totals.offeringsTotal).toBe(500)
     expect(totals.specialOfferingTotal).toBe(50)
     expect(totals.missionsOfferingTotal).toBe(20)
+    // Caminho "ao vivo" sempre tem o detalhamento (soma direta do
+    // WorshipService), nunca null.
+    expect(totals.offeringsCultoTotal).toBe(350)
+    expect(totals.offeringsConstructionTotal).toBe(150)
+    expect(totals.offeringsOtherTotal).toBe(0)
     expect(totals.cotaRate).toBe(0.19)
     expect(totals.cotaAmount).toBeCloseTo(2_090)
     expect(totals.totalIncome).toBeCloseTo(11_070)
@@ -149,6 +177,9 @@ describe('computeEffectiveTotals', () => {
     expect(totals.offeringsTotal).toBe(0)
     expect(totals.specialOfferingTotal).toBe(0)
     expect(totals.missionsOfferingTotal).toBe(0)
+    expect(totals.offeringsCultoTotal).toBe(0)
+    expect(totals.offeringsConstructionTotal).toBe(0)
+    expect(totals.offeringsOtherTotal).toBe(0)
   })
 })
 

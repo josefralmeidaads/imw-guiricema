@@ -56,6 +56,17 @@ export const createMonthlyReportSchema = z.object({
   offeringsTotal: z.number().min(0).default(0),
   specialOfferingTotal: z.number().min(0).default(0),
   missionsOfferingTotal: z.number().min(0).default(0),
+  // Detalhamento de `offeringsTotal` (Ofertas de Culto / Construção e
+  // Reforma / Outras — ver `createWorshipServiceSchema`). Campo aditivo e
+  // opcional: só o atalho "preencher a partir dos cultos lançados" do
+  // formulário manual (`generatedFromAggregation`) preenche os 3; lançamento
+  // manual digitado direto e importação de planilha do Relatório Mensal
+  // nunca têm esse detalhe na origem, então ficam `undefined`/`null` — ver
+  // apps/api/src/modules/financeiro/CLAUDE.md e
+  // specs/financeiro-dashboard-redesign.md.
+  offeringsCultoTotal: z.number().min(0).nullable().optional(),
+  offeringsConstructionTotal: z.number().min(0).nullable().optional(),
+  offeringsOtherTotal: z.number().min(0).nullable().optional(),
   expenseBreakdown: monthlyReportExpenseBreakdownSchema,
   // true quando o formulário manual usou o atalho "preencher a partir dos
   // cultos lançados" (ver specs/lancamento-manual-financeiro.md) — o backend

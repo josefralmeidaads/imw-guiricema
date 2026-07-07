@@ -1,8 +1,9 @@
 import { Button } from '@imw/ui-kit'
-import { Chrome } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAuth } from './auth-context'
+import { AuthButton } from './components/button'
+import { GoogleIcon } from './components/google-icon'
 import { useGoogleIdentityScript } from './use-google-identity-script'
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as
@@ -25,15 +26,22 @@ export interface GoogleAuthButtonProps {
    * — LoginPage não precisa dessa distinção e não passa a prop.
    */
   onCredential?: () => void
+  /**
+   * "glass" usa o novo `AuthButton` (visual dark/glass — ver
+   * specs/admin-shadcn-redesign.md), restrito à LoginPage redesenhada.
+   * RegisterPage não passa essa prop e mantém o `Button` de `@imw/ui-kit`.
+   */
+  theme?: 'legacy' | 'glass'
 }
 
 /**
  * Botão compartilhado entre LoginPage e RegisterPage. Usa
  * `initialize` + `prompt()` do Google Identity Services (em vez de
- * `renderButton`) porque o spec exige ícone `Chrome` do lucide-react e o
- * mesmo estilo visual do Shadcn `Button` — `renderButton` desenha o botão
- * oficial do Google (logo + texto próprios), o que quebraria a regra de
- * nunca misturar sets de ícone (ver apps/admin/CLAUDE.md).
+ * `renderButton`) porque o design exige o mesmo estilo visual do `Button`
+ * (Shadcn/`AuthButton`) com o logo oficial do Google (`GoogleIcon`) — em vez
+ * do botão pronto do `renderButton`, que desenha texto/moldura próprios do
+ * Google por cima do logo. `GoogleIcon` é a única exceção documentada à regra
+ * de ícones lucide-only (ver apps/admin/CLAUDE.md).
  *
  * Tradeoff aceito: `prompt()` dispara o One Tap do Google, que pode ser
  * suprimido silenciosamente (cooldown) se o usuário já dispensou o prompt
@@ -45,6 +53,7 @@ export interface GoogleAuthButtonProps {
 export function GoogleAuthButton({
   label,
   onCredential,
+  theme = 'legacy',
 }: GoogleAuthButtonProps) {
   const scriptStatus = useGoogleIdentityScript()
   const { loginWithGoogle } = useAuth()
@@ -99,18 +108,35 @@ export function GoogleAuthButton({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={handleClick}
-        disabled={isSubmitting}
-        className="w-full"
-      >
-        <Chrome size={18} strokeWidth={1.75} aria-hidden="true" />
-        {isSubmitting ? 'Entrando…' : label}
-      </Button>
+      {theme === 'glass' ? (
+        <AuthButton
+          type="button"
+          variant="glass"
+          onClick={handleClick}
+          disabled={isSubmitting}
+        >
+          <GoogleIcon size={18} />
+          {isSubmitting ? 'Entrando…' : label}
+        </AuthButton>
+      ) : (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={handleClick}
+          disabled={isSubmitting}
+          className="w-full"
+        >
+          <GoogleIcon size={18} />
+          {isSubmitting ? 'Entrando…' : label}
+        </Button>
+      )}
       {error ? (
-        <p role="alert" className="text-sm text-danger">
+        <p
+          role="alert"
+          className={
+            theme === 'glass' ? 'text-sm text-red-400' : 'text-sm text-danger'
+          }
+        >
           {error}
         </p>
       ) : null}
