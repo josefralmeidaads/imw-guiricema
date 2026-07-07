@@ -86,6 +86,42 @@ jobs:
       # (buildTestApp) — sem Postgres/Redis reais no runner.
       - run: pnpm --filter @imw/api run test
 
+  # Roda TODAS as migrations do zero contra um Postgres real (não o
+  # repositório fake em memória usado pelos testes do job "api" acima) —
+  # pega migration quebrada/fora de ordem antes de chegar em produção, onde
+  # infra/deploy.sh passa a rodar "migration:run" automaticamente a cada
+  # deploy (ver specs/deploy-hostinger-cd.md).
+  db-migrations:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: imw
+          POSTGRES_PASSWORD: imw_ci_password
+          POSTGRES_DB: imw_guiricema_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://imw:imw_ci_password@localhost:5432/imw_guiricema_ci
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: "pnpm" }
+      - run: pnpm install --frozen-lockfile
+      - name: Roda TODAS as migrations do zero
+        run: pnpm --filter @imw/api run migration:run
+      - name: Roda o seed (com --reset) contra o banco recém-migrado
+        run: pnpm --filter @imw/api run seed -- --reset
+
   # Smoke test dos Dockerfiles — builda as 3 imagens (sem publicar em
   # registry nenhum ainda) pra travar quebra de build de imagem no PR, não
   # só em deploy.
