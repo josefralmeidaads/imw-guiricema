@@ -25,7 +25,7 @@ export function ErrorFallback({
       )}
     >
       <AlertTriangle
-        className="text-terracotta h-9 w-9"
+        className="text-terracotta h-9 w-9 dark:text-red-400"
         strokeWidth={1.5}
         aria-hidden="true"
       />
