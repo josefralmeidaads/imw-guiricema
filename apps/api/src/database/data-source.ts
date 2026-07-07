@@ -24,6 +24,7 @@ import { AddIsStaleToMonthlyReport1700000000002 } from './migrations/17000000000
 import { AddStorageInfoToImportJob1700000000003 } from './migrations/1700000000003-AddStorageInfoToImportJob'
 import { AddUpdatedAtToCarouselImage1700000000004 } from './migrations/1700000000004-AddUpdatedAtToCarouselImage'
 import { AddUniqueIndexToAnalyticsSummary1700000000005 } from './migrations/1700000000005-AddUniqueIndexToAnalyticsSummary'
+import { AddOfferingsBreakdownToMonthlyReport1700000000006 } from './migrations/1700000000006-AddOfferingsBreakdownToMonthlyReport'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -70,5 +71,6 @@ export const AppDataSource = new DataSource({
     AddStorageInfoToImportJob1700000000003,
     AddUpdatedAtToCarouselImage1700000000004,
     AddUniqueIndexToAnalyticsSummary1700000000005,
+    AddOfferingsBreakdownToMonthlyReport1700000000006,
   ],
 })

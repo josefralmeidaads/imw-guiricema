@@ -1,5 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // 'class' em vez do default 'media': dark só ativa quando o usuário escolhe
+  // explicitamente pelo toggle (ver src/store/theme.store.ts), nunca sozinho
+  // via `prefers-color-scheme` do SO (ver specs/admin-theme-toggle-sidebar.md).
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}', '../../packages/ui-kit/src/**/*.{ts,tsx}'],
   theme: {
     extend: {

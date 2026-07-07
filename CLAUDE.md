@@ -33,7 +33,7 @@ Este RBAC é reforçado nos dois lados: guard de rota no front (`apps/admin`) e 
 - PRs não devem misturar mudanças de mais de um app sem necessidade.
 
 ## Ícones
-Lucide (`lucide-react`) em todo o front, sem exceção — não misturar com emoji, Font Awesome ou outro set. Tamanho e `strokeWidth` padronizados (ver `apps/admin/CLAUDE.md`).
+Lucide (`lucide-react`) em todo o front — não misturar com emoji, Font Awesome ou outro set. Tamanho e `strokeWidth` padronizados (ver `apps/admin/CLAUDE.md`). Única exceção: o logo oficial do Google (4 cores) no botão de login/cadastro com Google em `apps/admin` — ver `apps/admin/CLAUDE.md`.
 
 ## Gerenciamento de estado (front) — três ferramentas, três papéis
 - `useContext` → dado estático injetado uma vez (usuário logado, tema).

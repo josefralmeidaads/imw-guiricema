@@ -50,6 +50,14 @@ export function monthlyReportToHttp(report: MonthlyReport) {
     offeringsTotal: report.offeringsTotal.toReais(),
     specialOfferingTotal: report.specialOfferingTotal.toReais(),
     missionsOfferingTotal: report.missionsOfferingTotal.toReais(),
+    // `null` = sem detalhe disponível (relatório manual/importado, ou
+    // fechado antes da migration que adicionou esse detalhamento) — front
+    // trata como "mostrar só offeringsTotal combinado" (ver
+    // specs/financeiro-dashboard-redesign.md).
+    offeringsCultoTotal: report.offeringsCultoTotal?.toReais() ?? null,
+    offeringsConstructionTotal:
+      report.offeringsConstructionTotal?.toReais() ?? null,
+    offeringsOtherTotal: report.offeringsOtherTotal?.toReais() ?? null,
     expenseBreakdown: {
       lightBill: report.expenseBreakdown.lightBill.toReais(),
       pastoralSubsidy: report.expenseBreakdown.pastoralSubsidy.toReais(),

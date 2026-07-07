@@ -17,6 +17,23 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Evita "flash" de tema errado: aplica a classe `dark` no <html> ANTES
+      // do React montar, lendo a mesma chave de localStorage que
+      // src/store/theme.store.ts usa (ver specs/admin-theme-toggle-sidebar.md).
+      // Síncrono e não-módulo de propósito, para rodar antes de qualquer
+      // pintura da página.
+      ;(function () {
+        try {
+          if (window.localStorage.getItem('imw-admin-theme') === 'dark') {
+            document.documentElement.classList.add('dark')
+          }
+        } catch (e) {
+          // localStorage indisponível (modo privado restrito etc.) — só
+          // segue sem dark mode pré-aplicado, o React ainda funciona normal.
+        }
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

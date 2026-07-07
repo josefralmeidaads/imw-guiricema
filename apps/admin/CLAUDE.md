@@ -22,6 +22,8 @@ React 18 + TypeScript + Vite + React Hook Form + Zod + Axios + Shadcn (uso exten
 ## Ícones
 `lucide-react` em tudo. Padrão de tamanho: `size={18}` em ações de tabela (editar/excluir/revelar), `size={20}` em itens de navegação lateral, `size={16}` em badges/inline. `strokeWidth={1.75}` fixo em todo o projeto.
 
+**Única exceção:** `GoogleIcon` (`src/modules/auth/components/google-icon.tsx`) — logo oficial do Google nas 4 cores da marca, usado só dentro de `GoogleAuthButton` (telas de Login/Cadastro). Autenticidade da marca do provedor OAuth pesa mais que a consistência de ícone aqui; não usar esse padrão para justificar outros ícones fora de `lucide-react`.
+
 ## Estado global
 - `AuthContext` (`useContext`) — usuário logado, role, funções de login/logout. Único Context real do app; qualquer outra necessidade de estado compartilhado vai para Zustand ou Redux, não para mais um Context.
 - Zustand — estado de UI: Sheet de edição aberto/fechado, filtros de tabela ativos, tab selecionada.

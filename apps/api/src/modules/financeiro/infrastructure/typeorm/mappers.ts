@@ -130,6 +130,26 @@ export function toDomainMonthlyReport(
   const missionsOfferingTotal = Money.fromCents(
     entity.missionsOfferingTotalCents,
   )
+  // Detalhamento de `offeringsTotal` — `null` quando o relatório não tem
+  // esse dado (fechado antes da migration que adicionou as 3 colunas, ou
+  // `generatedFrom: 'manual' | 'imported'`, ver
+  // apps/api/src/database/entities/monthly-report.entity.ts). `== null`
+  // (não `!== null`) de propósito: cobre tanto `null` (coluna existe, sem
+  // valor) quanto `undefined` (linha lida antes desta migration existir no
+  // runtime, ou fixture de teste que não populou a coluna nova) — nunca deve
+  // estourar `Money.fromCents(undefined)`.
+  const offeringsCultoTotal =
+    entity.offeringsCultoTotalCents == null
+      ? null
+      : Money.fromCents(entity.offeringsCultoTotalCents)
+  const offeringsConstructionTotal =
+    entity.offeringsConstructionTotalCents == null
+      ? null
+      : Money.fromCents(entity.offeringsConstructionTotalCents)
+  const offeringsOtherTotal =
+    entity.offeringsOtherTotalCents == null
+      ? null
+      : Money.fromCents(entity.offeringsOtherTotalCents)
   const budgetQuoteAmount = Money.fromCents(entity.budgetQuoteAmountCents)
 
   // `entity.expenseBreakdown` é um JSONB que pode ter só um subconjunto das
@@ -173,6 +193,9 @@ export function toDomainMonthlyReport(
     offeringsTotal,
     specialOfferingTotal,
     missionsOfferingTotal,
+    offeringsCultoTotal,
+    offeringsConstructionTotal,
+    offeringsOtherTotal,
     expenseBreakdown,
     budgetQuoteRate: toBudgetQuoteRate(entity.budgetQuoteRate),
     budgetQuoteAmount,

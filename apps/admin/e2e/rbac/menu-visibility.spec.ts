@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test'
+
+import { login, SEED_USERS } from '../helpers/auth'
+
+/**
+ * RBAC do menu — mesma regra de dashboard-layout.tsx (ver
+ * .claude/skills/rbac-guard-checklist): item "Financeiro" nunca aparece no
+ * DOM pra content_admin, "Usuários" só aparece pra super_admin. Login real
+ * por teste — storageState reutilizado NÃO funciona neste app (refresh
+ * token rotaciona a cada uso, ver auth-context.tsx).
+ */
+test.describe('RBAC — visibilidade do menu por perfil', () => {
+  test('content_admin não vê Financeiro nem Usuários', async ({ page }) => {
+    await login(
+      page,
+      SEED_USERS.contentAdmin.email,
+      SEED_USERS.contentAdmin.password,
+    )
+    await expect(page.locator('a[href="/conteudo"]')).toBeVisible()
+    await expect(page.locator('a[href="/financeiro"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/usuarios"]')).toHaveCount(0)
+    await page.screenshot({ path: 'e2e/screenshots/menu-content-admin.png' })
+  })
+
+  test('financial_manager vê Financeiro mas não Conteúdo nem Usuários', async ({
+    page,
+  }) => {
+    await login(
+      page,
+      SEED_USERS.financialManager.email,
+      SEED_USERS.financialManager.password,
+    )
+    await expect(page.locator('a[href="/financeiro"]')).toBeVisible()
+    await expect(page.locator('a[href="/conteudo"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/usuarios"]')).toHaveCount(0)
+    await page.screenshot({
+      path: 'e2e/screenshots/menu-financial-manager.png',
+    })
+  })
+
+  test('super_admin vê todos os itens do menu', async ({ page }) => {
+    await login(page, SEED_USERS.superAdmin.email, SEED_USERS.superAdmin.password)
+    await expect(page.locator('a[href="/conteudo"]')).toBeVisible()
+    await expect(page.locator('a[href="/financeiro"]')).toBeVisible()
+    await expect(page.locator('a[href="/usuarios"]')).toBeVisible()
+    await page.screenshot({ path: 'e2e/screenshots/menu-super-admin.png' })
+  })
+})
