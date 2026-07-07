@@ -1,143 +1,110 @@
 ---
 name: playwright-e2e
-description: use when the user explicitly requests to run, create, or maintain Playwright end-to-end tests for this project. NEVER activate this skill unless the user explicitly asks for it. It is forbidden to run Playwright tests or reference this skill in any task unless the user directly requests E2E testing. Trigger with $playwright-e2e or when the user explicitly asks for "rodar testes playwright", "executar e2e", "criar teste playwright", or similar phrasing.
+description: use when the user explicitly requests to run, create, or maintain Playwright end-to-end tests for apps/admin (IMW Guiricema). NEVER activate this skill unless the user explicitly asks for it. Trigger with $playwright-e2e or when the user explicitly asks for "rodar testes playwright", "executar e2e", "criar teste playwright", or similar phrasing.
 ---
 
-# Playwright E2E Skill
+# Playwright E2E Skill — apps/admin (IMW Guiricema)
 
 ## Regra suprema de ativação
 
 > **Esta skill SOMENTE pode ser ativada quando o usuário pedir explicitamente testes Playwright ou E2E.**
 
-Exemplos de pedidos que ativam esta skill:
-- "rode os testes playwright"
-- "execute os testes e2e"
-- "crie um teste playwright para..."
-- "adicione um spec E2E para..."
-- "$playwright-e2e"
-- "teste no navegador real"
-
-Na ausência de pedido explícito:
-> É proibido executar, criar ou referenciar testes Playwright. Não usar como parte de validação de patches funcionais, visuais ou de configuração.
+Na ausência de pedido explícito: proibido executar, criar ou referenciar testes
+Playwright como parte de validação de patches funcionais/visuais/de config.
 
 ---
 
-## Escopo inicial de testes
+## Config
 
-Os testes iniciais cobrem:
+`apps/admin/playwright.config.ts` — **sempre headed e maximizado** (pedido
+explícito do projeto): `headless: false`, `viewport: null`. `--start-maximized`
+sozinho NÃO é confiável no Windows (Chromium abre num tamanho fixo pequeno,
+ignorando a flag) — o config detecta a resolução real da tela via PowerShell
+(`System.Windows.Forms.Screen`) e força `--window-size`/`--window-position`
+explícitos além de `--start-maximized`. Nunca rodar em modo headless por
+padrão nesta config; se algum dia for necessário CI headless, crie um
+segundo config (`playwright.ci.config.ts`) em vez de mudar este.
 
-| Página | Rota | Arquivo |
-|--------|------|---------|
-| Gestão de Fundos — Listagem Pré-operações | `/gestao-fundos/carteiras/pre-operacoes` | `e2e/gestao-fundos/pre-operacoes.spec.ts` |
-| Gestão de Fundos — Detalhe Pré-operação | `/gestao-fundos/carteiras/pre-operacoes/:id` | `e2e/gestao-fundos/pre-operacoes-detalhe.spec.ts` |
+`retries: 1` — cada teste faz login real (ver "Autenticação" abaixo), uma
+request de rede de verdade; absorve flake ocasional de timing sem mascarar
+bug real (falha 2x seguidas ainda quebra o run).
+
+`webServer` usa `reuseExistingServer: true` — se o admin já estiver rodando
+em `localhost:5173` (o usuário costuma deixar isso no próprio terminal do
+VSCode), o Playwright reaproveita; senão sobe via `pnpm dev`.
+
+Pré-requisito: Postgres/Redis de dev rodando (`docker compose up -d postgres
+redis` na raiz) e seed aplicado (`pnpm --filter @imw/api run seed`) — os
+testes de auth/RBAC dependem das 3 contas de seed (ver
+`apps/admin/e2e/helpers/auth.ts`).
 
 ---
 
 ## Estrutura de arquivos
 
 ```
-e2e/
-├── .auth/                  # Estado de autenticação salvo (gitignored)
-│   └── user.json
-├── auth.setup.ts           # Setup de login via Keycloak
-└── gestao-fundos/
-    ├── pre-operacoes.spec.ts
-    └── pre-operacoes-detalhe.spec.ts
-
-playwright.config.ts        # Config principal
-.env.playwright.example     # Template de variáveis de ambiente
+apps/admin/
+├── playwright.config.ts
+└── e2e/
+    ├── helpers/auth.ts          # login() + credenciais de seed
+    ├── auth/login-page.spec.ts  # visual do Login (fundo escuro/glass) + fluxo de login
+    ├── financeiro/theme-and-sidebar.spec.ts  # toggle dark/light, sidebar colapsável
+    ├── rbac/menu-visibility.spec.ts          # menu certo por perfil (content_admin/financial_manager/super_admin)
+    └── screenshots/              # gerado a cada run, git-ignorado
 ```
-
----
-
-## Requisitos de ambiente
-
-Antes de executar, definir as variáveis de ambiente (copiar `.env.playwright.example`):
-
-```env
-PLAYWRIGHT_TEST_USERNAME=seu-usuario
-PLAYWRIGHT_TEST_PASSWORD=sua-senha
-PLAYWRIGHT_BASE_URL=http://localhost:5173       # opcional
-PLAYWRIGHT_PRE_OPERACAO_ID=uuid-real           # opcional — ativa testes de detalhe com dados reais
-```
-
-O servidor de desenvolvimento (`npm run dev`) deve estar rodando ou o Playwright o inicia automaticamente via `webServer` na config.
 
 ---
 
 ## Como executar
 
 ```bash
-# Todos os testes no Chromium (padrão)
-npm run test:e2e
-
-# Apenas no Edge (fallback Windows)
-npm run test:e2e:edge
-
-# Apenas no Firefox
-npm run test:e2e:firefox
-
-# Apenas um arquivo específico
-npm run test:e2e -- e2e/gestao-fundos/pre-operacoes.spec.ts
-
-# Com interface visual (modo headed)
-npm run test:e2e:ui
-
-# Relatório HTML dos últimos resultados
-npx playwright show-report
+cd apps/admin
+pnpm test:e2e            # todos os specs, headed + maximizado
+pnpm test:e2e:ui         # modo UI interativo do Playwright
+npx playwright test e2e/financeiro/theme-and-sidebar.spec.ts   # um arquivo
+npx playwright show-report   # relatório HTML do último run
 ```
 
 ---
 
-## Navegadores configurados
+## Autenticação
 
-A config `playwright.config.ts` define três projetos, com fallback automático:
+Sem Keycloak — login local direto (`apps/admin/src/modules/auth/login-page.tsx`,
+campos `#email`/`#password`). `e2e/helpers/auth.ts` exporta `login(page, email,
+password)` e as 3 contas de seed (`SEED_USERS.superAdmin/.contentAdmin/.financialManager`,
+senha `dev12345` — ver `apps/api/src/database/seeds/seed.ts`).
 
-1. **chromium** — Chrome headless (padrão)
-2. **edge** — Microsoft Edge (fallback Windows, pré-instalado)
-3. **firefox** — Firefox
-
-Para executar num navegador específico:
-```bash
-npx playwright test --project=edge
-npx playwright test --project=firefox
-```
-
----
-
-## Autenticação (auth.setup.ts)
-
-O setup faz login uma única vez via Keycloak e salva o estado em `e2e/.auth/user.json`. Todos os outros projetos (`chromium`, `edge`, `firefox`) reutilizam esse estado.
-
-Fluxo:
-1. Navega para `/`
-2. Aguarda o redirecionamento para o Keycloak
-3. Preenche `#username` e `#password`
-4. Clica em `#kc-login`
-5. Aguarda o retorno ao app
-6. Salva `storageState` (cookies + localStorage)
+**Nunca reutilizar `storageState` entre testes** (não criar `auth.setup.ts` +
+`test.use({ storageState: ... })` achando que economiza logins) — já foi
+tentado e quebra: `POST /auth/refresh` **rotaciona** o refresh token a cada
+chamada, e o backend trata reuso de um token já rotacionado como sinal de
+"token roubado", revogando a sessão (ver comentário em
+`auth-context.tsx`, useEffect de `restoreSession`). Um `storageState` salvo
+uma vez só é válido pro PRIMEIRO teste que o consumir — o segundo teste que
+tentar reusar o mesmo arquivo cai de volta pro `/login`. Login real
+(`login()` do helper) em todo `beforeEach`/teste é a única forma que
+funciona neste app.
 
 ---
 
 ## Como criar novos testes
 
-Ao adicionar testes para uma nova página:
-
-1. Criar `e2e/<modulo>/<nome-page>.spec.ts`
-2. Seguir o padrão dos specs existentes:
-   - `test.describe` com nome descritivo
-   - `test.beforeEach` para navegar e aguardar carregamento
-   - Primeiro teste sempre é um `smoke` (verifica que a página carregou)
-   - Testar elementos de UI estáveis (headings, botões, textos fixos)
-   - Evitar seletores frágeis (index, nth, classes geradas)
-3. Para dados dinâmicos, usar variáveis de ambiente com `test.skip` quando ausentes
+1. Criar `e2e/<módulo>/<nome>.spec.ts`.
+2. Reusar `login()` do helper — não duplicar o fluxo de preencher e-mail/senha.
+3. Testar via seletor estável (`#id`, `a[href="..."]`, `getByRole`) — nunca
+   índice/nth ou classe gerada pelo Tailwind (essas mudam a cada ajuste
+   visual).
+4. Para checar contraste/tema, ler `getComputedStyle` via
+   `.evaluate()` (ver exemplos em `financeiro/theme-and-sidebar.spec.ts`) —
+   não confiar só em screenshot, que ninguém revisa automaticamente.
 
 ---
 
 ## Política de manutenção
 
-- Não alterar specs existentes sem pedido explícito
-- Testes E2E não substituem testes unitários (Vitest) — são complementares
-- Testes E2E não devem ser adicionados ao script `test` do npm (roda com Vitest)
-- Sempre manter `test:e2e` separado de `test`
-- Se um teste flaky, investigar antes de remover — pode indicar bug real
+- Não alterar specs existentes sem pedido explícito.
+- E2E não substitui Vitest — complementar, só para o que exige browser real
+  (tema, animação, layout, fluxo entre páginas).
+- `test:e2e` sempre separado de `test` (Vitest).
+- Teste flaky: investigar antes de remover — pode indicar bug real (foi assim
+  que o bug de `ErrorFallback`/`EmptyState`/`Skeleton` sem `dark:` foi pego).

@@ -19,3 +19,10 @@ apps/api/uploads/
 # dizimista) — só os dois exemplos originais em docs/ExcellExample/ ficam
 # versionados, cópias/meses extras não.
 docs/ExcellExample/* - *.xlsx
+
+# Artefatos de execução do Playwright (screenshots/vídeos/relatório) — gerados
+# a cada rodada de teste, nunca versionados.
+apps/admin/e2e/screenshots/
+apps/admin/playwright-report/
+apps/admin/test-results/
+apps/admin/e2e/.auth/

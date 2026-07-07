@@ -9,8 +9,12 @@ app), toggle no header, Sidebar colapsável com animação de 300ms, RBAC
 preservado 1:1. `ErrorFallback`/`EmptyState`/`Skeleton` (packages/ui-kit)
 ganharam `dark:` — eram os únicos componentes compartilhados que quebravam
 (texto escuro sobre fundo escuro) em qualquer tela quando o tema global
-passou a existir, achado durante teste manual do usuário. Falta apenas a
-confirmação visual do usuário no browser (ver "Abertos").
+passou a existir, achado durante teste manual do usuário. Confirmação visual
+automatizada via Playwright (headed, ver `.agents/skills/playwright-e2e`):
+9 testes E2E cobrindo tema padrão light, toggle pra dark sem card/texto
+quebrado, persistência após reload, colapso/expansão do sidebar, e RBAC do
+menu pelos 3 perfis — todos verdes (1 flake ambiental sob carga sustentada,
+não reproduzido isolado, coberto por `retries: 1`).
 
 ## Bug motivador
 `apps/admin/tailwind.config.js` não define `darkMode`, então o Tailwind usa a
@@ -89,14 +93,10 @@ erro/vazio/loading de `dashboard-section.tsx` também ganharam
 - [x] Sidebar novo colapsa/expande com animação, preserva 100% da lógica de
       RBAC (`content_admin` nunca vê "Financeiro" no DOM)
 - [x] `pnpm --filter @imw/admin typecheck`, `lint`, `build` passam
-- [ ] Testado manualmente no browser: toggle de tema, colapso do sidebar,
-      login como cada role (verificar itens de menu corretos) — **pendente,
-      sem ferramenta de screenshot de browser confiável neste ambiente (sem
-      chromium-cli/Playwright instalado; Playwright já é um gotcha conhecido
-      neste Windows — ver memória de projeto); usuário já tem o dev server
-      rodando e validou visualmente por conta própria durante esta sessão**
+- [x] Testado via Playwright E2E (headed, maximizado): toggle de tema,
+      colapso do sidebar, login como cada role (menu correto por perfil) —
+      ver `apps/admin/e2e/`
 
 ## Abertos / pendências
-- Confirmação visual final do usuário: alternar tema em `/financeiro` (dark
-  deve ficar preto/limpo, light branco/limpo, sem card quebrado), colapsar o
-  sidebar, e conferir o menu logado como cada role.
+- Nenhuma. Suíte E2E criada em `apps/admin/e2e/` cobre os critérios acima;
+  ver `.agents/skills/playwright-e2e` para como rodar.
