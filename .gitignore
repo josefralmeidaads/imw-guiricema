@@ -1,6 +1,10 @@
 node_modules/
 dist/
 build/
+# Chaves SSH nunca versionadas — nunca guarde credencial de acesso ao VPS
+# dentro do repositório, mesmo que gitignorado (defesa em profundidade: o
+# arquivo ainda existiria em disco). Ver .claude/skills/hostinger-vps-provisioning.
+.ssh/
 .turbo/
 coverage/
 .env
