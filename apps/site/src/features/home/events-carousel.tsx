@@ -1,12 +1,18 @@
 import { EmptyState, ErrorFallback, Skeleton } from '@imw/ui-kit'
-import { CalendarX, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import {
+  CalendarCheck,
+  CalendarX,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+} from 'lucide-react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import { Reveal } from '../../components/reveal'
 import { useApiResource } from '../../hooks/use-api-resource'
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { apiClient } from '../../lib/api-client'
-import { formatEventDate } from '../../lib/format-date'
+import { formatEventDate, formatEventDateParts } from '../../lib/format-date'
 import type { PostResponse } from '../../types/api'
 
 async function fetchEvents(): Promise<PostResponse[]> {
@@ -29,6 +35,48 @@ export default function EventsCarousel() {
   const reducedMotion = useReducedMotion()
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const cardRefs = useRef<Array<HTMLElement | null>>([])
+
+  // Destaque do "próximo evento": a API devolve eventos ordenados por
+  // createdAt (não por data), então a escolha de qual é o próximo é lógica
+  // de apresentação pura, aplicada sobre os dados já carregados — não altera
+  // contrato nem faz chamada extra. Prioriza o evento futuro mais próximo;
+  // se nenhum tiver data futura (ou data nula), cai no primeiro da lista.
+  const { featured, rest } = useMemo(() => {
+    if (data.length === 0) {
+      return {
+        featured: null as PostResponse | null,
+        rest: [] as PostResponse[],
+      }
+    }
+    // Comparação em UTC (não hora local) pelo mesmo motivo de
+    // `formatEventDate`: `eventDate` é uma data "pura" (sem hora
+    // significativa), então usar o fuso local do navegador para decidir
+    // "já passou?" poderia empurrar o evento de hoje para ontem/amanhã.
+    const now = new Date()
+    const startOfTodayUtc = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+    )
+    const sorted = [...data].sort((a, b) => {
+      const at = a.eventDate
+        ? new Date(a.eventDate).getTime()
+        : Number.POSITIVE_INFINITY
+      const bt = b.eventDate
+        ? new Date(b.eventDate).getTime()
+        : Number.POSITIVE_INFINITY
+      return at - bt
+    })
+    const nextUpcoming = sorted.find(
+      (post) =>
+        post.eventDate && new Date(post.eventDate).getTime() >= startOfTodayUtc,
+    )
+    const chosen = nextUpcoming ?? sorted[0]
+    return {
+      featured: chosen ?? null,
+      rest: data.filter((post) => post.id !== chosen?.id),
+    }
+  }, [data])
 
   useEffect(() => {
     const carousel = carouselRef.current
@@ -80,7 +128,7 @@ export default function EventsCarousel() {
       carousel.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', updateCoverflow)
     }
-  }, [data, reducedMotion])
+  }, [rest, reducedMotion])
 
   function scrollCarousel(direction: 1 | -1) {
     carouselRef.current?.scrollBy({
@@ -106,13 +154,16 @@ export default function EventsCarousel() {
       </Reveal>
 
       {status === 'loading' && (
-        <div className="flex gap-6 overflow-hidden px-[10vw] py-8 max-[760px]:px-[4vw]">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton
-              key={index}
-              className="h-72 w-[280px] flex-shrink-0 rounded-md"
-            />
-          ))}
+        <div className="flex flex-col gap-9">
+          <Skeleton className="h-64 w-full rounded-xl md:h-80" />
+          <div className="flex gap-6 overflow-hidden px-[10vw] max-[760px]:px-[4vw]">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton
+                key={index}
+                className="h-72 w-[280px] flex-shrink-0 rounded-md"
+              />
+            ))}
+          </div>
         </div>
       )}
 
@@ -131,14 +182,73 @@ export default function EventsCarousel() {
         />
       )}
 
-      {status === 'success' && (
+      {status === 'success' && featured && (
+        <Reveal className="mb-12">
+          <div className="grid overflow-hidden rounded-xl border border-gold/25 bg-ink shadow-[0_28px_60px_-30px_rgba(27,37,64,0.6)] md:grid-cols-[1.1fr_1fr]">
+            <div
+              className="relative h-56 overflow-hidden bg-gradient-to-br from-ink-soft to-ink bg-cover bg-center md:h-full"
+              style={
+                featured.coverImageUrl
+                  ? { backgroundImage: `url(${featured.coverImageUrl})` }
+                  : undefined
+              }
+            >
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/15 to-transparent md:bg-gradient-to-r"
+                aria-hidden="true"
+              />
+              <span className="absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-gold px-3 py-1.5 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-ink">
+                <CalendarCheck
+                  className="h-3.5 w-3.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                Próximo evento
+              </span>
+            </div>
+            <div className="flex flex-col justify-center gap-4 px-7 py-8 sm:px-9 sm:py-10">
+              {featured.eventDate ? (
+                <div className="flex items-baseline gap-3 text-gold">
+                  <span className="font-mono text-[2.75rem] font-bold leading-none">
+                    {formatEventDateParts(featured.eventDate).day}
+                  </span>
+                  <span className="font-mono text-sm uppercase tracking-[0.14em]">
+                    {formatEventDateParts(featured.eventDate).month}
+                  </span>
+                </div>
+              ) : null}
+              <h3 className="font-display text-[1.7rem] font-medium leading-tight text-parchment">
+                {featured.title}
+              </h3>
+              <p className="text-[0.95rem] leading-relaxed text-[#C7CADA]">
+                {featured.description}
+              </p>
+              {featured.eventLocation ? (
+                <span className="flex items-center gap-1.5 font-mono text-[0.78rem] text-sage">
+                  <MapPin
+                    className="h-3.5 w-3.5"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  {featured.eventLocation}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </Reveal>
+      )}
+
+      {status === 'success' && rest.length > 0 && (
         <Reveal className="relative">
+          <span className="mb-5 block font-mono text-xs uppercase tracking-[0.12em] text-sage">
+            Mais eventos
+          </span>
           <div
             ref={carouselRef}
             className="carousel-track flex gap-6 overflow-x-auto px-[22vw] py-9 max-[760px]:px-[8vw]"
             style={{ scrollSnapType: 'x mandatory', perspective: '1600px' }}
           >
-            {data.map((post, index) => (
+            {rest.map((post, index) => (
               <article
                 key={post.id}
                 ref={(el) => {
@@ -187,7 +297,7 @@ export default function EventsCarousel() {
               type="button"
               onClick={() => scrollCarousel(-1)}
               aria-label="Evento anterior"
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-ink/20 transition-colors hover:bg-ink hover:text-parchment"
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-ink/20 transition-colors hover:bg-ink hover:text-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
             >
               <ChevronLeft
                 className="h-4 w-4"
@@ -198,8 +308,8 @@ export default function EventsCarousel() {
             <button
               type="button"
               onClick={() => scrollCarousel(1)}
-              aria-label="Próximo evento"
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-ink/20 transition-colors hover:bg-ink hover:text-parchment"
+              aria-label="Próximo item do carrossel"
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-ink/20 transition-colors hover:bg-ink hover:text-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
             >
               <ChevronRight
                 className="h-4 w-4"

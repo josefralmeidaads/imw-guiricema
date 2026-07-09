@@ -29,4 +29,5 @@ docs/ExcellExample/* - *.xlsx
 apps/admin/e2e/screenshots/
 apps/admin/playwright-report/
 apps/admin/test-results/
+apps/admin/test-results-e2e/
 apps/admin/e2e/.auth/

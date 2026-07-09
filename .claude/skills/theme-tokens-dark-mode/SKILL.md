@@ -45,6 +45,21 @@ tokens já herda o tema ativo automaticamente** — não precisa (e não deve) d
   **não herdam** `dark:` do Tailwind — precisam ler `useThemeStore` e definir a cor
   explicitamente. Ver checklist específica em `shadcn-dashboard-conventions`.
 
+## `packages/ui-kit` é um caso à parte
+
+Esse pacote não tem build/config Tailwind próprio — cada app consumidor
+(`apps/admin`, `apps/site`) resolve os mesmos nomes de token com o próprio
+valor (`apps/admin` via CSS variable reagindo a `.dark`, `apps/site` com
+valor fixo, sem toggle). Um componente de `packages/ui-kit` com `bg-white`
+fixo ao lado de `text-ink` (que É theme-aware em `apps/admin`) reproduz o
+mesmo bug desta skill, só que fora de `apps/admin/src` — foi exatamente o que
+aconteceu com `Card`/`Badge`/`Input`/`Select`/`Textarea`/`Dropzone`, corrigido
+em `specs/ui-kit-shared-tokens-dark-mode.md`. Ao editar qualquer arquivo em
+`packages/ui-kit/src/components`, ver também `packages/ui-kit/CLAUDE.md` e
+confirmar que o token usado está definido em **ambos**
+`apps/admin/tailwind.config.js` e `apps/site/tailwind.config.js` — não só no
+do admin.
+
 ## Antes de declarar uma tela "pronta" para dark mode
 
 Rodar `scripts/export-design-system.py` (via task "ChatGPT: exportar projeto atual" ou

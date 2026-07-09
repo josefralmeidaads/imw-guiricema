@@ -141,7 +141,7 @@ export function Dropzone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         className={cn(
-          'border-ink/20 flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-sm border border-dashed bg-white px-4 py-6 text-center transition-colors',
+          'border-border flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-sm border border-dashed bg-surface px-4 py-6 text-center transition-colors',
           isDisabled
             ? 'cursor-not-allowed opacity-60'
             : 'hover:border-ink/40 hover:bg-subtle cursor-pointer',
@@ -162,7 +162,7 @@ export function Dropzone({
           <img
             src={value}
             alt="Pré-visualização da imagem enviada"
-            className="border-ink/10 h-24 w-24 rounded-sm border object-cover"
+            className="border-border h-24 w-24 rounded-sm border object-cover"
           />
         ) : (
           <ImageIcon
@@ -173,7 +173,7 @@ export function Dropzone({
         )}
 
         {isUploading ? (
-          <p className="text-ink/60 flex items-center gap-1.5 text-sm">
+          <p className="text-muted flex items-center gap-1.5 text-sm">
             <Loader2
               className="h-4 w-4 animate-spin"
               strokeWidth={1.75}
@@ -182,7 +182,7 @@ export function Dropzone({
             Enviando imagem…
           </p>
         ) : (
-          <p className="text-ink/60 flex items-center gap-1.5 text-sm">
+          <p className="text-muted flex items-center gap-1.5 text-sm">
             <UploadCloud
               className="h-4 w-4"
               strokeWidth={1.75}
@@ -193,7 +193,7 @@ export function Dropzone({
               : 'Clique ou arraste uma imagem'}
           </p>
         )}
-        <p className="text-ink/40 text-xs">
+        <p className="text-muted text-xs">
           JPEG, PNG ou WEBP · até {formatMaxSize(maxSizeBytes)}
         </p>
       </div>

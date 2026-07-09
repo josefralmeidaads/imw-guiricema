@@ -11,7 +11,7 @@ export const badgeVariants = cva(
         gold: 'bg-gold text-ink',
         terracotta: 'bg-terracotta text-parchment',
         sage: 'bg-sage text-parchment',
-        outline: 'border border-ink/20 text-ink',
+        outline: 'border border-border text-ink',
         // Variantes "soft" (fundo pastel + texto colorido) — genéricas, para
         // badges de status/categoria (ex. publicado/rascunho, tipo de post)
         // em vez das cores sólidas de marca acima. Dependem dos tokens
