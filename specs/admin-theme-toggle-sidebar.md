@@ -100,3 +100,29 @@ erro/vazio/loading de `dashboard-section.tsx` também ganharam
 ## Abertos / pendências
 - Nenhuma. Suíte E2E criada em `apps/admin/e2e/` cobre os critérios acima;
   ver `.agents/skills/playwright-e2e` para como rodar.
+
+## Atualização: tokens migrados para CSS variables (correção de raiz)
+O item registrado em "Fora de escopo" — telas como Home, Usuários,
+Conteúdo e parte do Financeiro/Lançamentos sem `dark:` — foi fechado por uma
+correção de raiz em vez de retrofit manual tela a tela: `bg`, `surface`,
+`border`, `muted`, `subtle`, `success`, `warning`, `danger`, `info` e `ink`
+em `apps/admin/tailwind.config.js` agora resolvem para
+`rgb(var(--x) / <alpha-value>)`, com os canais RGB definidos em
+`apps/admin/src/index.css` (`:root` para light, `.dark` para dark, mesmos
+tons zinc/emerald/rose já usados manualmente em `dashboard-layout.tsx`,
+`sidebar.tsx` e `dashboard-section.tsx`). Efeito prático: qualquer tela que
+use esses tokens herda o tema ativo automaticamente, sem precisar de
+`dark:` manual por componente. `dark:` explícitos que já existiam em
+componentes tocados na rodada anterior continuam funcionando (redundantes,
+mas inofensivos — o valor coincide com a variável CSS na maioria dos casos,
+e onde diverge, o override explícito prevalece por ordem no CSS gerado).
+
+`gold`/`terracotta`/`parchment`/`sage` continuam fixos (hex): só aparecem no
+`Button` das telas de auth (login/cadastro), que têm tema escuro fixo por
+design e não reagem ao toggle global.
+
+`packages/ui-kit` continua fora de escopo geral (Table/Select/Sheet/Toast
+sem `dark:` própria), mas os 3 componentes que já tinham `dark:` pontual
+(`ErrorFallback`/`EmptyState`/`Skeleton`) não precisaram de mudança — eles
+consomem os mesmos tokens (`ink`), então também passaram a herdar o tema
+corretamente onde ainda não tivessem override explícito.

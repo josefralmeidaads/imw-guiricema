@@ -31,3 +31,52 @@ React 18 + TypeScript + Vite + React Hook Form + Zod + Axios + Shadcn (uso exten
 
 ## Estados de UI
 Toda tela que busca dado (posts, lançamentos, dashboard) implementa `Skeleton` (Shadcn) no formato do conteúdo final, empty state com ícone Lucide (`Inbox`, `FileText`) e mensagem específica, e fallback de erro com botão de retry.
+
+## Tema (dark/light) — arquitetura de tokens
+`darkMode: 'class'` (`tailwind.config.js`) + `useThemeStore` (Zustand, `src/store/theme.store.ts`,
+persistido em `localStorage['imw-admin-theme']`) + script inline em `index.html` que aplica a
+classe `dark` no `<html>` antes do React montar (evita flash de tema errado). Ver
+`specs/admin-theme-toggle-sidebar.md` para o histórico completo.
+
+**Os tokens neutros/semânticos são CSS variables, não hex fixo:**
+`bg`, `surface`, `border`, `muted`, `subtle`, `success`, `warning`, `danger`, `info`, `ink` resolvem
+para `rgb(var(--x) / <alpha-value>)` em `tailwind.config.js`, com os canais RGB definidos em
+`src/index.css` (`:root` = light, `.dark` = dark). Isso significa que **qualquer componente que use
+`bg-surface`, `text-ink`, `border-border`, `bg-subtle`, `text-muted`, `bg-bg` já herda o tema ativo
+automaticamente** — não precisa (e não deve) adicionar `dark:bg-zinc-900`/`dark:text-zinc-50`/etc.
+manualmente ao lado desses tokens.
+
+- **Nunca** usar classes de cor neutra literal do Tailwind (`bg-white`, `text-black`, `bg-gray-900`,
+  `bg-zinc-800`...) para chrome de tela (fundo de card, texto principal, borda) — usar sempre o
+  token semântico (`bg-surface`, `text-ink`, `border-border`). Literal + `dark:` manual é o padrão
+  antigo que causou telas inteiras (Home, Usuários, Conteúdo, parte do Financeiro) ficarem claras
+  com o tema escuro ativo — já corrigido na raiz, não reintroduzir o padrão antigo em código novo.
+- `dark:` explícito ainda é aceitável para **nuances pontuais** que o token não cobre (ex.:
+  `dark:border-zinc-700` num hover de botão pequeno, ligeiramente mais claro que o `border` padrão).
+  Não é aceitável para recriar o que o token já resolve.
+- `gold`, `terracotta`, `parchment`, `sage` continuam hex fixo de propósito — só existem no `Button`
+  das telas de auth (login/cadastro), que têm tema escuro fixo por design e não reagem ao toggle.
+- O script `scripts/export-design-system.py` (ver raiz do repo, pasta `scripts/`) reporta uma seção
+  "Theme coverage" com exatamente esse tipo de risco (`dark_mode_strategy`,
+  `hardcoded_literal_colors_in_config`, arquivos com classe neutra literal sem par `dark:`) — rodar
+  antes de declarar uma tela nova "pronta" para dark mode.
+
+## Cliente HTTP (Axios)
+`src/lib/api-client.ts` — instância única (`apiClient`), `withCredentials: true` (cookie httpOnly
+`refresh_token` em `/auth/refresh` e `/auth/logout`). Access token **nunca** vai para
+localStorage/sessionStorage (risco de XSS) — vive só em memória dentro do `AuthContext`, que injeta
+um getter mutável (`setAccessTokenGetter`) consultado pelo interceptor de request a cada chamada.
+Qualquer novo módulo consome `apiClient` diretamente — não criar uma segunda instância de axios.
+
+## Testes
+- Unit/component: Vitest (`vitest.config.ts`).
+- E2E: Playwright, `apps/admin/e2e/{auth,financeiro,rbac}/` — rodar headed/maximizado (ver
+  `.agents/skills/playwright-e2e`). Mudança que toca tema, sidebar ou RBAC de rota deve ter (ou
+  atualizar) um teste E2E correspondente, seguindo o padrão já coberto em
+  `specs/admin-theme-toggle-sidebar.md`.
+
+## Padrão de pastas por módulo
+`modules/<nome>/{pages,components}` + `store.ts` quando o módulo precisa de estado próprio (ex.:
+`modules/content/store.ts`). `store/` na raiz de `src/` é reservado para estado **do shell**,
+compartilhado entre módulos (`theme.store.ts`, `sidebar.store.ts`) — estado específico de um módulo
+não sobe para lá.

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
+import html
 import json
 import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Dict, List, Set
+from typing import Dict, List, Optional, Set
 
 ALLOWED_EXTENSIONS = {
     ".ts", ".tsx", ".js", ".jsx", ".json", ".css", ".scss", ".sass", ".md"
@@ -55,9 +56,19 @@ COMPONENT_DEF_RE = re.compile(
 )
 IMPORT_RE = re.compile(r'^\s*import\s+(.+?)\s+from\s+["\']([^"\']+)["\']', re.MULTILINE)
 PROP_KEY_RE = re.compile(r'\b([a-zA-Z_][A-Za-z0-9_]*)\s*=\s*(?:"[^"]*"|\'[^\']*\'|\{[^}]*\})')
-TAILWIND_THEME_EXTEND_RE = re.compile(r'extend\s*:\s*\{(.*?)\n\s*\}', re.DOTALL)
 TAILWIND_CONTENT_RE = re.compile(r'content\s*:\s*\[(.*?)\]', re.DOTALL)
 TAILWIND_PLUGIN_RE = re.compile(r'plugins\s*:\s*\[(.*?)\]', re.DOTALL)
+DARK_MODE_CONFIG_RE = re.compile(r'darkMode\s*:\s*(\[[^\]]*\]|["\'][^"\']*["\'])')
+CSS_VAR_REF_RE = re.compile(r'var\(--')
+COLOR_VALUE_ENTRY_RE = re.compile(r'([A-Za-z0-9_-]+)\s*:\s*(\'[^\']*\'|"[^"]*")')
+# Classe Tailwind com cor neutra literal (paleta padrão), sem prefixo dark: —
+# candidata a "não reage ao tema" se não houver par dark:{mesma-propriedade}-
+# no mesmo agrupamento de classes. É o padrão de bug encontrado em
+# apps/admin (tokens hex fixos em vez de CSS variables ligadas a `.dark`).
+HARDCODED_NEUTRAL_RE = re.compile(
+    r'(?<!dark:)\b(bg|text|border|ring|fill|stroke|divide|from|via|to|placeholder|accent|outline|decoration)-'
+    r'(white|black|gray-\d{2,3}|zinc-\d{2,3}|neutral-\d{2,3}|slate-\d{2,3}|stone-\d{2,3})\b'
+)
 CVA_VARIANTS_RE = re.compile(r'variants\s*:\s*\{(.*?)\}\s*(?:,\s*defaultVariants|\))', re.DOTALL)
 CVA_DEFAULTS_RE = re.compile(r'defaultVariants\s*:\s*\{(.*?)\}', re.DOTALL)
 OBJECT_KEY_RE = re.compile(r'([A-Za-z0-9_-]+)\s*:')
@@ -205,6 +216,37 @@ def parse_cva_details(text: str) -> List[Dict[str, object]]:
     return details
 
 
+def extract_balanced_block(text: str, open_brace_index: int) -> str:
+    """Retorna o conteúdo entre a `{` em open_brace_index e sua `}` correspondente,
+    contando profundidade em vez de parar na primeira `}` encontrada (regex ingênua
+    corta cedo demais quando há objetos aninhados, ex.: `extend: { colors: {...}, keyframes: {...} }`)."""
+    depth = 0
+    start_content = None
+    i = open_brace_index
+    while i < len(text):
+        ch = text[i]
+        if ch == '{':
+            depth += 1
+            if depth == 1:
+                start_content = i + 1
+        elif ch == '}':
+            depth -= 1
+            if depth == 0:
+                return text[start_content:i]
+        i += 1
+    return text[start_content:] if start_content is not None else ""
+
+
+def extract_block_after_key(text: str, key_pattern: str) -> Optional[str]:
+    match = re.search(key_pattern, text)
+    if not match:
+        return None
+    brace_pos = text.find('{', match.end())
+    if brace_pos == -1:
+        return None
+    return extract_balanced_block(text, brace_pos)
+
+
 def analyze_tailwind_config(path: Path, text: str):
     info = {
         "file": path.as_posix(),
@@ -213,11 +255,28 @@ def analyze_tailwind_config(path: Path, text: str):
         "content_preview": None,
         "plugins_preview": None,
         "theme_sections_detected": sorted(set(TAILWIND_THEME_SECTION_RE.findall(text))),
+        "dark_mode_strategy": None,
+        "css_var_driven_colors": 0,
+        "css_var_driven_color_entries": [],
+        "hardcoded_literal_colors": [],
     }
-    m = TAILWIND_THEME_EXTEND_RE.search(text)
-    if m:
+    dm = DARK_MODE_CONFIG_RE.search(text)
+    if dm:
+        info["dark_mode_strategy"] = dm.group(1).strip("'\"")
+    extend_block = extract_block_after_key(text, r'extend\s*:\s*')
+    if extend_block is not None:
         info["extend_detected"] = True
-        info["extend_preview"] = normalize_ws(m.group(1))[:700]
+        info["extend_preview"] = normalize_ws(extend_block)[:700]
+        colors_block = extract_block_after_key(extend_block, r'colors\s*:\s*')
+        if colors_block:
+            for key, raw_value in COLOR_VALUE_ENTRY_RE.findall(colors_block):
+                clean_value = raw_value.strip("'\"")
+                var_match = re.search(r'var\((--[A-Za-z0-9_-]+)', clean_value)
+                if var_match:
+                    info["css_var_driven_colors"] += 1
+                    info["css_var_driven_color_entries"].append({"key": key, "var_name": var_match.group(1)})
+                else:
+                    info["hardcoded_literal_colors"].append({"key": key, "value": clean_value})
     m2 = TAILWIND_CONTENT_RE.search(text)
     if m2:
         info["content_preview"] = normalize_ws(m2.group(1))[:400]
@@ -225,6 +284,20 @@ def analyze_tailwind_config(path: Path, text: str):
     if m3:
         info["plugins_preview"] = normalize_ws(m3.group(1))[:400]
     return info
+
+
+def find_unpaired_hardcoded_neutrals(chunk: str) -> List[str]:
+    tokens = chunk.split()
+    flags = []
+    for tok in tokens:
+        match = HARDCODED_NEUTRAL_RE.search(tok)
+        if not match:
+            continue
+        prop = match.group(1)
+        has_dark_pair = any(t.startswith(f'dark:{prop}-') for t in tokens)
+        if not has_dark_pair:
+            flags.append(tok.strip("'`{},"))
+    return flags
 
 
 def analyze_components_json(path: Path, text: str):
@@ -474,6 +547,27 @@ def build_health_report(inventory: dict) -> dict:
     else:
         strengths.append("Não foram detectadas colisões de nomes de componentes neste recorte.")
 
+    theme_coverage = inventory.get("theme_coverage", {})
+    dark_strategy = theme_coverage.get("dark_mode_strategy")
+    hardcoded_config_colors = theme_coverage.get("hardcoded_literal_colors_in_config") or []
+    if dark_strategy and hardcoded_config_colors:
+        warnings.append(
+            "Tailwind config tem darkMode configurado, mas cores em extend.colors são valores "
+            f"hex/rgb fixos (não CSS variables): {', '.join(hardcoded_config_colors[:12])}. "
+            "Telas sem `dark:` manual não vão reagir à troca de tema — causa raiz típica de bug "
+            "de tema incompleto (converter para `rgb(var(--x) / <alpha-value>)` resolve na raiz)."
+        )
+    elif dark_strategy and theme_coverage.get("css_var_driven_colors_in_config"):
+        strengths.append("Cores do tema resolvem via CSS variables ligadas a darkMode — troca de tema deve propagar automaticamente.")
+
+    risk_files = theme_coverage.get("files_with_unpaired_hardcoded_neutrals", 0)
+    if risk_files:
+        warnings.append(
+            f"{risk_files} arquivo(s) usam classes de cor neutra literal (bg-white/bg-zinc-900/etc.) "
+            "sem par `dark:` equivalente na mesma classe — candidatos a não escurecer/clarear com o tema."
+        )
+        metrics["files_with_unpaired_hardcoded_neutrals"] = risk_files
+
     return {
         "strengths": strengths,
         "warnings": warnings,
@@ -483,8 +577,129 @@ def build_health_report(inventory: dict) -> dict:
             "semantic_variants": "ok" if summary["files_with_cva"] > 0 else "low",
             "shared_base_ui": "ok" if summary["files_importing_shadcn_ui"] > 0 else "low",
             "theme_visibility": "ok" if inventory.get("theme_files") else "medium",
+            "dark_mode_token_coverage": (
+                "low" if (dark_strategy and hardcoded_config_colors) else
+                "ok" if dark_strategy else "n/a"
+            ),
         }
     }
+
+
+def guess_css_color(value: str) -> str:
+    """Converte um valor de token capturado (hex, canais RGB soltos, canais HSL soltos ou
+    função CSS já pronta) numa cor que o navegador consegue renderizar num swatch. Best-effort:
+    formatos não reconhecidos são devolvidos como estão (o navegador ignora silenciosamente)."""
+    v = value.strip()
+    if re.fullmatch(r'#[0-9a-fA-F]{3,8}', v):
+        return v
+    if re.fullmatch(r'\d{1,3}\s+\d{1,3}\s+\d{1,3}', v):
+        r, g, b = v.split()
+        return f"rgb({r}, {g}, {b})"
+    if re.fullmatch(r'[\d.]+\s+\d{1,3}%\s+\d{1,3}%', v):
+        h, s, l = v.split()
+        return f"hsl({h}, {s}, {l})"
+    return v
+
+
+def write_palette_preview_html(path: Path, inventory: dict):
+    """Preview visual (HTML autocontido) dos tokens de cor reais do projeto — a parte de
+    'geração de ideias visuais' do export: em vez de só listar hex em texto, mostra swatches
+    reais para tokens Tailwind ligados a CSS variables, tokens hardcoded e as CSS variables cruas."""
+    css_vars_by_name: Dict[str, List[dict]] = defaultdict(list)
+    for item in inventory.get("css_variables", []):
+        css_vars_by_name[item["name"]].append(item)
+
+    theme_coverage = inventory.get("theme_coverage", {})
+    var_driven_entries = theme_coverage.get("css_var_driven_color_entries", [])
+    hardcoded_entries = theme_coverage.get("hardcoded_literal_color_entries", [])
+
+    def swatch_html(color_css: str, label: str) -> str:
+        safe_color = html.escape(color_css, quote=True)
+        return (
+            f'<div class="swatch"><div class="swatch-box" style="background:{safe_color}"></div>'
+            f'<div class="swatch-label">{html.escape(label)}</div></div>'
+        )
+
+    rows_tokens = []
+    for entry in sorted(var_driven_entries, key=lambda e: e["key"]):
+        occurrences = css_vars_by_name.get(entry["var_name"], [])
+        swatches = "".join(
+            swatch_html(guess_css_color(occ["value"]), occ["value"]) for occ in occurrences
+        ) or '<span class="muted">[valor não encontrado no CSS escaneado]</span>'
+        rows_tokens.append(
+            f'<tr><td><code>{html.escape(entry["key"])}</code></td>'
+            f'<td><code>{html.escape(entry["var_name"])}</code></td>'
+            f'<td>{swatches}</td>'
+            f'<td class="muted">{html.escape(entry.get("file") or "")}</td></tr>'
+        )
+
+    rows_hardcoded = []
+    for entry in sorted(hardcoded_entries, key=lambda e: e["key"]):
+        swatches = swatch_html(guess_css_color(entry["value"]), entry["value"])
+        rows_hardcoded.append(
+            f'<tr><td><code>{html.escape(entry["key"])}</code></td>'
+            f'<td>{swatches}</td>'
+            f'<td class="muted">{html.escape(entry.get("file") or "")}</td></tr>'
+        )
+
+    rows_raw_vars = []
+    for name in sorted(css_vars_by_name.keys()):
+        occurrences = css_vars_by_name[name]
+        swatches = "".join(
+            swatch_html(guess_css_color(occ["value"]), occ["value"]) for occ in occurrences
+        )
+        first_file = occurrences[0]["file"] if occurrences else ""
+        rows_raw_vars.append(
+            f'<tr><td><code>{html.escape(name)}</code></td><td>{swatches}</td>'
+            f'<td class="muted">{html.escape(first_file)}</td></tr>'
+        )
+
+    doc = f"""<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Palette preview</title>
+<style>
+  body {{ font-family: system-ui, sans-serif; background:#0b0b0c; color:#e4e4e7; padding:24px; }}
+  h1, h2 {{ font-weight: 600; }}
+  table {{ border-collapse: collapse; width: 100%; margin-bottom: 32px; }}
+  th, td {{ text-align: left; padding: 8px 12px; border-bottom: 1px solid #27272a; vertical-align: top; }}
+  th {{ color: #a1a1aa; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
+  code {{ font-family: ui-monospace, monospace; font-size: 13px; }}
+  .swatch {{ display: inline-flex; flex-direction: column; align-items: center; margin: 0 8px 8px 0; }}
+  .swatch-box {{ width: 48px; height: 32px; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); }}
+  .swatch-label {{ font-size: 10px; color: #71717a; margin-top: 4px; }}
+  .muted {{ color: #71717a; font-size: 12px; }}
+  .hint {{ color: #a1a1aa; font-size: 13px; margin-bottom: 16px; }}
+</style>
+</head>
+<body>
+<h1>Palette preview</h1>
+<p class="hint">Gerado automaticamente por scripts/export-design-system.py — swatches na ordem de
+aparição no arquivo (geralmente :root/light primeiro, .dark depois). Heurística, não verdade
+absoluta — confira o arquivo fonte se a ordem parecer errada.</p>
+
+<h2>Tokens Tailwind ligados a CSS variables</h2>
+<table>
+<tr><th>Token</th><th>CSS var</th><th>Valores</th><th>Arquivo</th></tr>
+{"".join(rows_tokens) or '<tr><td colspan="4" class="muted">Nenhum token ligado a CSS variable detectado</td></tr>'}
+</table>
+
+<h2>Tokens Tailwind hardcoded (hex/rgb fixo)</h2>
+<table>
+<tr><th>Token</th><th>Valor</th><th>Arquivo</th></tr>
+{"".join(rows_hardcoded) or '<tr><td colspan="3" class="muted">Nenhum token hardcoded detectado</td></tr>'}
+</table>
+
+<h2>CSS variables (raw)</h2>
+<table>
+<tr><th>Variável</th><th>Valores</th><th>Arquivo</th></tr>
+{"".join(rows_raw_vars) or '<tr><td colspan="3" class="muted">Nenhuma CSS variable detectada</td></tr>'}
+</table>
+</body>
+</html>
+"""
+    path.write_text(doc, encoding='utf-8')
 
 
 def write_json(path: Path, data: dict):
@@ -561,6 +776,21 @@ def write_markdown(path: Path, inventory: dict):
         lines.append("- Nenhum arquivo especial de tema detectado")
     lines.append("")
 
+    lines.append("## Theme coverage (dark mode)")
+    lines.append("")
+    tc = inventory.get("theme_coverage", {})
+    lines.append(f"- **dark_mode_strategy**: `{tc.get('dark_mode_strategy')}`")
+    lines.append(f"- **css_var_driven_colors_in_config**: {tc.get('css_var_driven_colors_in_config', 0)}")
+    hardcoded = tc.get("hardcoded_literal_colors_in_config") or []
+    lines.append(f"- **hardcoded_literal_colors_in_config**: {', '.join(hardcoded) if hardcoded else 'nenhuma'}")
+    lines.append(f"- **files_with_unpaired_hardcoded_neutrals**: {tc.get('files_with_unpaired_hardcoded_neutrals', 0)}")
+    if tc.get("top_risk_files"):
+        lines.append("")
+        lines.append("Arquivos com classes de cor neutra literal (`bg-white`, `bg-zinc-900`, etc.) sem par `dark:` no mesmo agrupamento:")
+        for item in tc["top_risk_files"][:20]:
+            lines.append(f"- `{item['file']}` — {item['unpaired_count']}x — {', '.join(item['classes'][:8])}")
+    lines.append("")
+
     lines.append("## Visual hotspots")
     lines.append("")
     if inventory["visual_hotspots"]:
@@ -634,6 +864,7 @@ def main():
     health_out = output_dir / 'design-system-health.md'
     design_tokens_out = output_dir / 'design-tokens.json'
     foundation_out = output_dir / 'ui-foundation-report.md'
+    palette_preview_out = output_dir / 'palette-preview.html'
 
     files = collect_files(input_dir)
     class_counter = Counter()
@@ -651,10 +882,17 @@ def main():
     component_name_to_files = defaultdict(set)
     components_catalog = []
     component_semantics = []
+    theme_coverage_risks_by_file = {}
 
     for file_path in files:
         text = read_text(file_path)
         rel = file_path.relative_to(input_dir).as_posix()
+
+        unpaired_neutrals = []
+        for chunk in extract_class_chunks(text):
+            unpaired_neutrals.extend(find_unpaired_hardcoded_neutrals(chunk))
+        if unpaired_neutrals:
+            theme_coverage_risks_by_file[rel] = Counter(unpaired_neutrals)
 
         tokens = extract_tailwind_tokens(text)
         if tokens:
@@ -755,6 +993,46 @@ def main():
         key=lambda item: (-item["count"], item["component"])
     )
 
+    theme_coverage_files = sorted(
+        [
+            {
+                "file": rel,
+                "unpaired_count": sum(counter.values()),
+                "classes": [f"{cls} x{qty}" for cls, qty in counter.most_common(15)],
+            }
+            for rel, counter in theme_coverage_risks_by_file.items()
+        ],
+        key=lambda item: (-item["unpaired_count"], item["file"])
+    )
+    dark_mode_strategies = sorted({
+        item["dark_mode_strategy"] for item in theme_files
+        if isinstance(item, dict) and item.get("dark_mode_strategy")
+    })
+    hardcoded_config_color_entries = [
+        {"file": item.get("file"), **entry}
+        for item in theme_files if isinstance(item, dict)
+        for entry in (item.get("hardcoded_literal_colors") or [])
+    ]
+    css_var_driven_color_entries = [
+        {"file": item.get("file"), **entry}
+        for item in theme_files if isinstance(item, dict)
+        for entry in (item.get("css_var_driven_color_entries") or [])
+    ]
+    hardcoded_config_colors = sorted({entry["key"] for entry in hardcoded_config_color_entries})
+    css_var_driven_color_count = sum(
+        item.get("css_var_driven_colors", 0) for item in theme_files if isinstance(item, dict)
+    )
+    theme_coverage = {
+        "dark_mode_strategy": dark_mode_strategies[0] if len(dark_mode_strategies) == 1 else (dark_mode_strategies or None),
+        "css_var_driven_colors_in_config": css_var_driven_color_count,
+        "css_var_driven_color_entries": css_var_driven_color_entries,
+        "hardcoded_literal_colors_in_config": hardcoded_config_colors,
+        "hardcoded_literal_color_entries": hardcoded_config_color_entries,
+        "files_with_unpaired_hardcoded_neutrals": len(theme_coverage_files),
+        "total_unpaired_hardcoded_neutrals": sum(item["unpaired_count"] for item in theme_coverage_files),
+        "top_risk_files": theme_coverage_files[:40],
+    }
+
     inventory = {
         "root": str(input_dir),
         "summary": {
@@ -784,6 +1062,7 @@ def main():
         "components_catalog": components_catalog_sorted,
         "component_name_collisions": component_name_collisions,
         "component_semantics": sorted(component_semantics, key=lambda item: (item["component"], item["file"])),
+        "theme_coverage": theme_coverage,
     }
     inventory["design_tokens"] = extract_tailwind_design_tokens(theme_files, css_vars)
     inventory["health_report"] = build_health_report(inventory)
@@ -918,6 +1197,22 @@ def main():
         lines.append("[nenhum estado visual detectado]")
     lines.append("")
 
+    lines.append("=== THEME COVERAGE (dark mode) ===")
+    tc = inventory.get("theme_coverage", {})
+    lines.append(f"dark_mode_strategy: {tc.get('dark_mode_strategy')}")
+    lines.append(f"css_var_driven_colors_in_config: {tc.get('css_var_driven_colors_in_config', 0)}")
+    hardcoded = tc.get("hardcoded_literal_colors_in_config") or []
+    lines.append(f"hardcoded_literal_colors_in_config: {', '.join(hardcoded) if hardcoded else '[nenhuma]'}")
+    lines.append(f"files_with_unpaired_hardcoded_neutrals: {tc.get('files_with_unpaired_hardcoded_neutrals', 0)}")
+    lines.append(f"total_unpaired_hardcoded_neutrals: {tc.get('total_unpaired_hardcoded_neutrals', 0)}")
+    if tc.get("top_risk_files"):
+        lines.append("top_risk_files:")
+        for item in tc["top_risk_files"][:20]:
+            lines.append(f"  - {item['file']}: {item['unpaired_count']}x — {', '.join(item['classes'][:8])}")
+    else:
+        lines.append("top_risk_files: [nenhum]")
+    lines.append("")
+
     lines.append("=== HEALTH REPORT ===")
     for key, value in inventory["health_report"].get("scorecard", {}).items():
         lines.append(f"{key}: {value}")
@@ -939,6 +1234,7 @@ def main():
     write_markdown(md_out, inventory)
     write_health_markdown(health_out, inventory)
     write_foundation_markdown(foundation_out, inventory)
+    write_palette_preview_html(palette_preview_out, inventory)
     print(f"Design system map gerado em: {output_file}")
     print(f"Inventário JSON gerado em: {json_out}")
     print(f"Catálogo de componentes gerado em: {catalog_out}")
@@ -946,6 +1242,7 @@ def main():
     print(f"Health Markdown gerado em: {health_out}")
     print(f"Design tokens JSON gerado em: {design_tokens_out}")
     print(f"UI Foundation report gerado em: {foundation_out}")
+    print(f"Palette preview HTML gerado em: {palette_preview_out}")
 
 if __name__ == '__main__':
     main()

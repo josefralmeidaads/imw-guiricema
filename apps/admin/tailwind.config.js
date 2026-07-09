@@ -11,25 +11,36 @@ module.exports = {
         // Paleta neutra do dashboard (ver docs/admin-conteudo-imw.html) — o admin
         // é um painel de gestão, não a vitrine pública, então NÃO reaproveita a
         // paleta "igreja" (dourado/pergaminho) do apps/site.
-        bg: '#FAFAFA',
-        surface: '#FFFFFF',
-        border: '#E4E4E7',
-        muted: '#71717A',
-        subtle: '#F4F4F5',
-        success: '#16A34A',
-        warning: '#D97706',
-        danger: '#DC2626',
+        //
+        // bg/surface/border/muted/subtle/success/warning/danger/info/ink
+        // resolvem para CSS variables (ver src/index.css) que trocam de valor
+        // sob `.dark` — assim qualquer tela que use esses tokens já herda o
+        // tema ativo automaticamente, sem precisar de `dark:` manual por
+        // componente (causa raiz do bug descrito em
+        // specs/admin-theme-toggle-sidebar.md, seção "Abertos/pendências":
+        // várias telas não ganharam `dark:` na primeira rodada).
+        bg: 'rgb(var(--bg) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        border: 'rgb(var(--border) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        subtle: 'rgb(var(--subtle) / <alpha-value>)',
+        success: 'rgb(var(--success) / <alpha-value>)',
+        warning: 'rgb(var(--warning) / <alpha-value>)',
         // Badge de tipo "Evento" (ver docs/admin-conteudo-imw.html,
         // .badge-event) — não existia token azul no admin até o módulo de
         // conteúdo precisar dele.
-        info: '#2563EB',
+        danger: 'rgb(var(--danger) / <alpha-value>)',
+        info: 'rgb(var(--info) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)', // texto principal
         // O @imw/ui-kit é compartilhado entre site e admin: seus componentes
         // (Button, Badge, Card, Skeleton, EmptyState, ErrorFallback) referenciam
         // as classes `ink`/`gold`/`terracotta`/`parchment`/`sage` no CSS deles.
         // Cada app define os PRÓPRIOS valores para esses tokens (é assim que o
         // mesmo componente rende com identidade visual diferente por app) — aqui
         // eles apontam para a paleta neutra do admin em vez da paleta do site.
-        ink: '#18181B', // texto principal — mesmo valor de --ink no mockup de referência
+        // gold/terracotta/parchment/sage continuam fixos (hex): só aparecem no
+        // Button das telas de auth (login/cadastro), que têm tema escuro fixo
+        // por design e não reagem ao toggle global — ver apps/admin/CLAUDE.md.
         gold: '#D97706', // usado por Button variant="primary" (ex.: ações secundárias de destaque)
         terracotta: '#18181B', // usado por Button variant="secondary" — é o CTA "escuro" do mockup (bg-ink/texto branco)
         parchment: '#FFFFFF', // texto claro sobre fundo escuro (Button secondary/ghost)
