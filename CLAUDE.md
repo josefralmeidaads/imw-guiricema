@@ -32,6 +32,29 @@ Este RBAC é reforçado nos dois lados: guard de rota no front (`apps/admin`) e 
 - Antes de implementar uma feature grande, escrever um spec curto em `specs/`.
 - PRs não devem misturar mudanças de mais de um app sem necessidade.
 
+## Design system
+Use tokens semânticos sempre que possível; evite cores fixas em componentes reutilizáveis (`packages/ui-kit` e qualquer componente compartilhado entre módulos/apps).
+
+Não usar em componentes compartilhados:
+- `bg-white`;
+- `text-black`;
+- `text-white` sem contexto controlado;
+- `bg-zinc-*` / `text-zinc-*` / `border-zinc-*`;
+- `border-ink/10`, `border-ink/15`, `border-ink/20`;
+- `text-ink/40`, `text-ink/50`, `text-ink/60`;
+- `placeholder:text-ink/40`.
+
+Prefira:
+- `bg-bg` (fundo de página);
+- `bg-surface` (card/header/sidebar/input);
+- `text-ink` (texto principal);
+- `text-muted` (texto secundário);
+- `border-border`;
+- `hover:bg-subtle`;
+- `placeholder:text-muted`.
+
+Cada app resolve esses nomes de token com seus próprios valores em `tailwind.config.js` — `apps/admin` via CSS variables que trocam sob `.dark` (ver `apps/admin/CLAUDE.md`), `apps/site` com valores fixos (sem toggle de tema). Ver `packages/ui-kit/CLAUDE.md` e a skill `theme-tokens-dark-mode` antes de tocar em componente compartilhado.
+
 ## Ícones
 Lucide (`lucide-react`) em todo o front — não misturar com emoji, Font Awesome ou outro set. Tamanho e `strokeWidth` padronizados (ver `apps/admin/CLAUDE.md`). Única exceção: o logo oficial do Google (4 cores) no botão de login/cadastro com Google em `apps/admin` — ver `apps/admin/CLAUDE.md`.
 
