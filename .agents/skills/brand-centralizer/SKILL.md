@@ -44,11 +44,14 @@ Busque em todos os arquivos `.tsx`, `.ts` por imports diretos de imagens de logo
 
 ```
 import X from '@/assets/login/...'
-import X from '@/assets/icons_banks/...'
+import X from '@/assets/partners/...'
 import X from '@/assets/...'
 ```
 
-Filtre apenas imports que são de imagens usadas como brand/logo (SVG, PNG, WebP de logo). Ignore ícones de banco de terceiros (santander, itau, etc.) — estes ficam na importação direta por serem assets de parceiros externos.
+Filtre apenas imports que são de imagens usadas como brand/logo (SVG, PNG, WebP de logo) da marca
+principal do projeto. Ignore ícones de parceiros/provedores externos (ex.: logo do Google no botão
+de OAuth, patrocinador, selo de terceiro) — estes ficam na importação direta por serem assets de
+marcas que o projeto não controla.
 
 Agrupe por variante:
 - `principal` — logo horizontal completo usado em headers e login
@@ -61,10 +64,10 @@ Agrupe por variante:
 // Para trocar um logo em todo o portal: substitua o arquivo no import abaixo.
 // Nenhum outro arquivo precisa ser alterado — todos os componentes importam daqui.
 
-import logoDiretoPrincipal from '@/assets/login/logo_direto_para-voce_principal.svg'
-import logoDiretoReduzido from '@/assets/login/logo_direto_reduzido_para voce_principal.svg'
+import logoPrincipal from '@/assets/brand/logo-principal.svg'
+import logoReduzido from '@/assets/brand/logo-reduzido.svg'
 
-export { logoDiretoPrincipal, logoDiretoReduzido }
+export { logoPrincipal, logoReduzido }
 ```
 
 Adapte os nomes e paths conforme os assets encontrados no projeto.
@@ -75,18 +78,20 @@ Para cada arquivo que importa diretamente um asset de logo de marca:
 
 **Antes:**
 ```ts
-import logoDireto from '@/assets/login/logo_direto_para-voce_principal.svg'
+import logo from '@/assets/login/logo-principal.svg'
 ```
 
 **Depois:**
 ```ts
-import { logoDiretoPrincipal as logoDireto } from '@/assets/brand'
+import { logoPrincipal as logo } from '@/assets/brand'
 ```
 
 Regras obrigatórias:
 - Preserve o nome da variável local com `as` — não altere o JSX
 - Não altere `className`, `width`, `height`, `style`, `alt` nas tags `<img>`
-- Não migre ícones de bancos/parceiros externos (bari, bradesco, itau, etc.) — estes são assets de terceiros e ficam no import direto
+- Não migre ícones de parceiros/provedores externos (ex.: logo oficial do Google no botão de
+  OAuth — ver `apps/admin/CLAUDE.md`, seção "Ícones") — estes são assets de marcas de terceiros e
+  ficam no import direto
 
 ---
 
@@ -94,8 +99,8 @@ Regras obrigatórias:
 
 Após criar/atualizar:
 
-1. `npm run typecheck` ou `tsc --noEmit`
-2. `npm run build`
+1. `pnpm --filter <app> typecheck` ou `tsc --noEmit`
+2. `pnpm --filter <app> build`
 3. Confirme que nenhum componente ficou com import direto de asset de logo de marca
 
 ---
@@ -108,7 +113,7 @@ Para trocar o logo principal em todo o portal:
 1. Coloque o novo arquivo em src/assets/login/ (ou outra pasta)
 2. Abra src/assets/brand.ts
 3. Altere o caminho no import correspondente:
-   import logoDiretoPrincipal from '@/assets/login/NOVO_ARQUIVO.svg'
+   import logoPrincipal from '@/assets/brand/NOVO_ARQUIVO.svg'
 4. Salve — todos os headers, cards e páginas usarão o novo logo
 ```
 

@@ -201,6 +201,8 @@ def detect_text_signals(root: Path) -> Dict[str, object]:
         "components_ui": [],
         "websocket": [],
     }
+    zod_files: List[str] = []
+    yup_files: List[str] = []
 
     patterns = {
         "authApi": re.compile(r"\bauthApi\.(get|post|put|patch|delete)\b"),
@@ -226,14 +228,22 @@ def detect_text_signals(root: Path) -> Dict[str, object]:
                 if len(examples[key]) < 10:
                     examples[key].append(rel)
 
+        if patterns["zod"].search(text):
+            zod_files.append(rel)
+        if patterns["yup"].search(text):
+            yup_files.append(rel)
+
         if "/pages/" in rel or "\\pages\\" in rel:
             counters["pages_files"] += 1
         if "/components/" in rel or "\\components\\" in rel:
             counters["components_files"] += 1
 
+    yup_zod_overlap_files = sorted(set(zod_files) & set(yup_files))
+
     return {
         "counters": dict(counters),
         "examples": examples,
+        "yup_zod_overlap_files": yup_zod_overlap_files,
         "files_scanned": len(files),
     }
 
@@ -277,7 +287,11 @@ def infer_summary(
     return summary
 
 
-def build_warnings(summary: Dict[str, object], package_signals: Optional[Dict[str, object]]) -> List[str]:
+def build_warnings(
+    summary: Dict[str, object],
+    package_signals: Optional[Dict[str, object]],
+    text_signals: Optional[Dict[str, object]] = None,
+) -> List[str]:
     warnings: List[str] = []
 
     if summary["react_found"] and not summary["typescript_found"]:
@@ -286,6 +300,20 @@ def build_warnings(summary: Dict[str, object], package_signals: Optional[Dict[st
         warnings.append("Tailwind detectado sem PostCSS explícito; vale validar pipeline CSS.")
     if summary["rhf_found"] and not (summary["zod_found"] or summary["yup_found"]):
         warnings.append("React Hook Form detectado sem schema validation explícita por Zod/Yup.")
+    if summary["zod_found"] and summary["yup_found"]:
+        overlap = (text_signals or {}).get("yup_zod_overlap_files") or []
+        if overlap:
+            warnings.append(
+                "Zod e Yup usados no MESMO arquivo em "
+                f"{len(overlap)} caso(s) (ex.: {', '.join(overlap[:5])}) — "
+                "provável duplicidade/migração incompleta; o projeto padroniza schemas em "
+                "packages/shared (Zod), Yup não deveria coexistir na mesma validação."
+            )
+        else:
+            warnings.append(
+                "Zod e Yup detectados no mesmo escopo (arquivos diferentes) — confirmar se é "
+                "migração em andamento; o padrão do projeto é Zod via packages/shared/schemas."
+            )
     if summary["shadcn_usage_found"] and not summary["components_json_found"]:
         warnings.append("Uso aparente de components/ui sem components.json detectado.")
     if not summary["eslint_found"]:
@@ -433,6 +461,14 @@ def write_markdown(
         lines.append(f"- `{key}`: {counters[key]}")
     lines.append("")
 
+    overlap = text_signals.get("yup_zod_overlap_files") or []
+    if overlap:
+        lines.append("## Zod + Yup no mesmo arquivo")
+        lines.append("")
+        for item in overlap:
+            lines.append(f"- `{item}`")
+        lines.append("")
+
     lines.append("## Examples")
     lines.append("")
     examples = text_signals["examples"]
@@ -518,7 +554,7 @@ def main() -> None:
         existing_configs,
     )
     strengths = build_strengths(summary)
-    warnings = build_warnings(summary, package_signals)
+    warnings = build_warnings(summary, package_signals, text_signals)
 
     payload = {
         "root": str(input_dir),
