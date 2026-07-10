@@ -10,6 +10,8 @@ import {
 export type UserRole =
   'content_admin' | 'financial_manager' | 'super_admin' | 'user_music'
 
+export type UserGender = 'masculino' | 'feminino'
+
 @Entity('user')
 export class UserEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -39,6 +41,18 @@ export class UserEntity {
 
   @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
   lastLoginAt!: Date | null
+
+  // Formato E.164 BR (+55DDD9XXXXXXXX) — ver
+  // packages/shared/schemas/user.ts, brazilianPhoneE164Schema. Opcional;
+  // sem ele, essa pessoa é pulada no envio de WhatsApp da escala (ver
+  // specs/escalacoes-whatsapp-notificacao.md).
+  @Column({ type: 'varchar', nullable: true })
+  phone!: string | null
+
+  // Usado só pra saudação da mensagem de WhatsApp da escala
+  // ("meu querido"/"minha querida") — ver spec acima.
+  @Column({ type: 'varchar', nullable: true })
+  gender!: UserGender | null
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date

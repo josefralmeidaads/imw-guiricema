@@ -36,18 +36,19 @@ Para cada função de cada rodada, dentre os candidatos que passam nas duas regr
 ## Fallback quando as regras de anti-repetição não deixam ninguém elegível
 Pool de 1 pessoa apta a uma função, ou toda a rodada anterior já "gastou" todo mundo apto: as regras de anti-repetição **relaxam na ordem inversa** (primeiro relaxa "entre rodadas", depois — só em pool de exatamente 1 — relaxa também "dentro da rodada") em vez de travar a geração. Nunca lançar erro por causa de repetição forçada; erro (`400`) só quando não existe **nenhum** candidato apto à função (pool vazio pra aquela capacidade).
 
-## Pareamento inicial da 1ª rodada (opcional)
-No passo de confirmação antes de gerar, o editor pode escolher explicitamente quem faz Projeção e quem faz Stories **só na 1ª rodada** do mês (`roundIndex === 0`) — ex.: "Gabriel em Stories, José em Projeção". Não é uma restrição do mês inteiro:
+## Pareamento inicial (opcional)
+No passo de confirmação antes de gerar, o editor pode escolher explicitamente quem faz Projeção e quem faz Stories **nas primeiras N rodadas** do mês (`roundIndex < initialPairingRoundCount`, default 1) — ex.: "Gabriel em Stories, José em Projeção, por 2 rodadas". Não é uma restrição do mês inteiro:
 
-- Da 2ª rodada em diante, o algoritmo decide sozinho, com as mesmas regras de anti-repetição/recência/seed acima — sem nenhum caso especial de código; `ultimaAparicao` já reflete o resultado real da 1ª rodada, então a 2ª rodada trata quem foi pareado exatamente como trataria qualquer outra pessoa.
-- As duas pessoas escolhidas precisam ser diferentes e cada uma precisa ter capacidade pra função escolhida — violar qualquer uma das duas lança `InvalidInitialPairingError` (400). O schema Zod (`scheduleInitialPairingSchema`) já barra "mesma pessoa" antes de chegar na regra pura; a regra pura valida de novo (defesa em profundidade, e pra quem chamar `gerarEscalaMensal` direto em teste sem passar pelo schema).
-- Implementação: `input.initialPairing?.[scheduleFunction]` só é consultado quando `roundIndex === 0`; se presente e válido, usa esse `userId` direto, pulando `escolherCandidato()` inteiramente pra essa função nessa rodada.
+- Da rodada seguinte em diante (`roundIndex >= initialPairingRoundCount`), o algoritmo decide sozinho, com as mesmas regras de anti-repetição/recência/seed acima — sem nenhum caso especial de código; `ultimaAparicao` já reflete o resultado real das rodadas pareadas, então a próxima rodada trata quem foi pareado exatamente como trataria qualquer outra pessoa.
+- As duas pessoas escolhidas precisam ser diferentes e cada uma precisa ter capacidade pra função escolhida — em **todas** as rodadas pareadas, não só a primeira. Violar qualquer uma das duas lança `InvalidInitialPairingError` (400). O schema Zod (`scheduleInitialPairingSchema`) já barra "mesma pessoa" antes de chegar na regra pura; a regra pura valida de novo (defesa em profundidade, e pra quem chamar `gerarEscalaMensal` direto em teste sem passar pelo schema).
+- `initialPairingRoundCount` (default `1`) só tem efeito quando `initialPairing` é informado — campo isolado, não interfere com sábado excepcional nem capacidade.
+- Implementação: `input.initialPairing?.[scheduleFunction]` só é consultado quando `roundIndex < (input.initialPairingRoundCount ?? 1)`; se presente e válido, usa esse `userId` direto, pulando `escolherCandidato()` inteiramente pra essa função nessa rodada. Única mudança de condição — nenhuma outra bifurcação de código.
 
 ## Pseudocódigo da regra pura
 Recebe o histórico prévio já resolvido pelo use case (nunca faz I/O):
 
 ```
-function gerarEscalaMensal({ mes, ano, pool, capacidades, historico, sabadosExtras, pareamentoInicial, seed }):
+function gerarEscalaMensal({ mes, ano, pool, capacidades, historico, sabadosExtras, pareamentoInicial, pareamentoInicialRodadas = 1, seed }):
   sextas = listarSextasDoMes(mes, ano)
   assignments = []
   ultimaAparicao = construirUltimaAparicao(historico)  // Map<userId, roundFridayDate>
@@ -59,7 +60,7 @@ function gerarEscalaMensal({ mes, ano, pool, capacidades, historico, sabadosExtr
     for function of ['media_projection', 'media_stories']:
       candidatos = pool.filter(p => capacidadePermite(capacidades[p], function))
 
-      pinado = indiceRodada == 0 ? pareamentoInicial?.[function] : null
+      pinado = indiceRodada < pareamentoInicialRodadas ? pareamentoInicial?.[function] : null
       if pinado:
         if escaladosNaRodada.has(pinado): throw InvalidInitialPairingError('same-person')
         if !candidatos.some(p => p.userId == pinado): throw InvalidInitialPairingError('capability', function)
@@ -110,4 +111,4 @@ Quando Louvor/Vocal for implementado, ele reaproveita esta mesma regra pura pass
 - [ ] O fallback de relaxamento nunca lança erro por repetição forçada — só por pool vazio de verdade?
 - [ ] Capacidade (`both`/`projection_only`/`stories_only`) é respeitada ao montar o pool de candidatos de cada função?
 - [ ] Existe teste cobrindo: pool de 1 (mesma pessoa sempre), pool de 2 (alternância emergente), pool de 3+ com capacidades mistas, sábado excepcional, e reprodutibilidade do seed (mesmo input → mesmo output)?
-- [ ] Pareamento inicial (se tocado) só é lido em `roundIndex === 0`, valida capacidade e "mesma pessoa nas duas funções", e não introduz nenhuma bifurcação de código nas rodadas seguintes?
+- [ ] Pareamento inicial (se tocado) só é lido em `roundIndex < initialPairingRoundCount` (default 1), valida capacidade e "mesma pessoa nas duas funções" em toda rodada pareada, e não introduz nenhuma bifurcação de código nas rodadas seguintes?

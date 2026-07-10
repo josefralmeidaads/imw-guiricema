@@ -1,4 +1,4 @@
-import type { UserRole } from '@imw/shared'
+import type { UserGender, UserRole } from '@imw/shared'
 
 /**
  * Formato de resposta de `GET /admin/users` (ver
@@ -15,4 +15,7 @@ export interface AdminUserDto {
   role: UserRole | null
   isActive: boolean
   lastLoginAt: string | null
+  // E.164 BR — ver specs/escalacoes-whatsapp-notificacao.md.
+  phone: string | null
+  gender: UserGender | null
 }

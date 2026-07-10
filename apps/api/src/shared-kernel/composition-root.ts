@@ -15,6 +15,7 @@ import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-ca
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { UpdateUserProfileUseCase } from '../modules/auth/application/use-cases/update-user-profile.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
 import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bcrypt-password-hasher'
 import { GoogleOAuth2IdTokenVerifier } from '../modules/auth/infrastructure/security/google-oauth2-id-token-verifier'
@@ -38,7 +39,10 @@ import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/applicatio
 import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
 import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
+import { SchedulePdfRenderer } from '../modules/escalacoes/infrastructure/export/schedule-pdf-renderer'
+import { LocalPdfStorageAdapter } from '../modules/escalacoes/infrastructure/storage/local-pdf-storage.adapter'
 import {
   ScheduleAssignmentTypeOrmRepository,
   SchedulePersonCapabilityTypeOrmRepository,
@@ -104,6 +108,9 @@ import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upl
 import { LocalImageStorageAdapter } from '../modules/uploads/infrastructure/storage/local-image-storage.adapter'
 import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
 import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
+import { TwilioWhatsAppAdapter } from './infrastructure/twilio-whatsapp.adapter'
+import { UnconfiguredWhatsAppSenderAdapter } from './infrastructure/unconfigured-whatsapp-sender.adapter'
+import type { WhatsAppSenderPort } from './services/whatsapp-sender.port'
 import { WebSocketJobRegistry } from './websocket/websocket-job-registry'
 
 /**
@@ -173,6 +180,7 @@ export function registerRoutes(
     new ListUsersUseCase(userRepository),
     new UpdateUserRoleUseCase(userRepository),
     new CreateUserUseCase(userRepository, passwordHasher),
+    new UpdateUserProfileUseCase(userRepository),
   )
   registerUserManagementRoutes(app, tokenService, userManagementController)
 
@@ -347,6 +355,22 @@ export function registerRoutes(
   const scheduleCapabilityRepository =
     new SchedulePersonCapabilityTypeOrmRepository(dataSource)
 
+  // WhatsApp (ver specs/escalacoes-whatsapp-notificacao.md, "Decisão: por
+  // que Twilio") — sem as 3 variáveis, cai no adapter "não configurado" pra
+  // não derrubar o boot da API inteira (o SDK do Twilio valida o Account
+  // SID no construtor).
+  const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID
+  const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN
+  const twilioWhatsAppFrom = process.env.TWILIO_WHATSAPP_FROM
+  const whatsAppSender: WhatsAppSenderPort =
+    twilioAccountSid && twilioAuthToken && twilioWhatsAppFrom
+      ? new TwilioWhatsAppAdapter(
+          twilioAccountSid,
+          twilioAuthToken,
+          twilioWhatsAppFrom,
+        )
+      : new UnconfiguredWhatsAppSenderAdapter()
+
   const scheduleAssignmentController = new ScheduleAssignmentController(
     new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
@@ -364,6 +388,13 @@ export function registerRoutes(
     new ImportScheduleAssignmentsUseCase(
       scheduleAssignmentRepository,
       userDirectoryPort,
+    ),
+    new NotifyScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      new SchedulePdfRenderer(),
+      new LocalPdfStorageAdapter(),
+      whatsAppSender,
     ),
   )
   const escalacoesExportController = new EscalacoesExportController(

@@ -9,6 +9,7 @@ import type {
   CreateRefreshTokenInput,
   CreateUserInput,
   RefreshTokenRepository,
+  UpdateUserProfileInput,
   UserRepository,
 } from '../../modules/auth/domain/repositories/auth.repository'
 import type {
@@ -79,6 +80,8 @@ export class FakeUserRepository implements UserRepository {
       role: input.role,
       isActive: true,
       lastLoginAt: null,
+      phone: input.phone ?? null,
+      gender: input.gender ?? null,
     }
     this.users.set(user.id, user)
     return user
@@ -100,6 +103,19 @@ export class FakeUserRepository implements UserRepository {
       throw new NotFoundError(`Usuário ${id} não encontrado`)
     }
     const updated = { ...user, role }
+    this.users.set(id, updated)
+    return updated
+  }
+
+  async updateProfile(
+    id: string,
+    input: UpdateUserProfileInput,
+  ): Promise<User> {
+    const user = this.users.get(id)
+    if (!user) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    const updated = { ...user, phone: input.phone, gender: input.gender }
     this.users.set(id, updated)
     return updated
   }

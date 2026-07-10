@@ -1,5 +1,6 @@
 import type {
   CreateScheduleAssignmentDto,
+  NotifyScheduleWhatsAppResult,
   ScheduleCapabilityAssignment,
   ScheduleInitialPairing,
   UpdateScheduleAssignmentDto,
@@ -13,6 +14,7 @@ import {
   deleteScheduleAssignmentRequest,
   fetchScheduleAssignments,
   generateMonthlyScheduleRequest,
+  notifyScheduleWhatsAppRequest,
   updateScheduleAssignmentRequest,
 } from '../api'
 import type { ScheduleAssignmentDto } from '../types'
@@ -39,7 +41,12 @@ export interface UseScheduleAssignmentsResult {
     extraSaturdayDates: Date[],
     overwrite: boolean,
     initialPairing: ScheduleInitialPairing | undefined,
+    initialPairingRoundCount: number,
   ) => Promise<void>
+  notifyWhatsApp: (
+    month: number,
+    year: number,
+  ) => Promise<NotifyScheduleWhatsAppResult[]>
 }
 
 /**
@@ -160,6 +167,7 @@ export function useScheduleAssignments(
       extraSaturdayDates: Date[],
       overwrite: boolean,
       initialPairing: ScheduleInitialPairing | undefined,
+      initialPairingRoundCount: number,
     ): Promise<void> => {
       try {
         await generateMonthlyScheduleRequest({
@@ -169,6 +177,7 @@ export function useScheduleAssignments(
           extraSaturdayDates,
           overwrite,
           initialPairing,
+          initialPairingRoundCount,
         })
         reload()
         toast({
@@ -220,6 +229,36 @@ export function useScheduleAssignments(
     [reload],
   )
 
+  const notifyWhatsApp = useCallback(
+    async (
+      targetMonth: number,
+      targetYear: number,
+    ): Promise<NotifyScheduleWhatsAppResult[]> => {
+      try {
+        const results = await notifyScheduleWhatsAppRequest(
+          targetMonth,
+          targetYear,
+        )
+        const sent = results.filter((r) => r.status === 'sent').length
+        const skipped = results.filter((r) => r.status === 'skipped').length
+        const errored = results.filter((r) => r.status === 'error').length
+        toast({
+          title: 'Envio de WhatsApp concluído',
+          description: `${sent} enviada(s), ${skipped} pulada(s), ${errored} com erro.`,
+        })
+        return results
+      } catch {
+        toast({
+          variant: 'destructive',
+          title: 'Erro ao enviar WhatsApp',
+          description: 'Não foi possível iniciar o envio. Tente novamente.',
+        })
+        throw new Error('notify-schedule-whatsapp-failed')
+      }
+    },
+    [],
+  )
+
   return {
     assignments,
     status,
@@ -229,5 +268,6 @@ export function useScheduleAssignments(
     deleteAssignment,
     deleteManyAssignments,
     generateSchedule,
+    notifyWhatsApp,
   }
 }

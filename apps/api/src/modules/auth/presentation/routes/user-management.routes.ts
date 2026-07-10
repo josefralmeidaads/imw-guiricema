@@ -1,6 +1,8 @@
 import {
   type CreateUserDto,
   createUserSchema,
+  type UpdateUserProfileDto,
+  updateUserProfileSchema,
   type UpdateUserRoleDto,
   updateUserRoleSchema,
 } from '@imw/shared'
@@ -52,5 +54,14 @@ export function registerUserManagementRoutes(
       schema: { params: idParamSchema, body: updateUserRoleSchema },
     },
     (request, reply) => controller.updateRole(request, reply),
+  )
+
+  app.patch<{ Params: { id: string }; Body: UpdateUserProfileDto }>(
+    '/admin/users/:id/profile',
+    {
+      preHandler: superAdminPreHandler,
+      schema: { params: idParamSchema, body: updateUserProfileSchema },
+    },
+    (request, reply) => controller.updateProfile(request, reply),
   )
 }

@@ -15,7 +15,6 @@
     "seed": "tsx src/database/seeds/seed.ts"
   },
   "dependencies": {
-    "tsx": "^4.16.0",
     "@fastify/cookie": "^9.4.0",
     "@fastify/cors": "^9.0.0",
     "@fastify/helmet": "^11.1.0",
@@ -36,9 +35,12 @@
     "google-auth-library": "^10.9.0",
     "ioredis": "^5.4.0",
     "jsonwebtoken": "^9.0.2",
+    "pdfkit": "^0.19.1",
     "pg": "^8.12.0",
     "pino": "^9.3.0",
     "reflect-metadata": "^0.2.2",
+    "tsx": "^4.16.0",
+    "twilio": "^6.0.2",
     "typeorm": "^0.3.20",
     "zod": "^3.23.0"
   },
@@ -46,6 +48,7 @@
     "@types/bcrypt": "^5.0.2",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.13.0",
+    "@types/pdfkit": "^0.17.6",
     "@vitest/coverage-v8": "^2.0.0",
     "jszip": "^3.10.1",
     "typescript": "^5.5.0",

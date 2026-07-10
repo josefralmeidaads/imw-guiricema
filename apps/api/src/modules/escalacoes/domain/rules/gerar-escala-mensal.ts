@@ -28,12 +28,16 @@ export interface GerarEscalaMensalInput {
   /** Datas de sábado excepcionais — ver
    *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Sábado excepcional". */
   extraSaturdayDates?: readonly Date[]
-  /** Pareamento inicial opcional — quem faz cada função só na 1ª rodada
-   *  (`roundIndex === 0`) do mês gerado. Da 2ª rodada em diante o rodízio
-   *  automático decide normalmente a partir do resultado real da 1ª rodada,
-   *  sem nenhum caso especial adicional — ver
+  /** Pareamento inicial opcional — quem faz cada função nas primeiras
+   *  `initialPairingRoundCount` rodadas do mês gerado. Da rodada seguinte em
+   *  diante o rodízio automático decide normalmente a partir do resultado
+   *  real das rodadas pareadas, sem nenhum caso especial adicional — ver
    *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Pareamento inicial". */
   initialPairing?: Partial<Record<ScheduleFunction, string>> | undefined
+  /** Quantas rodadas consecutivas (a partir da 1ª, índice 0) repetem
+   *  `initialPairing` — default 1 (só a 1ª rodada). Sem efeito se
+   *  `initialPairing` não for informado. */
+  initialPairingRoundCount?: number | undefined
 }
 
 export interface EscalaAssignment {
@@ -171,8 +175,11 @@ export function gerarEscalaMensal(
         throw new EmptyRotationPoolError(scheduleFunction)
       }
 
+      const pairedRoundCount = input.initialPairingRoundCount ?? 1
       const pinnedUserId =
-        roundIndex === 0 ? input.initialPairing?.[scheduleFunction] : undefined
+        roundIndex < pairedRoundCount
+          ? input.initialPairing?.[scheduleFunction]
+          : undefined
 
       let userId: string
       if (pinnedUserId) {

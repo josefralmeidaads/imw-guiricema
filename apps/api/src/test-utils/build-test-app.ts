@@ -19,6 +19,7 @@ import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-ca
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { UpdateUserProfileUseCase } from '../modules/auth/application/use-cases/update-user-profile.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
 import type {
   RefreshToken,
@@ -37,6 +38,7 @@ import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/applicatio
 import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
 import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
 import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
 import { ScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/schedule-assignment.controller'
@@ -76,7 +78,9 @@ import {
   FakeUserRepository,
 } from './fakes/auth.fakes'
 import {
+  FakeFileStoragePort,
   FakeScheduleAssignmentRepository,
+  FakeSchedulePdfRenderer,
   FakeSchedulePersonCapabilityRepository,
   FakeUserDirectoryPort,
 } from './fakes/escalacoes.fakes'
@@ -88,6 +92,7 @@ import {
   FakeSpreadsheetStorageAdapter,
   FakeWorshipServiceRepository,
 } from './fakes/financeiro.fakes'
+import { FakeWhatsAppSenderPort } from './fakes/shared-kernel.fakes'
 import { FakeImageStorageAdapter } from './fakes/uploads.fakes'
 
 export interface BuildTestAppOptions {
@@ -115,6 +120,9 @@ export interface TestApp {
   scheduleAssignmentRepository: FakeScheduleAssignmentRepository
   userDirectoryPort: FakeUserDirectoryPort
   scheduleCapabilityRepository: FakeSchedulePersonCapabilityRepository
+  schedulePdfRenderer: FakeSchedulePdfRenderer
+  scheduleFileStorage: FakeFileStoragePort
+  whatsAppSender: FakeWhatsAppSenderPort
 }
 
 /**
@@ -168,6 +176,7 @@ export async function buildTestApp(
     new ListUsersUseCase(userRepository),
     new UpdateUserRoleUseCase(userRepository),
     new CreateUserUseCase(userRepository, passwordHasher),
+    new UpdateUserProfileUseCase(userRepository),
   )
 
   const worshipServiceRepository = new FakeWorshipServiceRepository()
@@ -229,6 +238,9 @@ export async function buildTestApp(
   const userDirectoryPort = new FakeUserDirectoryPort()
   const scheduleCapabilityRepository =
     new FakeSchedulePersonCapabilityRepository()
+  const schedulePdfRenderer = new FakeSchedulePdfRenderer()
+  const scheduleFileStorage = new FakeFileStoragePort()
+  const whatsAppSender = new FakeWhatsAppSenderPort()
   const scheduleAssignmentController = new ScheduleAssignmentController(
     new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
@@ -246,6 +258,13 @@ export async function buildTestApp(
     new ImportScheduleAssignmentsUseCase(
       scheduleAssignmentRepository,
       userDirectoryPort,
+    ),
+    new NotifyScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      schedulePdfRenderer,
+      scheduleFileStorage,
+      whatsAppSender,
     ),
   )
   const escalacoesExportController = new EscalacoesExportController(
@@ -318,5 +337,8 @@ export async function buildTestApp(
     scheduleAssignmentRepository,
     userDirectoryPort,
     scheduleCapabilityRepository,
+    schedulePdfRenderer,
+    scheduleFileStorage,
+    whatsAppSender,
   }
 }

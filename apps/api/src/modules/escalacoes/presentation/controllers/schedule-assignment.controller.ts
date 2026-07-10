@@ -1,6 +1,7 @@
 import type {
   CreateScheduleAssignmentDto,
   GenerateMonthlyScheduleDto,
+  NotifyScheduleWhatsAppDto,
   ScheduleMonthYearQuery,
   UpdateScheduleAssignmentDto,
 } from '@imw/shared'
@@ -13,6 +14,7 @@ import type { GenerateMonthlyScheduleUseCase } from '../../application/use-cases
 import type { ImportScheduleAssignmentsUseCase } from '../../application/use-cases/import-schedule-assignments.use-case'
 import type { ListEligibleUsersUseCase } from '../../application/use-cases/list-eligible-users.use-case'
 import type { ListScheduleAssignmentsUseCase } from '../../application/use-cases/list-schedule-assignments.use-case'
+import type { NotifyScheduleWhatsAppUseCase } from '../../application/use-cases/notify-schedule-whatsapp.use-case'
 import type { UpdateScheduleAssignmentUseCase } from '../../application/use-cases/update-schedule-assignment.use-case'
 import type { UpdateScheduleAssignmentInput } from '../../domain/repositories/schedule-assignment.repository'
 import { scheduleAssignmentToHttp } from '../mappers/to-http'
@@ -26,6 +28,7 @@ export class ScheduleAssignmentController {
     private readonly generateUseCase: GenerateMonthlyScheduleUseCase,
     private readonly listEligibleUsersUseCase: ListEligibleUsersUseCase,
     private readonly importUseCase: ImportScheduleAssignmentsUseCase,
+    private readonly notifyWhatsAppUseCase: NotifyScheduleWhatsAppUseCase,
   ) {}
 
   list = async (
@@ -85,6 +88,7 @@ export class ScheduleAssignmentController {
       extraSaturdayDates: request.body.extraSaturdayDates,
       overwrite: request.body.overwrite,
       initialPairing: request.body.initialPairing,
+      initialPairingRoundCount: request.body.initialPairingRoundCount,
     })
     reply.status(201).send(assignments.map(scheduleAssignmentToHttp))
   }
@@ -115,5 +119,21 @@ export class ScheduleAssignmentController {
       created: result.created.map(scheduleAssignmentToHttp),
       errors: result.errors,
     })
+  }
+
+  notifyWhatsApp = async (
+    request: FastifyRequest<{ Body: NotifyScheduleWhatsAppDto }>,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    // Só a camada de apresentação conhece protocolo/host da requisição —
+    // mesmo padrão de UploadController (ver
+    // specs/escalacoes-whatsapp-notificacao.md, "Fluxo de envio").
+    const baseUrl = `${request.protocol}://${request.hostname}`
+    const results = await this.notifyWhatsAppUseCase.execute({
+      month: request.body.month,
+      year: request.body.year,
+      baseUrl,
+    })
+    reply.send(results)
   }
 }

@@ -89,6 +89,11 @@ export const generateMonthlyScheduleSchema = z.object({
   overwrite: z.boolean().default(false),
   // Opcional — ver scheduleInitialPairingSchema acima.
   initialPairing: scheduleInitialPairingSchema.optional(),
+  // Quantas rodadas consecutivas (a partir da 1ª) repetem o `initialPairing`
+  // informado antes do rodízio automático retomar — default 1 (só a 1ª
+  // rodada, comportamento original). Sem efeito se `initialPairing` não for
+  // informado. Ver spec, "Pareamento inicial da 1ª rodada".
+  initialPairingRoundCount: z.number().int().min(1).max(12).default(1),
 })
 export type GenerateMonthlyScheduleDto = z.infer<
   typeof generateMonthlyScheduleSchema
@@ -113,4 +118,32 @@ export const scheduleMonthYearQuerySchema = z.object({
 })
 export type ScheduleMonthYearQuery = z.infer<
   typeof scheduleMonthYearQuerySchema
+>
+
+/** POST .../notify-whatsapp — ver specs/escalacoes-whatsapp-notificacao.md.
+ *  Mesmo formato de mês/ano da geração; sem payload adicional, o backend
+ *  decide quem recebe a partir da escala já gerada daquele período. */
+export const notifyScheduleWhatsAppSchema = z.object({
+  month: z.number().int().min(1).max(12),
+  year: z.number().int().min(2000).max(2100),
+})
+export type NotifyScheduleWhatsAppDto = z.infer<
+  typeof notifyScheduleWhatsAppSchema
+>
+
+export const notifyScheduleWhatsAppResultStatusSchema = z.enum([
+  'sent',
+  'skipped',
+  'error',
+])
+export const notifyScheduleWhatsAppResultSchema = z.object({
+  userId: z.string().uuid(),
+  userName: z.string(),
+  status: notifyScheduleWhatsAppResultStatusSchema,
+  // Preenchido em 'skipped' (ex.: "sem telefone cadastrado") e 'error'
+  // (mensagem original do Twilio) — nunca em 'sent'.
+  reason: z.string().optional(),
+})
+export type NotifyScheduleWhatsAppResult = z.infer<
+  typeof notifyScheduleWhatsAppResultSchema
 >

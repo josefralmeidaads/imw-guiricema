@@ -19,6 +19,8 @@ function buildUser(overrides: Partial<User> = {}): User {
     role: 'content_admin',
     isActive: true,
     lastLoginAt: null,
+    phone: null,
+    gender: null,
     ...overrides,
   }
 }
@@ -289,5 +291,98 @@ describe('PATCH /admin/users/:id/role', () => {
     expect(response.statusCode).toBe(200)
     const updated = await userRepository.findById(superAdminB.id)
     expect(updated?.role).toBe('content_admin')
+  })
+})
+
+describe('PATCH /admin/users/:id/profile', () => {
+  it('retorna 403 quando quem chama não é super_admin', async () => {
+    const target = buildUser({ role: 'user_music' })
+    const { app, tokenService } = await buildTestApp({ users: [target] })
+    const token = tokenService.signAccessToken({
+      sub: randomUUID(),
+      role: 'content_admin',
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/admin/users/${target.id}/profile`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { phone: '+5532998509807', gender: 'masculino' },
+    })
+
+    expect(response.statusCode).toBe(403)
+  })
+
+  it('atualiza telefone e gênero quando chamado por um super_admin', async () => {
+    const target = buildUser({ role: 'user_music' })
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [target, superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/admin/users/${target.id}/profile`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { phone: '+5532998509807', gender: 'masculino' },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const updated = await userRepository.findById(target.id)
+    expect(updated?.phone).toBe('+5532998509807')
+    expect(updated?.gender).toBe('masculino')
+  })
+
+  it('retorna 400 quando o telefone não está no formato BR válido', async () => {
+    const target = buildUser({ role: 'user_music' })
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const { app, tokenService } = await buildTestApp({
+      users: [target, superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/admin/users/${target.id}/profile`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { phone: '32998509807', gender: 'masculino' },
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
+
+  it('permite limpar telefone/gênero enviando null', async () => {
+    const target = buildUser({
+      role: 'user_music',
+      phone: '+5532998509807',
+      gender: 'masculino',
+    })
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [target, superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/admin/users/${target.id}/profile`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { phone: null, gender: null },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const updated = await userRepository.findById(target.id)
+    expect(updated?.phone).toBeNull()
+    expect(updated?.gender).toBeNull()
   })
 })

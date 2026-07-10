@@ -48,6 +48,7 @@ export default function MidiaSchedulePage() {
     deleteAssignment,
     deleteManyAssignments,
     generateSchedule,
+    notifyWhatsApp,
   } = useScheduleAssignments(selectedMonth, selectedYear)
 
   const eligibleUsers = useEligibleUsers()
@@ -70,6 +71,7 @@ export default function MidiaSchedulePage() {
         status={status}
         reload={reload}
         deleteManyAssignments={deleteManyAssignments}
+        notifyWhatsApp={() => notifyWhatsApp(selectedMonth, selectedYear)}
         month={selectedMonth}
         year={selectedYear}
       />
@@ -96,6 +98,7 @@ export default function MidiaSchedulePage() {
           extraSaturdayDates,
           overwrite,
           initialPairing,
+          initialPairingRoundCount,
         ) =>
           generateSchedule(
             selectedMonth,
@@ -104,6 +107,7 @@ export default function MidiaSchedulePage() {
             extraSaturdayDates,
             overwrite,
             initialPairing,
+            initialPairingRoundCount,
           )
         }
       />

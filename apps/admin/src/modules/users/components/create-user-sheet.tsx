@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   type CreateUserDto,
   createUserSchema,
+  type UserGender,
   type UserRole,
 } from '@imw/shared'
 import {
@@ -24,11 +25,21 @@ import axios from 'axios'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
+import { e164ToPhoneInput, phoneInputToE164 } from '../lib/phone-mask'
+
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'content_admin', label: 'Admin de conteúdo' },
   { value: 'financial_manager', label: 'Tesouraria' },
   { value: 'super_admin', label: 'Super admin' },
   { value: 'user_music', label: 'Mídia' },
+]
+
+/** Sentinela pro Select — Radix não aceita `value=""` num SelectItem, e
+ *  gênero é opcional (ver specs/escalacoes-whatsapp-notificacao.md). */
+const GENDER_NOT_INFORMED = '__not_informed__'
+const GENDER_OPTIONS: { value: UserGender; label: string }[] = [
+  { value: 'masculino', label: 'Masculino' },
+  { value: 'feminino', label: 'Feminino' },
 ]
 
 const DEFAULT_VALUES: CreateUserDto = {
@@ -162,6 +173,67 @@ export function CreateUserSheet({
                   </SelectTrigger>
                   <SelectContent>
                     {ROLE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="new-user-phone">
+              Telefone (WhatsApp) — opcional
+            </Label>
+            <Controller
+              control={control}
+              name="phone"
+              render={({ field }) => (
+                <Input
+                  id="new-user-phone"
+                  inputMode="tel"
+                  placeholder="(99) 9 9999-9999"
+                  value={field.value ? e164ToPhoneInput(field.value) : ''}
+                  onChange={(event) => {
+                    const digits = event.target.value
+                      .replace(/\D/g, '')
+                      .slice(0, 11)
+                    field.onChange(
+                      digits ? phoneInputToE164(digits) : undefined,
+                    )
+                  }}
+                />
+              )}
+            />
+            {errors.phone ? (
+              <p className="text-sm text-danger">{errors.phone.message}</p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="new-user-gender">Gênero — opcional</Label>
+            <Controller
+              control={control}
+              name="gender"
+              render={({ field }) => (
+                <Select
+                  value={field.value ?? GENDER_NOT_INFORMED}
+                  onValueChange={(value) =>
+                    field.onChange(
+                      value === GENDER_NOT_INFORMED ? undefined : value,
+                    )
+                  }
+                >
+                  <SelectTrigger id="new-user-gender">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={GENDER_NOT_INFORMED}>
+                      Não informado
+                    </SelectItem>
+                    {GENDER_OPTIONS.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>

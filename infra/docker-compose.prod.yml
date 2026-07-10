@@ -72,6 +72,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env de /opt/imw-guiricema}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID no .env de /opt/imw-guiricema}
       PORT: "3000"
+      # Opcionais (sem :?): ausência não derruba a API inteira, só a feature
+      # de notificação de escala por WhatsApp falha isolada (ver
+      # specs/escalacoes-whatsapp-notificacao.md, regra de "erro isolado").
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
     # Loopback-only: ver nota de design no topo do arquivo.
     ports: ["127.0.0.1:3000:3000"]
     volumes: ["financeiro_uploads:/app/apps/api/uploads/financeiro"]

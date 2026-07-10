@@ -22,6 +22,9 @@ presentation/  → controllers Fastify, rotas, middlewares
 - Upload/processamento pesado (planilha) nunca processa de forma síncrona na request — sempre via fila BullMQ, progresso via WebSocket.
 - `strict: true` no `tsconfig.json` — sem exceção, sem `any` implícito.
 
+## Capacidades técnicas genéricas em `shared-kernel/`
+Além de erros/middlewares HTTP, `shared-kernel/services` guarda ports técnicos reaproveitáveis por mais de um módulo (ex.: `WhatsAppSenderPort`, implementação real `shared-kernel/infrastructure/twilio-whatsapp.adapter.ts` — ver a skill `whatsapp-schedule-notification`). A composição da mensagem/regra de negócio de quem usa a capacidade continua no módulo dono (hoje só `escalacoes`) — `shared-kernel` nunca decide O QUE mandar, só COMO mandar.
+
 ## Observabilidade e confiabilidade
 - Logging estruturado com `requestId` correlacionando toda a cadeia de uma requisição.
 - Error handler global mapeando exceções de domínio para status HTTP corretos, nunca vazando stack trace em produção.

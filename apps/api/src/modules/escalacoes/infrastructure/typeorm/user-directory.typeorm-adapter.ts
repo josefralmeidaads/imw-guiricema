@@ -1,8 +1,9 @@
-import type { DataSource } from 'typeorm'
+import { type DataSource, In } from 'typeorm'
 
 import { UserEntity } from '../../../../database/entities/user.entity'
 import type {
   ActiveUserMusic,
+  UserContact,
   UserDirectoryPort,
 } from '../../domain/services/user-directory.port'
 
@@ -22,5 +23,18 @@ export class UserDirectoryTypeOrmAdapter implements UserDirectoryPort {
       order: { createdAt: 'ASC', name: 'ASC' },
     })
     return users.map((user) => ({ id: user.id, name: user.name }))
+  }
+
+  async findContactsByIds(userIds: string[]): Promise<UserContact[]> {
+    if (userIds.length === 0) return []
+    const users = await this.dataSource.getRepository(UserEntity).find({
+      where: { id: In(userIds) },
+    })
+    return users.map((user) => ({
+      id: user.id,
+      name: user.name,
+      phone: user.phone,
+      gender: user.gender,
+    }))
   }
 }
