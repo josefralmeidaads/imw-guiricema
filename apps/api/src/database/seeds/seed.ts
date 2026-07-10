@@ -13,9 +13,9 @@ import type { MonthlyReportExpenseBreakdownRaw } from '../entities/monthly-repor
  * carousel) sem precisar importar planilha manualmente. Ver guard logo no
  * início de seed().
  *
- * IMPORTANTE: os 3 usuários abaixo (email/senha/role) são usados pela suíte
+ * IMPORTANTE: os 4 usuários abaixo (email/senha/role) são usados pela suíte
  * E2E Playwright (apps/admin/e2e/helpers/auth.ts, SEED_USERS) — não altere
- * essas 3 linhas. Pode adicionar usuários novos além deles.
+ * essas 4 linhas. Pode adicionar usuários novos além deles.
  */
 
 /** Tabelas de domínio truncadas por `--reset` — uma única query, CASCADE cobre as FKs. */
@@ -29,6 +29,8 @@ const DOMAIN_TABLES = [
   'carousel_image',
   'post',
   'analytics_summary',
+  'schedule_assignment',
+  'schedule_person_capability',
   'refresh_token',
   'user',
 ] as const
@@ -299,7 +301,8 @@ async function seedUsers(): Promise<void> {
       -- senha de todos os usuários de seed: 'dev12345' (só ambiente local, ver comentário acima)
       (gen_random_uuid(), 'Admin Geral', 'admin@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'super_admin', true),
       (gen_random_uuid(), 'Maria Conteúdo', 'conteudo@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'content_admin', true),
-      (gen_random_uuid(), 'José Tesoureiro', 'tesouraria@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'financial_manager', true)
+      (gen_random_uuid(), 'José Tesoureiro', 'tesouraria@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'financial_manager', true),
+      (gen_random_uuid(), 'Pedro Mídia', 'midia@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'user_music', true)
     ON CONFLICT (email) DO NOTHING;
   `)
 }

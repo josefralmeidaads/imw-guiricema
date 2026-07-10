@@ -10,18 +10,21 @@ Sistema web da 1ª Igreja Wesleyana de Guiricema/MG: site público (notícias/ev
 
 ## Apps e pacotes
 - `apps/site` — vitrine pública (ver `apps/site/CLAUDE.md`)
-- `apps/admin` — login + dashboard, 2 perfis internos (ver `apps/admin/CLAUDE.md`)
+- `apps/admin` — login + dashboard, 3 perfis internos (ver `apps/admin/CLAUDE.md`)
 - `apps/api` — backend Fastify, Clean Architecture (ver `apps/api/CLAUDE.md`)
 - `packages/shared` — contratos compartilhados: schemas Zod + tipos (ver `packages/shared/CLAUDE.md`)
 - `packages/ui-kit` — componentes Shadcn reaproveitados entre site e admin
 - `infra` — deploy de produção: docker-compose, reverse proxy, pipeline de CD (ver `infra/CLAUDE.md`)
 
-## Os 3 perfis de usuário do sistema
+## Os 4 perfis de usuário do sistema
 | Perfil | Onde acessa | O que faz |
 |---|---|---|
 | Visitante (sem login) | `apps/site` | Lê notícias e eventos, navega no carousel |
 | `content_admin` | `apps/admin` | CRUD de posts/eventos, upload de imagens, gestão do carousel |
 | `financial_manager` | `apps/admin` (área restrita) | CRUD de lançamentos financeiros (importação de planilha **ou** lançamento manual), relatórios mensais, dízimos |
+| `user_music` | `apps/admin` (área restrita) | Perfil de menor privilégio — só acessa o menu Escalações (submenu Mídia): visualiza a escala e baixa a planilha, sem editar |
+
+`super_admin` (não listado acima) é o superset: acesso total a todos os módulos, incluindo aprovação de cadastros e criação direta de usuário.
 
 Este RBAC é reforçado nos dois lados: guard de rota no front (`apps/admin`) e middleware de autorização no back (`apps/api`). Nunca confiar só no front.
 

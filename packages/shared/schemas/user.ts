@@ -4,6 +4,9 @@ export const userRoleSchema = z.enum([
   'content_admin',
   'financial_manager',
   'super_admin',
+  // Role de menor privilégio do sistema — acesso só ao menu Escalações
+  // (submenu Mídia), ver specs/escalacoes-midia-rodizio.md.
+  'user_music',
 ])
 export type UserRole = z.infer<typeof userRoleSchema>
 

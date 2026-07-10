@@ -10,7 +10,9 @@ import { login, SEED_USERS } from '../helpers/auth'
  * token rotaciona a cada uso, ver auth-context.tsx).
  */
 test.describe('RBAC — visibilidade do menu por perfil', () => {
-  test('content_admin não vê Financeiro nem Usuários', async ({ page }) => {
+  test('content_admin não vê Financeiro nem Usuários, mas vê Escalações', async ({
+    page,
+  }) => {
     await login(
       page,
       SEED_USERS.contentAdmin.email,
@@ -19,10 +21,12 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     await expect(page.locator('a[href="/conteudo"]')).toBeVisible()
     await expect(page.locator('a[href="/financeiro"]')).toHaveCount(0)
     await expect(page.locator('a[href="/usuarios"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/escalacoes/midia"]')).toBeVisible()
+    await expect(page.locator('a[href="/escalacoes/louvor"]')).toBeVisible()
     await page.screenshot({ path: 'e2e/screenshots/menu-content-admin.png' })
   })
 
-  test('financial_manager vê Financeiro mas não Conteúdo nem Usuários', async ({
+  test('financial_manager vê Financeiro mas não Conteúdo, Usuários nem Escalações', async ({
     page,
   }) => {
     await login(
@@ -33,16 +37,34 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     await expect(page.locator('a[href="/financeiro"]')).toBeVisible()
     await expect(page.locator('a[href="/conteudo"]')).toHaveCount(0)
     await expect(page.locator('a[href="/usuarios"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/escalacoes/midia"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/escalacoes/louvor"]')).toHaveCount(0)
     await page.screenshot({
       path: 'e2e/screenshots/menu-financial-manager.png',
     })
   })
 
-  test('super_admin vê todos os itens do menu', async ({ page }) => {
+  test('super_admin vê todos os itens do menu, incluindo Escalações', async ({
+    page,
+  }) => {
     await login(page, SEED_USERS.superAdmin.email, SEED_USERS.superAdmin.password)
     await expect(page.locator('a[href="/conteudo"]')).toBeVisible()
     await expect(page.locator('a[href="/financeiro"]')).toBeVisible()
     await expect(page.locator('a[href="/usuarios"]')).toBeVisible()
+    await expect(page.locator('a[href="/escalacoes/midia"]')).toBeVisible()
+    await expect(page.locator('a[href="/escalacoes/louvor"]')).toBeVisible()
     await page.screenshot({ path: 'e2e/screenshots/menu-super-admin.png' })
+  })
+
+  test('user_music só vê Escalações — menor privilégio do sistema', async ({
+    page,
+  }) => {
+    await login(page, SEED_USERS.userMusic.email, SEED_USERS.userMusic.password)
+    await expect(page.locator('a[href="/conteudo"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/financeiro"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/usuarios"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/escalacoes/midia"]')).toBeVisible()
+    await expect(page.locator('a[href="/escalacoes/louvor"]')).toBeVisible()
+    await page.screenshot({ path: 'e2e/screenshots/menu-user-music.png' })
   })
 })

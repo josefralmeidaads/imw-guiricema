@@ -31,6 +31,22 @@ import { GetContentFreshnessUseCase } from '../modules/content-freshness/applica
 import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
 import { ContentFreshnessController } from '../modules/content-freshness/presentation/controllers/content-freshness.controller'
 import { registerContentFreshnessRoutes } from '../modules/content-freshness/presentation/routes/content-freshness.routes'
+import { CreateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-schedule-assignment.use-case'
+import { DeleteScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-schedule-assignment.use-case'
+import { ExportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-schedule-assignments.use-case'
+import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/application/use-cases/generate-monthly-schedule.use-case'
+import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
+import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
+import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
+import {
+  ScheduleAssignmentTypeOrmRepository,
+  SchedulePersonCapabilityTypeOrmRepository,
+  UserDirectoryTypeOrmAdapter,
+} from '../modules/escalacoes/infrastructure/typeorm'
+import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
+import { ScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/schedule-assignment.controller'
+import { registerEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/escalacoes.routes'
 import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/create-monthly-report.use-case'
 import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
@@ -318,6 +334,46 @@ export function registerRoutes(
     importJobController,
     importJobRepository,
     wsRegistry,
+  )
+
+  // escalacoes — menu Escalações > Mídia (Projeção/Stories), ver
+  // specs/escalacoes-midia-rodizio.md e a skill escala-rodizio-mensal.
+  // Leitura aceita content_admin/super_admin/user_music; escrita
+  // (criar/editar/excluir/gerar) só content_admin/super_admin.
+  const scheduleAssignmentRepository = new ScheduleAssignmentTypeOrmRepository(
+    dataSource,
+  )
+  const userDirectoryPort = new UserDirectoryTypeOrmAdapter(dataSource)
+  const scheduleCapabilityRepository =
+    new SchedulePersonCapabilityTypeOrmRepository(dataSource)
+
+  const scheduleAssignmentController = new ScheduleAssignmentController(
+    new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
+    new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
+    new DeleteScheduleAssignmentUseCase(scheduleAssignmentRepository),
+    new ListScheduleAssignmentsUseCase(scheduleAssignmentRepository),
+    new GenerateMonthlyScheduleUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      scheduleCapabilityRepository,
+    ),
+    new ListEligibleUsersUseCase(
+      userDirectoryPort,
+      scheduleCapabilityRepository,
+    ),
+    new ImportScheduleAssignmentsUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+    ),
+  )
+  const escalacoesExportController = new EscalacoesExportController(
+    new ExportScheduleAssignmentsUseCase(scheduleAssignmentRepository),
+  )
+  registerEscalacoesRoutes(
+    app,
+    tokenService,
+    scheduleAssignmentController,
+    escalacoesExportController,
   )
 
   // analytics — POST /analytics/track (semi-pública) e GET /analytics/summary

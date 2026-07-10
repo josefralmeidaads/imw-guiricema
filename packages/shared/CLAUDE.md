@@ -12,4 +12,5 @@ Mudança aqui é mudança de contrato — afeta `apps/site`, `apps/admin` e `app
 ## Schemas principais
 - `schemas/post.ts` — `Post`, `CarouselImage`
 - `schemas/financeiro.ts` — `WorshipService`, `TitheEntry`, `ServiceExpense`, `MonthlyReport`. **O mesmo schema valida tanto o payload do formulário de lançamento manual quanto o resultado do parser de planilha** — não criar um schema "de importação" separado de um schema "de formulário".
-- `schemas/user.ts` — `User`, roles
+- `schemas/escalacoes.ts` — `ScheduleAssignment` (escala de Mídia: Projeção/Stories). **O mesmo schema valida tanto uma linha gerada pelo rodízio automático quanto um lançamento manual** — mesma filosofia do financeiro, só o campo `source` diferencia a origem. Ver `specs/escalacoes-midia-rodizio.md` e a skill `escala-rodizio-mensal`.
+- `schemas/user.ts` — `User`, roles (inclui `user_music`, o role de menor privilégio — só acessa o menu Escalações)
