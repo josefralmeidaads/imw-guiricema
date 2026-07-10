@@ -2,11 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  /* Canais RGB (sem função rgb()) para permitir modificador de opacidade do
+     Tailwind (ex.: bg-success/10) nas cores ligadas a tema — ver
+     tailwind.config.js, onde cada token consome `rgb(var(--x) / <alpha-value>)`.
+     Valores batem com os `dark:zinc-*`/`dark:emerald-*`/`dark:rose-*` já
+     usados manualmente em dashboard-layout.tsx, sidebar e dashboard-section.tsx,
+     para não gerar divergência visual com o que já foi testado via Playwright. */
+  :root {
+    --bg: 250 250 250;
+    --surface: 255 255 255;
+    --border: 228 228 231;
+    --muted: 113 113 122;
+    --subtle: 244 244 245;
+    --success: 22 163 74;
+    --warning: 217 119 6;
+    --danger: 220 38 38;
+    --info: 37 99 235;
+    --ink: 24 24 27;
+  }
+
+  .dark {
+    --bg: 9 9 11;
+    --surface: 24 24 27;
+    --border: 39 39 42;
+    --muted: 161 161 170;
+    --subtle: 39 39 42;
+    --success: 52 211 153;
+    --warning: 251 191 36;
+    --danger: 251 113 133;
+    --info: 96 165 250;
+    --ink: 250 250 250;
+  }
+}
+
 html {
   -webkit-font-smoothing: antialiased;
 }
 
 body {
-  background: #fafafa;
-  color: #18181b;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
 }

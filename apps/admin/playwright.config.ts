@@ -42,8 +42,15 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
+  // Um subdiretório dentro do `test-results/` padrão ficou preso com um lock
+  // do SO (provavelmente indexação/AV do Windows sobre `Documents`) depois
+  // de uma inspeção manual de trace — nem `rm -rf` nem rename conseguiram
+  // limpar. A task interna "clear output" do Playwright trava
+  // indefinidamente tentando apagar essa pasta antes de todo run. Aponta pra
+  // um diretório novo pra não depender de conseguir limpar o antigo.
+  outputDir: './test-results-e2e',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://localhost:5174',
     headless: false,
     viewport: null,
     launchOptions: {
@@ -66,14 +73,27 @@ export default defineConfig({
   retries: 1,
   projects: [
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      // `channel: 'msedge'` usa o Edge instalado no Windows (não um browser
+      // baixado pelo Playwright) — pedido explícito do usuário, testes
+      // sempre visíveis no Edge, não no Chromium genérico.
+      name: 'edge',
+      use: { ...devices['Desktop Edge'], channel: 'msedge' },
     },
   ],
   webServer: {
     command: 'pnpm dev',
-    url: 'http://localhost:5173',
+    url: 'http://localhost:5174',
     reuseExistingServer: true,
     timeout: 30_000,
+    // `apps/admin/.env.local` aponta VITE_API_URL pro IP da rede local (ver
+    // acesso do celular) — bom pra isso, ruim pro E2E: a sessão depende do
+    // cookie httpOnly de refresh sobrevivendo a um reload completo
+    // (page.goto), e um cookie setado por 192.168.2.184 não é enviado numa
+    // requisição vinda de localhost:5174 (SameSite trata host diferente,
+    // mesmo sem mudar de porta, como "site" diferente) — login funciona
+    // (o Set-Cookie da resposta não depende de SameSite), mas a restauração
+    // de sessão em /auth/refresh após reload falha silenciosamente. Força
+    // localhost aqui, só para o servidor de dev do E2E.
+    env: { VITE_API_URL: 'http://localhost:3000' },
   },
 })

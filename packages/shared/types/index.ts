@@ -1,5 +1,6 @@
 export * from '../schemas/analytics'
 export * from '../schemas/content-freshness'
+export * from '../schemas/escalacoes'
 export * from '../schemas/financeiro'
 export * from '../schemas/import-job'
 export * from '../schemas/post'

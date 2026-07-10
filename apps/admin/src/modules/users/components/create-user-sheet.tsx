@@ -28,6 +28,7 @@ const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'content_admin', label: 'Admin de conteúdo' },
   { value: 'financial_manager', label: 'Tesouraria' },
   { value: 'super_admin', label: 'Super admin' },
+  { value: 'user_music', label: 'Mídia' },
 ]
 
 const DEFAULT_VALUES: CreateUserDto = {

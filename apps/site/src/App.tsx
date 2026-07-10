@@ -15,8 +15,11 @@ const EventsCarousel = lazy(() => import('./features/home/events-carousel'))
 const NewsGrid = lazy(() => import('./features/home/news-grid'))
 
 function SectionSkeleton() {
+  // Mesmo padding vertical das seções reais (py-[5.5rem], ver
+  // carousel-images-strip.tsx/events-carousel.tsx/news-grid.tsx) para não
+  // dar salto de layout quando o chunk lazy troca o fallback pelo conteúdo.
   return (
-    <div className="mx-auto flex max-w-[1180px] gap-4 px-[6vw] py-14">
+    <div className="mx-auto flex max-w-[1180px] gap-4 px-[6vw] py-[5.5rem]">
       <Skeleton className="h-40 w-full" />
     </div>
   )
@@ -42,8 +45,15 @@ export function App() {
         <NewsGrid />
       </Suspense>
 
-      <footer className="bg-ink px-6 py-9 text-center text-sm text-[#9AA1B8]">
-        Igreja Metodista de Guiricema — todos os direitos reservados.
+      <ArchDivider tone="toInk" />
+
+      <footer className="bg-ink px-6 py-10 text-center">
+        <p className="font-mono text-[0.7rem] uppercase tracking-[0.12em] text-gold">
+          Igreja Metodista de Guiricema
+        </p>
+        <p className="mt-2 text-sm text-parchment/70">
+          Guiricema · Minas Gerais — todos os direitos reservados.
+        </p>
       </footer>
     </div>
   )

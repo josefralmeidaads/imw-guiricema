@@ -8,6 +8,7 @@ export const SEED_USERS = {
     email: 'tesouraria@imwguiricema.org.br',
     password: 'dev12345',
   },
+  userMusic: { email: 'midia@imwguiricema.org.br', password: 'dev12345' },
 } as const
 
 export async function login(

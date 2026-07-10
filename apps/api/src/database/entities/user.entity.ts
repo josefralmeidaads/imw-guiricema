@@ -7,7 +7,8 @@ import {
   UpdateDateColumn,
 } from 'typeorm'
 
-export type UserRole = 'content_admin' | 'financial_manager' | 'super_admin'
+export type UserRole =
+  'content_admin' | 'financial_manager' | 'super_admin' | 'user_music'
 
 @Entity('user')
 export class UserEntity {

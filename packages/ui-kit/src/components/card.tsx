@@ -7,7 +7,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
     <div
       ref={ref}
       className={cn(
-        'border-ink/10 overflow-hidden rounded-md border bg-white shadow-sm',
+        'border-border bg-surface overflow-hidden rounded-md border shadow-sm',
         className,
       )}
       {...props}
@@ -46,7 +46,7 @@ export const CardDescription = forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn('text-ink/60 text-sm leading-relaxed', className)}
+    className={cn('text-muted text-sm leading-relaxed', className)}
     {...props}
   />
 ))

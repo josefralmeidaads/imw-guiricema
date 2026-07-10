@@ -1,4 +1,5 @@
 import { Button } from '@imw/ui-kit'
+import { ArrowRight, ChevronDown, Clock3 } from 'lucide-react'
 import {
   type CSSProperties,
   type MouseEvent,
@@ -96,6 +97,7 @@ export function Hero() {
       }}
       onMouseMove={handleMouseMove}
     >
+      <div className="hero-texture" aria-hidden="true" />
       <div className="hero-spotlight" style={spotlightStyle} />
       <div ref={farRef} className="hero-layer hero-layer-far" />
       <div ref={midRef} className="hero-layer hero-layer-mid" />
@@ -115,6 +117,13 @@ export function Hero() {
         ))}
       </div>
 
+      {/*
+        Janela em arco tratada como vitral real: 6 gomos radiais preenchidos
+        (dourado/verde-musgo/terracota, espelhados a partir do centro) em vez
+        de só um contorno — motivo-assinatura mais integrado ao hero (ver
+        apps/site/CLAUDE.md). Coordenadas derivadas do mesmo arco gótico
+        original (centro 100,120 raio 90) para manter o traçado idêntico.
+      */}
       <svg
         className="arch-window"
         viewBox="0 0 200 280"
@@ -122,17 +131,49 @@ export function Hero() {
         aria-hidden="true"
       >
         <path
-          d="M10 280 V120 A90 90 0 0 1 190 120 V280 Z"
-          stroke="#D9A441"
-          strokeWidth={2}
-          opacity={0.55}
+          d="M100,120 L10,120 A90 90 0 0 1 22.06,75 Z"
+          fill="#D9A441"
+          opacity={0.18}
         />
+        <path
+          d="M100,120 L22.06,75 A90 90 0 0 1 55,42.06 Z"
+          fill="#6B8F71"
+          opacity={0.14}
+        />
+        <path
+          d="M100,120 L55,42.06 A90 90 0 0 1 100,30 Z"
+          fill="#B5562F"
+          opacity={0.2}
+        />
+        <path
+          d="M100,120 L100,30 A90 90 0 0 1 145,42.06 Z"
+          fill="#B5562F"
+          opacity={0.2}
+        />
+        <path
+          d="M100,120 L145,42.06 A90 90 0 0 1 177.94,75 Z"
+          fill="#6B8F71"
+          opacity={0.14}
+        />
+        <path
+          d="M100,120 L177.94,75 A90 90 0 0 1 190,120 Z"
+          fill="#D9A441"
+          opacity={0.18}
+        />
+
         <path
           d="M40 280 V130 A60 60 0 0 1 160 130 V280 Z"
           stroke="#6B8F71"
           strokeWidth={1.4}
-          opacity={0.45}
+          opacity={0.4}
         />
+        <path
+          d="M10 280 V120 A90 90 0 0 1 190 120 V280 Z"
+          stroke="#D9A441"
+          strokeWidth={2}
+          opacity={0.6}
+        />
+
         <line
           x1="100"
           y1="40"
@@ -141,6 +182,24 @@ export function Hero() {
           stroke="#D9A441"
           strokeWidth={1}
           opacity={0.35}
+        />
+        <line
+          x1="55"
+          y1="42.06"
+          x2="55"
+          y2="280"
+          stroke="#D9A441"
+          strokeWidth={1}
+          opacity={0.22}
+        />
+        <line
+          x1="145"
+          y1="42.06"
+          x2="145"
+          y2="280"
+          stroke="#D9A441"
+          strokeWidth={1}
+          opacity={0.22}
         />
         <line
           x1="10"
@@ -157,23 +216,65 @@ export function Hero() {
         <span className="hero-rise inline-block font-mono text-[0.72rem] uppercase tracking-[0.12em] text-gold">
           Igreja Metodista de Guiricema
         </span>
-        <h1 className="hero-h1 my-4 max-w-[12ch] font-display text-[clamp(2.4rem,5.4vw,4.4rem)] font-medium leading-[1.05]">
-          Comunidade que celebra, serve e cresce em fé
+        <h1 className="hero-h1 my-5 max-w-[17ch] font-display text-[clamp(2.6rem,6vw,4.9rem)] font-semibold leading-[1.06]">
+          Fé que une. Esperança que transforma.
         </h1>
         <p className="hero-rise-p max-w-[46ch] text-[1.05rem] leading-relaxed text-[#D7D9E6]">
-          Acompanhe os próximos cultos, eventos da comunidade e as notícias da
-          nossa igreja — tudo em um só lugar.
+          Uma família de fé em Guiricema — cultos, estudos bíblicos e ação
+          comunitária que caminham juntos, semana após semana.
         </p>
-        <div className="hero-rise-cta mt-9 flex flex-wrap gap-4">
-          <Button type="button" variant="primary" onClick={scrollToEvents}>
+        <div className="hero-rise-cta mt-9 flex flex-wrap items-center gap-4">
+          <Button
+            type="button"
+            variant="primary"
+            className="gap-2.5 px-8 py-4 text-base"
+            onClick={scrollToEvents}
+          >
             Ver próximos eventos
+            <ArrowRight
+              className="h-4 w-4"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </Button>
           {/* Placeholder: não há página/seção "Sobre a igreja" ainda — sem destino funcional por ora. */}
-          <Button type="button" variant="ghost">
+          <Button type="button" variant="ghost" className="px-8 py-4 text-base">
             Sobre a igreja
           </Button>
         </div>
+        <div className="hero-rise-cta mt-7 inline-flex items-center gap-2 rounded-full border border-gold/30 px-4 py-2 font-mono text-[0.7rem] uppercase tracking-[0.1em] text-gold/90">
+          <Clock3
+            className="h-3.5 w-3.5"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          Cultos aos domingos · 19h
+        </div>
       </div>
+
+      {/*
+        Centralização (left-1/2 + -translate-x-1/2) fica no <button>, estática
+        — a animação de "quicar" vive só no <span> interno, num elemento à
+        parte, para a keyframe (que define `transform: translateY(...)`) não
+        sobrescrever o transform de centralização do botão a cada frame.
+      */}
+      <button
+        type="button"
+        onClick={scrollToEvents}
+        aria-label="Rolar para conhecer a agenda da igreja"
+        className="absolute bottom-7 left-1/2 z-[2] -translate-x-1/2 text-parchment/70 transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+      >
+        <span className="hero-scroll-cue flex flex-col items-center gap-1">
+          <span className="font-mono text-[0.62rem] uppercase tracking-[0.14em]">
+            Role para descobrir
+          </span>
+          <ChevronDown
+            className="h-4 w-4"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+        </span>
+      </button>
     </section>
   )
 }

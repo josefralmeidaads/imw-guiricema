@@ -30,6 +30,17 @@ import { AuthController } from '../modules/auth/presentation/controllers/auth.co
 import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
+import { CreateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-schedule-assignment.use-case'
+import { DeleteScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-schedule-assignment.use-case'
+import { ExportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-schedule-assignments.use-case'
+import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/application/use-cases/generate-monthly-schedule.use-case'
+import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
+import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
+import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
+import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
+import { ScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/schedule-assignment.controller'
+import { registerEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/escalacoes.routes'
 import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/create-monthly-report.use-case'
 import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
@@ -65,6 +76,11 @@ import {
   FakeUserRepository,
 } from './fakes/auth.fakes'
 import {
+  FakeScheduleAssignmentRepository,
+  FakeSchedulePersonCapabilityRepository,
+  FakeUserDirectoryPort,
+} from './fakes/escalacoes.fakes'
+import {
   FakeFinancialAuditLogRepository,
   FakeImportJobRepository,
   FakeImportQueuePort,
@@ -96,6 +112,9 @@ export interface TestApp {
   imageStorage: FakeImageStorageAdapter
   analyticsSummaryRepository: FakeAnalyticsSummaryRepository
   visitCounterPort: FakeVisitCounterAdapter
+  scheduleAssignmentRepository: FakeScheduleAssignmentRepository
+  userDirectoryPort: FakeUserDirectoryPort
+  scheduleCapabilityRepository: FakeSchedulePersonCapabilityRepository
 }
 
 /**
@@ -206,6 +225,33 @@ export async function buildTestApp(
     ),
   )
 
+  const scheduleAssignmentRepository = new FakeScheduleAssignmentRepository()
+  const userDirectoryPort = new FakeUserDirectoryPort()
+  const scheduleCapabilityRepository =
+    new FakeSchedulePersonCapabilityRepository()
+  const scheduleAssignmentController = new ScheduleAssignmentController(
+    new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
+    new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
+    new DeleteScheduleAssignmentUseCase(scheduleAssignmentRepository),
+    new ListScheduleAssignmentsUseCase(scheduleAssignmentRepository),
+    new GenerateMonthlyScheduleUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      scheduleCapabilityRepository,
+    ),
+    new ListEligibleUsersUseCase(
+      userDirectoryPort,
+      scheduleCapabilityRepository,
+    ),
+    new ImportScheduleAssignmentsUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+    ),
+  )
+  const escalacoesExportController = new EscalacoesExportController(
+    new ExportScheduleAssignmentsUseCase(scheduleAssignmentRepository),
+  )
+
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>()
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
@@ -244,6 +290,12 @@ export async function buildTestApp(
   registerExportRoutes(app, tokenService, exportController)
   registerUploadRoutes(app, tokenService, uploadController)
   registerAnalyticsRoutes(app, tokenService, analyticsController)
+  registerEscalacoesRoutes(
+    app,
+    tokenService,
+    scheduleAssignmentController,
+    escalacoesExportController,
+  )
 
   await app.ready()
 
@@ -263,5 +315,8 @@ export async function buildTestApp(
     imageStorage,
     analyticsSummaryRepository,
     visitCounterPort,
+    scheduleAssignmentRepository,
+    userDirectoryPort,
+    scheduleCapabilityRepository,
   }
 }
