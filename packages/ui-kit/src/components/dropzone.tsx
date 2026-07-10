@@ -141,7 +141,7 @@ export function Dropzone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         className={cn(
-          'border-border flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-sm border border-dashed bg-surface px-4 py-6 text-center transition-colors',
+          'border-border bg-surface flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-sm border border-dashed px-4 py-6 text-center transition-colors',
           isDisabled
             ? 'cursor-not-allowed opacity-60'
             : 'hover:border-ink/40 hover:bg-subtle cursor-pointer',

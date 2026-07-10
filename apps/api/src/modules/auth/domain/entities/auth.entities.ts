@@ -1,4 +1,5 @@
-export type UserRole = 'content_admin' | 'financial_manager' | 'super_admin'
+export type UserRole =
+  'content_admin' | 'financial_manager' | 'super_admin' | 'user_music'
 
 export interface User {
   id: string

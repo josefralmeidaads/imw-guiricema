@@ -7,11 +7,14 @@ React 18 + TypeScript + Vite + React Hook Form + Zod + Axios + Shadcn (uso exten
 - `src/modules/auth` — login local, Google OAuth, refresh token, guarda de sessão
 - `src/modules/content` — CRUD de posts/eventos, upload de imagens, gestão do carousel (ver `src/modules/content/CLAUDE.md`)
 - `src/modules/financeiro` — módulo restrito: importação de planilha **e** lançamento manual de dados financeiros, relatórios, dízimos (ver `src/modules/financeiro/CLAUDE.md`)
+- `src/modules/escalacoes` — menu Escalações: rodízio automático + lançamento manual da escala de Mídia (Projeção/Stories); Louvor (Vocal) é placeholder (ver `src/modules/escalacoes/CLAUDE.md`)
 
 ## RBAC no front
 - `RoleGuard` component envolve toda rota de `modules/financeiro` — só renderiza para `role === 'financial_manager' || role === 'super_admin'`.
 - `content_admin` nunca vê o item de menu "Financeiro" — nem escondido no DOM, nem lazy-loaded, para não vazar nem o bundle da rota.
 - Toda call de API do financeiro já está protegida no backend também — o guard do front é UX, não é a barreira de segurança real.
+- `modules/escalacoes` (submenu Mídia) é o único módulo com RBAC assimétrico dentro da própria rota: `content_admin`/`super_admin`/`user_music` todos passam no `RoleGuard`, mas só os dois primeiros veem botão de mutação (checagem de role dentro do componente, não do guard — ver `src/modules/escalacoes/CLAUDE.md`). `user_music` é o role de menor privilégio do sistema — só enxerga este menu.
+- "Escalações" é o primeiro item do sidebar com submenu — `SidebarNavGroup` (`src/components/layout/sidebar/sidebar-nav-group.tsx`) envolve N `SidebarNavItem` filhos, reaproveitando as mesmas classes visuais. Quando o sidebar está colapsado (ícone-only), o grupo fica sempre "aberto" (sem cabeçalho clicável nem chevron, só os ícones dos filhos empilhados) — não há flyout/popover neste MVP.
 
 ## Convenções gerais
 - Formulários sempre com React Hook Form + `zodResolver`, schema sempre importado de `packages/shared/schemas` (nunca redeclarado aqui).

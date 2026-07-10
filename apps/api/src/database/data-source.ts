@@ -14,6 +14,8 @@ import { ImportJobEntity } from './entities/import-job.entity'
 import { MonthlyReportEntity } from './entities/monthly-report.entity'
 import { PostEntity } from './entities/post.entity'
 import { RefreshTokenEntity } from './entities/refresh-token.entity'
+import { ScheduleAssignmentEntity } from './entities/schedule-assignment.entity'
+import { SchedulePersonCapabilityEntity } from './entities/schedule-person-capability.entity'
 import { ServiceExpenseEntity } from './entities/service-expense.entity'
 import { TitheEntryEntity } from './entities/tithe-entry.entity'
 import { UserEntity } from './entities/user.entity'
@@ -25,6 +27,8 @@ import { AddStorageInfoToImportJob1700000000003 } from './migrations/17000000000
 import { AddUpdatedAtToCarouselImage1700000000004 } from './migrations/1700000000004-AddUpdatedAtToCarouselImage'
 import { AddUniqueIndexToAnalyticsSummary1700000000005 } from './migrations/1700000000005-AddUniqueIndexToAnalyticsSummary'
 import { AddOfferingsBreakdownToMonthlyReport1700000000006 } from './migrations/1700000000006-AddOfferingsBreakdownToMonthlyReport'
+import { CreateScheduleAssignmentTable1700000000007 } from './migrations/1700000000007-CreateScheduleAssignmentTable'
+import { CreateSchedulePersonCapabilityTable1700000000008 } from './migrations/1700000000008-CreateSchedulePersonCapabilityTable'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -63,6 +67,8 @@ export const AppDataSource = new DataSource({
     CarouselImageEntity,
     PostEntity,
     AnalyticsSummaryEntity,
+    ScheduleAssignmentEntity,
+    SchedulePersonCapabilityEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -72,5 +78,7 @@ export const AppDataSource = new DataSource({
     AddUpdatedAtToCarouselImage1700000000004,
     AddUniqueIndexToAnalyticsSummary1700000000005,
     AddOfferingsBreakdownToMonthlyReport1700000000006,
+    CreateScheduleAssignmentTable1700000000007,
+    CreateSchedulePersonCapabilityTable1700000000008,
   ],
 })

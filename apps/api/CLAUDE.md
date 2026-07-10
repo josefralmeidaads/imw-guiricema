@@ -4,7 +4,7 @@
 Fastify + TypeScript estrito + TypeORM + PostgreSQL + Redis (cache + BullMQ) + Multer + JWT + Google OAuth. Logging: pino. Docs: `@fastify/swagger` + `@fastify/swagger-ui`. Segurança: `@fastify/helmet`, `@fastify/rate-limit`, `@fastify/cors`.
 
 ## Arquitetura — Clean Architecture por módulo
-Todo módulo de negócio (`auth`, `posts-events`, `uploads`, `financeiro`, `analytics`) segue as mesmas 4 camadas:
+Todo módulo de negócio (`auth`, `posts-events`, `uploads`, `financeiro`, `analytics`, `escalacoes`) segue as mesmas 4 camadas:
 
 ```
 domain/        → entidades, value objects, regras de negócio puras, interfaces de repositório
@@ -18,6 +18,7 @@ presentation/  → controllers Fastify, rotas, middlewares
 - Regra de negócio nunca vaza pro controller. Se uma regra precisa ser testada sem banco, ela pertence ao `domain`.
 - Toda entrada de rota (body, query, params) validada com schema Zod de `packages/shared/schemas` **antes** de chegar no controller — via `fastify-type-provider-zod`.
 - Toda rota financeira exige middleware `requireRole('financial_manager')` — nunca confiar só no guard do front.
+- Rotas de `escalacoes` têm RBAC assimétrico entre leitura e escrita (leitura aceita `user_music` além de `content_admin`/`super_admin`; escrita não) — ver `apps/api/src/modules/escalacoes/CLAUDE.md`.
 - Upload/processamento pesado (planilha) nunca processa de forma síncrona na request — sempre via fila BullMQ, progresso via WebSocket.
 - `strict: true` no `tsconfig.json` — sem exceção, sem `any` implícito.
 

@@ -20,6 +20,13 @@ const FinanceiroPlaceholderPage = lazy(
   () => import('./modules/financeiro/financeiro-page'),
 )
 
+const MidiaSchedulePage = lazy(
+  () => import('./modules/escalacoes/midia-schedule-page'),
+)
+const LouvorPlaceholderPage = lazy(
+  () => import('./modules/escalacoes/louvor-placeholder-page'),
+)
+
 function RouteLoadingFallback() {
   return <div className="p-6 text-sm text-muted">Carregando…</div>
 }
@@ -41,7 +48,12 @@ export function AppRouter() {
       <Route
         element={
           <RoleGuard
-            allow={['content_admin', 'financial_manager', 'super_admin']}
+            allow={[
+              'content_admin',
+              'financial_manager',
+              'super_admin',
+              'user_music',
+            ]}
           >
             <DashboardLayout />
           </RoleGuard>
@@ -74,6 +86,28 @@ export function AppRouter() {
           element={
             <RoleGuard allow={['super_admin']}>
               <UsersPage />
+            </RoleGuard>
+          }
+        />
+
+        <Route
+          path="/escalacoes/midia"
+          element={
+            <RoleGuard allow={['content_admin', 'super_admin', 'user_music']}>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <MidiaSchedulePage />
+              </Suspense>
+            </RoleGuard>
+          }
+        />
+
+        <Route
+          path="/escalacoes/louvor"
+          element={
+            <RoleGuard allow={['content_admin', 'super_admin', 'user_music']}>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <LouvorPlaceholderPage />
+              </Suspense>
             </RoleGuard>
           }
         />

@@ -1,10 +1,20 @@
 import type { UserRole } from '@imw/shared'
-import { FileText, LayoutDashboard, LogOut, Users, Wallet } from 'lucide-react'
+import {
+  CalendarDays,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Mic2,
+  Projector,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../modules/auth/auth-context'
 import { useSidebarStore } from '../../store/sidebar.store'
 import { Sidebar } from './sidebar/sidebar'
+import { SidebarNavGroup } from './sidebar/sidebar-nav-group'
 import { SidebarNavItem } from './sidebar/sidebar-nav-item'
 import { SidebarTrigger } from './sidebar/sidebar-trigger'
 import { ThemeToggle } from './theme-toggle'
@@ -13,12 +23,14 @@ const ROLE_LABELS: Record<UserRole, string> = {
   content_admin: 'Admin de conteúdo',
   financial_manager: 'Tesouraria',
   super_admin: 'Super admin',
+  user_music: 'Mídia',
 }
 
 const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   content_admin: 'Sem acesso ao módulo financeiro.',
   financial_manager: 'Acesso ao módulo financeiro.',
   super_admin: 'Acesso total ao sistema.',
+  user_music: 'Acesso só à escala de Mídia (Projeção/Stories).',
 }
 
 const PAGE_TITLES: Record<string, string> = {
@@ -26,6 +38,8 @@ const PAGE_TITLES: Record<string, string> = {
   '/conteudo': 'Notícias & Eventos',
   '/financeiro': 'Financeiro',
   '/usuarios': 'Usuários',
+  '/escalacoes/midia': 'Escalações — Mídia',
+  '/escalacoes/louvor': 'Escalações — Louvor',
 }
 
 /**
@@ -45,6 +59,10 @@ export function DashboardLayout() {
   const canSeeFinanceiro =
     user?.role === 'financial_manager' || user?.role === 'super_admin'
   const canSeeUsuarios = user?.role === 'super_admin'
+  const canSeeEscalacoes =
+    user?.role === 'content_admin' ||
+    user?.role === 'super_admin' ||
+    user?.role === 'user_music'
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Painel administrativo'
 
   const handleLogout = async (): Promise<void> => {
@@ -99,6 +117,25 @@ export function DashboardLayout() {
 
             {canSeeUsuarios ? (
               <SidebarNavItem to="/usuarios" icon={Users} label="Usuários" />
+            ) : null}
+
+            {canSeeEscalacoes ? (
+              <SidebarNavGroup
+                icon={CalendarDays}
+                label="Escalações"
+                matchPaths={['/escalacoes']}
+              >
+                <SidebarNavItem
+                  to="/escalacoes/midia"
+                  icon={Projector}
+                  label="Mídia (Projeção / Stories)"
+                />
+                <SidebarNavItem
+                  to="/escalacoes/louvor"
+                  icon={Mic2}
+                  label="Louvor (Vocal)"
+                />
+              </SidebarNavGroup>
             ) : null}
           </nav>
 
