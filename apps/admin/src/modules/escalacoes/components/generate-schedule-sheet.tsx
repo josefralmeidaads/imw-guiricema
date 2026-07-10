@@ -50,6 +50,7 @@ interface GenerateScheduleSheetProps {
     extraSaturdayDates: Date[],
     overwrite: boolean,
     initialPairing: ScheduleInitialPairing | undefined,
+    initialPairingRoundCount: number,
   ) => Promise<void>
 }
 
@@ -77,6 +78,7 @@ export function GenerateScheduleSheet({
     useState(AUTO_PAIRING_VALUE)
   const [pairingStoriesUserId, setPairingStoriesUserId] =
     useState(AUTO_PAIRING_VALUE)
+  const [pairingRoundCount, setPairingRoundCount] = useState(1)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -90,8 +92,13 @@ export function GenerateScheduleSheet({
     setOverwrite(false)
     setPairingProjectionUserId(AUTO_PAIRING_VALUE)
     setPairingStoriesUserId(AUTO_PAIRING_VALUE)
+    setPairingRoundCount(1)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só precisa re-sincronizar quando o Sheet abre
   }, [open])
+
+  const hasProjectionPick = pairingProjectionUserId !== AUTO_PAIRING_VALUE
+  const hasStoriesPick = pairingStoriesUserId !== AUTO_PAIRING_VALUE
+  const hasPairingSelected = hasProjectionPick && hasStoriesPick
 
   // Cada Select só oferece quem tem capacidade pra aquela função e ainda não
   // foi escolhido no outro Select — evita a mesma pessoa nas duas funções
@@ -122,8 +129,6 @@ export function GenerateScheduleSheet({
   )
 
   const handleConfirm = async (): Promise<void> => {
-    const hasProjectionPick = pairingProjectionUserId !== AUTO_PAIRING_VALUE
-    const hasStoriesPick = pairingStoriesUserId !== AUTO_PAIRING_VALUE
     if (hasProjectionPick !== hasStoriesPick) {
       toast({
         variant: 'destructive',
@@ -143,12 +148,13 @@ export function GenerateScheduleSheet({
         })),
         saturdayDates.filter(Boolean).map((date) => new Date(date)),
         overwrite,
-        hasProjectionPick && hasStoriesPick
+        hasPairingSelected
           ? {
               media_projection: pairingProjectionUserId,
               media_stories: pairingStoriesUserId,
             }
           : undefined,
+        pairingRoundCount,
       )
       onOpenChange(false)
     } catch {
@@ -227,11 +233,11 @@ export function GenerateScheduleSheet({
                   className="text-muted"
                   aria-hidden="true"
                 />
-                <Label>Pareamento inicial da 1ª rodada (opcional)</Label>
+                <Label>Pareamento inicial (opcional)</Label>
               </div>
               <p className="text-sm text-muted">
-                Escolha quem faz Projeção e quem faz Stories só na primeira
-                rodada do mês — da segunda em diante o rodízio automático decide
+                Escolha quem faz Projeção e quem faz Stories nas primeiras
+                rodadas do mês — depois disso o rodízio automático decide
                 sozinho, alternando normalmente.
               </p>
               <p className="text-xs font-medium text-ink">
@@ -282,6 +288,34 @@ export function GenerateScheduleSheet({
                   </Select>
                 </div>
               </div>
+              {hasPairingSelected ? (
+                <div className="flex flex-col gap-1.5">
+                  <Label className="text-xs text-muted">
+                    Repetir esse pareamento por quantas rodadas?
+                  </Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={12}
+                    className="w-24"
+                    value={pairingRoundCount}
+                    onChange={(event) => {
+                      const parsed = Number(event.target.value)
+                      setPairingRoundCount(
+                        Number.isFinite(parsed)
+                          ? Math.min(12, Math.max(1, Math.trunc(parsed)))
+                          : 1,
+                      )
+                    }}
+                  />
+                  <p className="text-xs text-muted">
+                    As primeiras {pairingRoundCount} rodada(s) do mês repetem
+                    exatamente essa dupla (mesma pessoa, mesma função); da
+                    rodada seguinte em diante o rodízio automático decide
+                    sozinho.
+                  </p>
+                </div>
+              ) : null}
             </div>
           ) : null}
 

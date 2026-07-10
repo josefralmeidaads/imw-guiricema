@@ -18,12 +18,15 @@ import {
   TableHeader,
   TableRow,
 } from '@imw/ui-kit'
-import { UserPlus, Users } from 'lucide-react'
+import { Pencil, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { useAuth } from '../auth/auth-context'
 import { CreateUserSheet } from './components/create-user-sheet'
+import { EditUserProfileSheet } from './components/edit-user-profile-sheet'
 import { useUsers } from './hooks/use-users'
+import { e164ToPhoneInput } from './lib/phone-mask'
+import type { AdminUserDto } from './types'
 
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'content_admin', label: 'Admin de conteúdo' },
@@ -56,6 +59,9 @@ function UsersTableSkeleton() {
             <Skeleton className="h-4 w-28" />
           </TableCell>
           <TableCell>
+            <Skeleton className="h-4 w-32" />
+          </TableCell>
+          <TableCell>
             <Skeleton className="ml-auto h-8 w-40" />
           </TableCell>
         </TableRow>
@@ -72,8 +78,10 @@ function UsersTableSkeleton() {
  */
 export function UsersPage() {
   const { user: loggedInUser } = useAuth()
-  const { users, status, reload, updateRole, createUser } = useUsers()
+  const { users, status, reload, updateRole, createUser, updateProfile } =
+    useUsers()
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false)
+  const [editingUser, setEditingUser] = useState<AdminUserDto | null>(null)
 
   const handleRoleChange = (id: string, role: UserRole): void => {
     void updateRole(id, role)
@@ -101,6 +109,14 @@ export function UsersPage() {
         createUser={createUser}
       />
 
+      <EditUserProfileSheet
+        user={editingUser}
+        onOpenChange={(open) => {
+          if (!open) setEditingUser(null)
+        }}
+        updateProfile={updateProfile}
+      />
+
       <Card>
         {status === 'error' ? (
           <ErrorFallback
@@ -122,6 +138,7 @@ export function UsersPage() {
                 <TableHead>E-mail</TableHead>
                 <TableHead>Perfil</TableHead>
                 <TableHead>Último acesso</TableHead>
+                <TableHead>Telefone</TableHead>
                 <TableHead className="text-right">Ação</TableHead>
               </TableRow>
             </TableHeader>
@@ -149,8 +166,11 @@ export function UsersPage() {
                     <TableCell className="text-muted">
                       {formatLastLogin(user.lastLoginAt)}
                     </TableCell>
+                    <TableCell className="text-muted">
+                      {user.phone ? e164ToPhoneInput(user.phone) : '—'}
+                    </TableCell>
                     <TableCell>
-                      <div className="flex justify-end">
+                      <div className="flex justify-end gap-2">
                         <Select
                           value={user.role ?? ''}
                           onValueChange={(value) =>
@@ -175,6 +195,18 @@ export function UsersPage() {
                             ))}
                           </SelectContent>
                         </Select>
+                        <button
+                          type="button"
+                          onClick={() => setEditingUser(user)}
+                          aria-label={`Editar contato de ${user.name}`}
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md"
+                        >
+                          <Pencil
+                            size={16}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </button>
                       </div>
                     </TableCell>
                   </TableRow>

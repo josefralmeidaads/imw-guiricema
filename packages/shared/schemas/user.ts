@@ -16,13 +16,47 @@ export const loginSchema = z.object({
 })
 export type LoginDto = z.infer<typeof loginSchema>
 
+// Formato armazenado (E.164 BR): +55 + DDD (2 dígitos) + 9 dígitos, sempre
+// com o "9" do celular — ex. +5532998509807. O front converte a máscara
+// (99) 9 9999-9999 pra este formato no submit (ver
+// apps/admin/src/modules/users/lib/phone-mask.ts) — nunca duplicar essa
+// regex lá, importar deste schema.
+export const brazilianPhoneE164Schema = z
+  .string()
+  .regex(
+    /^\+55\d{2}9\d{8}$/,
+    'Telefone inválido — use o formato (99) 9 9999-9999',
+  )
+export type BrazilianPhoneE164 = z.infer<typeof brazilianPhoneE164Schema>
+
+// Usado só pra escolher "meu querido"/"minha querida" no template da
+// mensagem de WhatsApp da escala (ver specs/escalacoes-whatsapp-notificacao.md)
+// — não é um dado de perfil amplo, é o mínimo necessário pra essa única
+// funcionalidade.
+export const userGenderSchema = z.enum(['masculino', 'feminino'])
+export type UserGender = z.infer<typeof userGenderSchema>
+
 export const createUserSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
   email: z.string().email('E-mail inválido'),
   password: z.string().min(8, 'Senha deve ter no mínimo 8 caracteres'),
   role: userRoleSchema,
+  // Opcionais — sem eles o cadastro funciona normalmente, só não é possível
+  // mandar WhatsApp da escala pra essa pessoa (ver spec, "regra de skip").
+  phone: brazilianPhoneE164Schema.optional(),
+  gender: userGenderSchema.optional(),
 })
 export type CreateUserDto = z.infer<typeof createUserSchema>
+
+// PATCH /admin/users/:id/profile — edição de telefone/gênero de um usuário
+// já existente (só isso; nome/e-mail/role têm seus próprios fluxos, ver
+// specs/escalacoes-whatsapp-notificacao.md, "Fora de escopo"). `null` limpa
+// o campo.
+export const updateUserProfileSchema = z.object({
+  phone: brazilianPhoneE164Schema.nullable(),
+  gender: userGenderSchema.nullable(),
+})
+export type UpdateUserProfileDto = z.infer<typeof updateUserProfileSchema>
 
 // Cadastro público (POST /auth/register, ver
 // specs/cadastro-usuario-google-oauth.md) — mesmos campos/regras de

@@ -307,6 +307,43 @@ describe('gerarEscalaMensal', () => {
       expect(overlap).toHaveLength(0)
     })
 
+    it('initialPairingRoundCount estende o pareamento por mais de 1 rodada antes do rodízio automático retomar', () => {
+      const assignments = gerarEscalaMensal({
+        month: 11,
+        year: 2026,
+        pool: [
+          { userId: 'user-a', capability: 'both' },
+          { userId: 'user-b', capability: 'both' },
+          { userId: 'user-c', capability: 'both' },
+          { userId: 'user-d', capability: 'both' },
+        ],
+        lastAppearanceBefore: new Map(),
+        initialPairing: {
+          media_projection: 'user-c',
+          media_stories: 'user-d',
+        },
+        initialPairingRoundCount: 2,
+      })
+
+      const rounds = [...groupByRound(assignments).entries()].sort(([a], [b]) =>
+        a.localeCompare(b),
+      )
+
+      // As 2 primeiras rodadas (novembro/2026 tem 4) respeitam exatamente o
+      // pareamento informado — não só a 1ª.
+      expect(functionOf(rounds[0]![1], 'media_projection')).toBe('user-c')
+      expect(functionOf(rounds[0]![1], 'media_stories')).toBe('user-d')
+      expect(functionOf(rounds[1]![1], 'media_projection')).toBe('user-c')
+      expect(functionOf(rounds[1]![1], 'media_stories')).toBe('user-d')
+
+      // Da 3ª rodada em diante, rodízio automático normal — não repete quem
+      // serviu na rodada imediatamente anterior.
+      const round1People = new Set(rounds[1]![1].map((r) => r.userId))
+      const round2People = new Set(rounds[2]![1].map((r) => r.userId))
+      const overlap = [...round2People].filter((id) => round1People.has(id))
+      expect(overlap).toHaveLength(0)
+    })
+
     it('lança InvalidInitialPairingError quando a pessoa escolhida não tem capacidade pra função', () => {
       expect(() =>
         gerarEscalaMensal({

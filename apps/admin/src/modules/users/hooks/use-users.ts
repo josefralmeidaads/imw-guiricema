@@ -1,10 +1,11 @@
-import type { CreateUserDto, UserRole } from '@imw/shared'
+import type { CreateUserDto, UpdateUserProfileDto, UserRole } from '@imw/shared'
 import { toast } from '@imw/ui-kit'
 import { useCallback, useEffect, useState } from 'react'
 
 import {
   createUserRequest,
   fetchAdminUsers,
+  updateUserProfileRequest,
   updateUserRoleRequest,
 } from '../api'
 import type { AdminUserDto } from '../types'
@@ -17,6 +18,7 @@ export interface UseUsersResult {
   reload: () => void
   updateRole: (id: string, role: UserRole) => Promise<void>
   createUser: (data: CreateUserDto) => Promise<AdminUserDto>
+  updateProfile: (id: string, data: UpdateUserProfileDto) => Promise<void>
 }
 
 /** Busca única em `/admin/users` — mesmo padrão de usePosts (modules/content/hooks/use-posts.ts). */
@@ -77,5 +79,28 @@ export function useUsers(): UseUsersResult {
     [],
   )
 
-  return { users, status, reload, updateRole, createUser }
+  const updateProfile = useCallback(
+    async (id: string, data: UpdateUserProfileDto): Promise<void> => {
+      try {
+        const updated = await updateUserProfileRequest(id, data)
+        setUsers((prev) =>
+          prev.map((user) => (user.id === id ? updated : user)),
+        )
+        toast({
+          title: 'Contato atualizado',
+          description: `Telefone/gênero de ${updated.name} foram salvos.`,
+        })
+      } catch {
+        toast({
+          variant: 'destructive',
+          title: 'Erro ao atualizar contato',
+          description: 'Não foi possível salvar. Tente novamente.',
+        })
+        throw new Error('update-user-profile-failed')
+      }
+    },
+    [],
+  )
+
+  return { users, status, reload, updateRole, createUser, updateProfile }
 }

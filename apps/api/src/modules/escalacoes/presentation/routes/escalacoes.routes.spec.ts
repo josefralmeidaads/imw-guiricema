@@ -78,6 +78,11 @@ describe('user_music bloqueado em qualquer rota de escrita de /escalacoes/*', ()
       method: 'POST',
       url: '/escalacoes/schedule-assignments/import',
     },
+    {
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/notify-whatsapp',
+      payload: { month: 11, year: 2026 },
+    },
   ]
 
   it.each(writeRoutes)(
@@ -242,6 +247,55 @@ describe('POST /escalacoes/schedule-assignments/generate', () => {
     )
   })
 
+  it('initialPairingRoundCount estende o pareamento pras primeiras N rodadas', async () => {
+    const { app, tokenService, userDirectoryPort } = await buildTestApp()
+    userDirectoryPort.seed([
+      { id: '11111111-1111-1111-1111-111111111111', name: 'José' },
+      { id: '22222222-2222-2222-2222-222222222222', name: 'Maria' },
+      { id: '33333333-3333-3333-3333-333333333333', name: 'Ana' },
+      { id: '44444444-4444-4444-4444-444444444444', name: 'Pedro' },
+    ])
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/generate',
+      headers: { authorization: `Bearer ${editorToken(tokenService)}` },
+      payload: {
+        month: 11,
+        year: 2026,
+        initialPairing: {
+          media_projection: '33333333-3333-3333-3333-333333333333',
+          media_stories: '44444444-4444-4444-4444-444444444444',
+        },
+        initialPairingRoundCount: 2,
+      },
+    })
+
+    expect(response.statusCode).toBe(201)
+    const assignments = response.json() as {
+      userId: string
+      function: string
+      roundFridayDate: string
+    }[]
+    const roundDates = [
+      ...new Set(assignments.map((a) => a.roundFridayDate)),
+    ].sort()
+    const firstRound = assignments.filter(
+      (a) => a.roundFridayDate === roundDates[0],
+    )
+    const secondRound = assignments.filter(
+      (a) => a.roundFridayDate === roundDates[1],
+    )
+    for (const round of [firstRound, secondRound]) {
+      expect(round.find((a) => a.function === 'media_projection')?.userId).toBe(
+        '33333333-3333-3333-3333-333333333333',
+      )
+      expect(round.find((a) => a.function === 'media_stories')?.userId).toBe(
+        '44444444-4444-4444-4444-444444444444',
+      )
+    }
+  })
+
   it('retorna 400 quando o pareamento inicial usa uma pessoa sem capacidade pra função', async () => {
     const { app, tokenService, userDirectoryPort } = await buildTestApp()
     userDirectoryPort.seed([
@@ -343,5 +397,66 @@ describe('POST /escalacoes/schedule-assignments/generate', () => {
         (a) => a.userId === '11111111-1111-1111-1111-111111111111',
       ),
     ).toBe(true)
+  })
+})
+
+describe('POST /escalacoes/schedule-assignments/notify-whatsapp', () => {
+  it('retorna 200 com o resultado por pessoa — enviado pra quem tem telefone/gênero, pulado pra quem não tem', async () => {
+    const { app, tokenService, userDirectoryPort, whatsAppSender } =
+      await buildTestApp()
+    userDirectoryPort.seed([
+      { id: '11111111-1111-1111-1111-111111111111', name: 'José' },
+      { id: '22222222-2222-2222-2222-222222222222', name: 'Maria' },
+    ])
+    userDirectoryPort.seedContacts([
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'José',
+        phone: '+5532998509807',
+        gender: 'masculino',
+      },
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        name: 'Maria',
+        phone: null,
+        gender: null,
+      },
+    ])
+
+    const generate = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/generate',
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({ sub: 'super-admin', role: 'super_admin' })}`,
+      },
+      payload: { month: 11, year: 2026 },
+    })
+    expect(generate.statusCode).toBe(201)
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/notify-whatsapp',
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({ sub: 'super-admin', role: 'super_admin' })}`,
+      },
+      payload: { month: 11, year: 2026 },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const results = response.json() as {
+      userId: string
+      status: string
+      reason?: string
+    }[]
+    expect(results).toHaveLength(2)
+    const forJose = results.find(
+      (r) => r.userId === '11111111-1111-1111-1111-111111111111',
+    )
+    const forMaria = results.find(
+      (r) => r.userId === '22222222-2222-2222-2222-222222222222',
+    )
+    expect(forJose?.status).toBe('sent')
+    expect(forMaria?.status).toBe('skipped')
+    expect(whatsAppSender.sent).toHaveLength(1)
   })
 })

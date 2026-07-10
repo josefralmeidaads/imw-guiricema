@@ -15,7 +15,16 @@ import type {
   SchedulePersonCapabilityRepository,
 } from '../../modules/escalacoes/domain/repositories/schedule-person-capability.repository'
 import type {
+  FileStoragePort,
+  StoredFile,
+} from '../../modules/escalacoes/domain/services/file-storage.port'
+import type {
+  RenderSchedulePdfInput,
+  SchedulePdfRendererPort,
+} from '../../modules/escalacoes/domain/services/schedule-pdf-renderer.port'
+import type {
   ActiveUserMusic,
+  UserContact,
   UserDirectoryPort,
 } from '../../modules/escalacoes/domain/services/user-directory.port'
 
@@ -215,13 +224,39 @@ export class FakeScheduleAssignmentRepository implements ScheduleAssignmentRepos
 /** Fake em memória de UserDirectoryPort — nunca fala com Postgres real. */
 export class FakeUserDirectoryPort implements UserDirectoryPort {
   private pool: ActiveUserMusic[] = []
+  private readonly contacts = new Map<string, UserContact>()
 
   async listActiveUserMusic(): Promise<ActiveUserMusic[]> {
     return this.pool
   }
 
+  async findContactsByIds(userIds: string[]): Promise<UserContact[]> {
+    return userIds
+      .map((id) => this.contacts.get(id))
+      .filter((contact): contact is UserContact => contact !== undefined)
+  }
+
   seed(pool: ActiveUserMusic[]): void {
     this.pool = pool
+    // Pool seedado sem contato explícito ganha um contato "vazio" (sem
+    // phone/gender) — assim NotifyScheduleWhatsAppUseCase encontra a pessoa
+    // (pula por falta de phone/gender, não por "não encontrada").
+    for (const person of pool) {
+      if (!this.contacts.has(person.id)) {
+        this.contacts.set(person.id, {
+          id: person.id,
+          name: person.name,
+          phone: null,
+          gender: null,
+        })
+      }
+    }
+  }
+
+  seedContacts(contacts: UserContact[]): void {
+    for (const contact of contacts) {
+      this.contacts.set(contact.id, contact)
+    }
   }
 }
 
@@ -237,5 +272,26 @@ export class FakeSchedulePersonCapabilityRepository implements SchedulePersonCap
     for (const entry of entries) {
       this.capabilities.set(entry.userId, entry)
     }
+  }
+}
+
+/** Fake em memória de SchedulePdfRendererPort — devolve um Buffer qualquer,
+ *  nunca renderiza PDF de verdade (ver NotifyScheduleWhatsAppUseCase). */
+export class FakeSchedulePdfRenderer implements SchedulePdfRendererPort {
+  readonly rendered: RenderSchedulePdfInput[] = []
+
+  async render(input: RenderSchedulePdfInput): Promise<Buffer> {
+    this.rendered.push(input)
+    return Buffer.from(`fake-pdf:${input.personName}`)
+  }
+}
+
+/** Fake em memória de FileStoragePort — nunca grava em disco de verdade. */
+export class FakeFileStoragePort implements FileStoragePort {
+  readonly stored: { buffer: Buffer; extension: string }[] = []
+
+  async store(buffer: Buffer, extension: string): Promise<StoredFile> {
+    this.stored.push({ buffer, extension })
+    return { url: `/uploads/escalas/fake-${this.stored.length}${extension}` }
   }
 }

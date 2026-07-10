@@ -12,6 +12,8 @@ export function toDomainUser(entity: UserEntity): User {
     role: entity.role,
     isActive: entity.isActive,
     lastLoginAt: entity.lastLoginAt,
+    phone: entity.phone,
+    gender: entity.gender,
   }
 }
 

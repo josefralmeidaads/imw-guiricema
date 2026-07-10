@@ -1,4 +1,7 @@
-import type { ScheduleFunction } from '@imw/shared'
+import type {
+  NotifyScheduleWhatsAppResult,
+  ScheduleFunction,
+} from '@imw/shared'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +31,7 @@ import {
   CalendarPlus,
   Camera,
   Download,
+  MessageCircle,
   Pencil,
   Projector,
   Trash2,
@@ -47,6 +51,7 @@ import { MONTHS } from '../lib/months'
 import { useEscalacoesUiStore } from '../store'
 import type { ScheduleAssignmentDto } from '../types'
 import { SectionCardHeader } from './section-card-header'
+import { WhatsAppNotifyDialog } from './whatsapp-notify-dialog'
 
 const FUNCTION_LABELS: Record<ScheduleFunction, string> = {
   media_projection: 'Mídia (Projeção)',
@@ -144,6 +149,7 @@ export interface MidiaScheduleTableProps {
   status: 'loading' | 'success' | 'error'
   reload: () => void
   deleteManyAssignments: (ids: string[]) => Promise<void>
+  notifyWhatsApp: () => Promise<NotifyScheduleWhatsAppResult[]>
   month: number
   year: number
 }
@@ -161,11 +167,13 @@ export function MidiaScheduleTable({
   status,
   reload,
   deleteManyAssignments,
+  notifyWhatsApp,
   month,
   year,
 }: MidiaScheduleTableProps) {
   const { user } = useAuth()
   const canEdit = user?.role === 'content_admin' || user?.role === 'super_admin'
+  const [whatsAppDialogOpen, setWhatsAppDialogOpen] = useState(false)
 
   const openCreate = useEscalacoesUiStore((state) => state.openCreate)
   const openEdit = useEscalacoesUiStore((state) => state.openEdit)
@@ -324,6 +332,19 @@ export function MidiaScheduleTable({
               >
                 <Wand2 size={18} strokeWidth={1.75} aria-hidden="true" />
                 Gerar escala do mês
+              </button>
+              <button
+                type="button"
+                onClick={() => setWhatsAppDialogOpen(true)}
+                disabled={assignments.length === 0}
+                className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
+              >
+                <MessageCircle
+                  size={18}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                Enviar por WhatsApp
               </button>
               <Button
                 type="button"
@@ -564,6 +585,13 @@ export function MidiaScheduleTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <WhatsAppNotifyDialog
+        open={whatsAppDialogOpen}
+        onOpenChange={setWhatsAppDialogOpen}
+        periodLabel={periodLabel}
+        notifyWhatsApp={notifyWhatsApp}
+      />
     </section>
   )
 }

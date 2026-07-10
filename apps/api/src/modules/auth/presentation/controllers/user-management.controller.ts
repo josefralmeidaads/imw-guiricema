@@ -1,8 +1,13 @@
-import type { CreateUserDto, UpdateUserRoleDto } from '@imw/shared'
+import type {
+  CreateUserDto,
+  UpdateUserProfileDto,
+  UpdateUserRoleDto,
+} from '@imw/shared'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 
 import type { CreateUserUseCase } from '../../application/use-cases/create-user.use-case'
 import type { ListUsersUseCase } from '../../application/use-cases/list-users.use-case'
+import type { UpdateUserProfileUseCase } from '../../application/use-cases/update-user-profile.use-case'
 import type { UpdateUserRoleUseCase } from '../../application/use-cases/update-user-role.use-case'
 import { userToHttp } from '../mappers/to-http'
 
@@ -18,6 +23,7 @@ export class UserManagementController {
     private readonly listUsersUseCase: ListUsersUseCase,
     private readonly updateUserRoleUseCase: UpdateUserRoleUseCase,
     private readonly createUserUseCase: CreateUserUseCase,
+    private readonly updateUserProfileUseCase: UpdateUserProfileUseCase,
   ) {}
 
   list = async (
@@ -50,6 +56,21 @@ export class UserManagementController {
       targetUserId: request.params.id,
       newRole: request.body.role,
       actingUserId,
+    })
+    reply.send(userToHttp(updated))
+  }
+
+  updateProfile = async (
+    request: FastifyRequest<{
+      Params: { id: string }
+      Body: UpdateUserProfileDto
+    }>,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    const updated = await this.updateUserProfileUseCase.execute({
+      targetUserId: request.params.id,
+      phone: request.body.phone,
+      gender: request.body.gender,
     })
     reply.send(userToHttp(updated))
   }

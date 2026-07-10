@@ -14,5 +14,7 @@ export function userToHttp(user: User) {
     role: user.role,
     isActive: user.isActive,
     lastLoginAt: user.lastLoginAt,
+    phone: user.phone,
+    gender: user.gender,
   }
 }

@@ -3,6 +3,8 @@ import {
   createScheduleAssignmentSchema,
   type GenerateMonthlyScheduleDto,
   generateMonthlyScheduleSchema,
+  type NotifyScheduleWhatsAppDto,
+  notifyScheduleWhatsAppSchema,
   type ScheduleMonthYearQuery,
   scheduleMonthYearQuerySchema,
   type UpdateScheduleAssignmentDto,
@@ -107,5 +109,18 @@ export function registerEscalacoesRoutes(
     '/escalacoes/schedule-assignments/import',
     { preHandler: writePreHandler },
     (request, reply) => scheduleAssignmentController.import(request, reply),
+  )
+
+  // Escrita (dispara envio real de WhatsApp) — mesmo tier de
+  // content_admin/super_admin do resto do módulo (ver
+  // specs/escalacoes-whatsapp-notificacao.md).
+  app.post<{ Body: NotifyScheduleWhatsAppDto }>(
+    '/escalacoes/schedule-assignments/notify-whatsapp',
+    {
+      preHandler: writePreHandler,
+      schema: { body: notifyScheduleWhatsAppSchema },
+    },
+    (request, reply) =>
+      scheduleAssignmentController.notifyWhatsApp(request, reply),
   )
 }

@@ -39,13 +39,14 @@ Cada `user_music` ativo tem uma capacidade configurável: `both` (Projeção e S
 
 Ver algoritmo detalhado (pseudocódigo) na skill `escala-rodizio-mensal`.
 
-## Pareamento inicial da 1ª rodada (opcional)
-No passo de confirmação antes de gerar, o editor pode escolher explicitamente quem faz Projeção e quem faz Stories **só na 1ª rodada** do mês (ex.: Gabriel em Stories, José em Projeção). É uma dica de partida, não uma restrição do mês inteiro:
+## Pareamento inicial (opcional)
+No passo de confirmação antes de gerar, o editor pode escolher explicitamente quem faz Projeção e quem faz Stories **nas primeiras N rodadas** do mês (ex.: Gabriel em Stories, José em Projeção, por 2 rodadas seguidas). É uma dica de partida, não uma restrição do mês inteiro:
 
-- Vale só pra `roundIndex === 0` (a 1ª rodada do mês gerado). Da 2ª rodada em diante, o rodízio automático decide sozinho, com as mesmas regras 3-6 acima — inclusive podendo trocar as duas pessoas de função entre si, exatamente como faria sem pareamento nenhum.
-- As duas pessoas escolhidas têm que ser diferentes uma da outra, e cada uma precisa ter capacidade pra função escolhida (`projection_only` não pode ser escalado em Stories mesmo no pareamento). Violar qualquer uma das duas regras é `400` (`InvalidInitialPairingError`).
-- Campo opcional — sem pareamento informado, a 1ª rodada é decidida pela regra 5 (recência + PRNG seedado) normalmente, como sempre foi.
-- Interface: dois Selects ("Projeção"/"Stories") no `GenerateScheduleSheet`, cada um só lista quem tem capacidade pra aquela função e ainda não foi escolhido no outro Select (mutuamente exclusivos por construção, sem precisar validar "mesma pessoa nas duas" depois no front — o backend valida de qualquer forma, pra quem chamar a API direto). Só aparece com 2+ pessoas elegíveis.
+- Vale pras primeiras `initialPairingRoundCount` rodadas (`roundIndex < initialPairingRoundCount`; default `1`, preserva o comportamento original de só a 1ª rodada). Da rodada seguinte em diante, o rodízio automático decide sozinho, com as mesmas regras 3-6 acima — inclusive podendo trocar as duas pessoas de função entre si, exatamente como faria sem pareamento nenhum.
+- `initialPairingRoundCount` só tem efeito quando `initialPairing` é informado — campo isolado, sem acoplamento com sábado excepcional ou capacidade.
+- As duas pessoas escolhidas têm que ser diferentes uma da outra, e cada uma precisa ter capacidade pra função escolhida (`projection_only` não pode ser escalado em Stories mesmo no pareamento) — em **todas** as rodadas pareadas, não só a primeira. Violar qualquer uma das duas regras é `400` (`InvalidInitialPairingError`).
+- Campo opcional — sem pareamento informado, toda rodada é decidida pela regra 5 (recência + PRNG seedado) normalmente, como sempre foi.
+- Interface: dois Selects ("Projeção"/"Stories") no `GenerateScheduleSheet`, cada um só lista quem tem capacidade pra aquela função e ainda não foi escolhido no outro Select (mutuamente exclusivos por construção, sem precisar validar "mesma pessoa nas duas" depois no front — o backend valida de qualquer forma, pra quem chamar a API direto). Só aparece com 2+ pessoas elegíveis. Um input numérico ("Repetir esse pareamento por quantas rodadas?", 1-12) só aparece depois que as duas pessoas foram escolhidas.
 - Acima dos dois Selects, um contador mostra quantos pareamentos (Projeção, Stories) são possíveis com a capacidade atual do pool (`countPossiblePairings`, `apps/admin/src/modules/escalacoes/lib/pairing-count.ts`) — ordem importa (Projeção=A/Stories=B é diferente de Projeção=B/Stories=A), pessoa não pareia consigo mesma, e capacidade restrita (`projection_only`/`stories_only`) reduz a contagem. Recalculado a cada mudança de capacidade no mesmo passo de confirmação.
 
 ## Sábado excepcional
@@ -161,3 +162,18 @@ Motivação da v4: usuário pediu, com prints do módulo financeiro como referê
 - `generate-schedule-sheet.tsx`: novo bloco "Pareamento inicial da 1ª rodada (opcional)" — dois Selects (Projeção/Stories) só aparecem com 2+ pessoas elegíveis; cada Select filtra por capacidade e exclui quem já foi escolhido no outro Select (mutuamente exclusivos por construção); toast de erro se só um dos dois for preenchido; botões do Sheet (Cancelar/Confirmar/Adicionar sábado/Remover data) ganharam `shadow-sm` + hover elevado, consistente com o resto do módulo.
 - `use-schedule-assignments.ts` / `midia-schedule-page.tsx`: `generateSchedule`/`onConfirm` propagam `initialPairing` (`ScheduleInitialPairing | undefined`) até a chamada HTTP.
 - `pnpm typecheck`, `pnpm lint` e `pnpm test` (80 testes, sem regressão) limpos em `apps/admin`.
+
+## Validação (auditoria — 2026-07-10, v6)
+
+Motivação da v6: usuário pediu que o pareamento inicial pudesse valer por mais de uma rodada (não só a 1ª) — "informar quantos pareamentos irá querer realizar dentro do mês com a dupla selecionada, sendo as outras seguindo a regra".
+
+**Backend — automatizado:**
+- `generateMonthlyScheduleSchema` ganhou `initialPairingRoundCount: z.number().int().min(1).max(12).default(1)` — sem efeito se `initialPairing` não for informado.
+- `gerar-escala-mensal.ts`: condição mudou de `roundIndex === 0` pra `roundIndex < (input.initialPairingRoundCount ?? 1)` — única mudança no algoritmo; nenhuma outra bifurcação nova.
+- `gerar-escala-mensal.spec.ts`: +1 teste (pool de 4, `initialPairingRoundCount: 2`, confirma que as 2 primeiras rodadas repetem exatamente o par informado e a 3ª retoma o rodízio automático sem overlap com a 2ª).
+- `escalacoes.routes.spec.ts`: +1 teste de integração ponta a ponta com o mesmo cenário via `POST .../generate`.
+- Suite completa do pacote `apps/api`: 253/253 verdes, `pnpm typecheck` e `pnpm lint` limpos.
+
+**Frontend:**
+- `generate-schedule-sheet.tsx`: novo input numérico ("Repetir esse pareamento por quantas rodadas?", 1-12) só aparece depois que as duas pessoas do pareamento (Projeção e Stories) já foram escolhidas; default 1 preserva o comportamento anterior sem exigir ação extra do editor.
+- `pnpm typecheck` e `pnpm lint` limpos em `apps/admin`.
