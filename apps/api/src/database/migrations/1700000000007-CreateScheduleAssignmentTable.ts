@@ -38,6 +38,13 @@ export class CreateScheduleAssignmentTable1700000000007 implements MigrationInte
       CREATE INDEX "idx_schedule_assignment_function_round_friday"
         ON "schedule_assignment" ("function", "round_friday_date")
         WHERE "deleted_at" IS NULL;
+
+      -- listByMonth() (tela "ver escala do mês", a query mais acessada do
+      -- módulo) filtra por service_date BETWEEN ? AND ? — mesmo padrão de
+      -- idx_worship_service_date em 1700000000001-CreateCoreTables.ts.
+      CREATE INDEX "idx_schedule_assignment_service_date"
+        ON "schedule_assignment" ("service_date")
+        WHERE "deleted_at" IS NULL;
     `)
   }
 
