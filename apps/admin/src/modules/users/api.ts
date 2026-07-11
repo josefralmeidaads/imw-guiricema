@@ -49,9 +49,7 @@ export async function deleteUserRequest(id: string): Promise<AdminUserDto> {
   return data
 }
 
-export async function reactivateUserRequest(
-  id: string,
-): Promise<AdminUserDto> {
+export async function reactivateUserRequest(id: string): Promise<AdminUserDto> {
   const { data } = await apiClient.patch<AdminUserDto>(
     `/admin/users/${id}/reactivate`,
   )

@@ -308,7 +308,9 @@ describe('POST /escalacoes/schedule-assignments/generate', () => {
     // As rodadas do meio (índices 1 e 2) não ficam presas ao pareamento —
     // pelo menos uma delas escala gente diferente da dupla fixa.
     const middleRounds = assignments.filter(
-      (a) => a.roundFridayDate === roundDates[1] || a.roundFridayDate === roundDates[2],
+      (a) =>
+        a.roundFridayDate === roundDates[1] ||
+        a.roundFridayDate === roundDates[2],
     )
     expect(
       middleRounds.some(

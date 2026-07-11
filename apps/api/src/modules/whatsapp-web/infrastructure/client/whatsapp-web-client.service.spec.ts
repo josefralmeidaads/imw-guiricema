@@ -76,9 +76,8 @@ vi.mock('node:fs/promises', () => ({
   rm: (...args: unknown[]) => rmMock(...args),
 }))
 
-const { WhatsAppWebClientService } = await import(
-  './whatsapp-web-client.service'
-)
+const { WhatsAppWebClientService } =
+  await import('./whatsapp-web-client.service')
 
 const SESSION_DATA_PATH = '/tmp/whatsapp-web-session-test'
 

@@ -429,15 +429,11 @@ describe('DELETE /admin/users/:id', () => {
       expiresAt: new Date(Date.now() + 60_000),
       revoked: false,
     }
-    const {
-      app,
-      tokenService,
-      userRepository,
-      refreshTokenRepository,
-    } = await buildTestApp({
-      users: [target, superAdmin],
-      refreshTokens: [activeToken],
-    })
+    const { app, tokenService, userRepository, refreshTokenRepository } =
+      await buildTestApp({
+        users: [target, superAdmin],
+        refreshTokens: [activeToken],
+      })
     const token = tokenService.signAccessToken({
       sub: superAdmin.id,
       role: 'super_admin',

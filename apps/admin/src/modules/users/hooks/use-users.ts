@@ -115,9 +115,7 @@ export function useUsers(): UseUsersResult {
   const deleteUser = useCallback(async (id: string): Promise<void> => {
     try {
       const updated = await deleteUserRequest(id)
-      setUsers((prev) =>
-        prev.map((user) => (user.id === id ? updated : user)),
-      )
+      setUsers((prev) => prev.map((user) => (user.id === id ? updated : user)))
       toast({
         title: 'Usuário excluído',
         description: `${updated.name} não consegue mais acessar o sistema. A exclusão pode ser revertida em "Reativar".`,
@@ -125,8 +123,7 @@ export function useUsers(): UseUsersResult {
     } catch (error) {
       const backendMessage =
         axios.isAxiosError(error) && error.response?.status === 400
-          ? (error.response?.data as { message?: unknown } | undefined)
-              ?.message
+          ? (error.response?.data as { message?: unknown } | undefined)?.message
           : undefined
       const message =
         typeof backendMessage === 'string'
@@ -144,9 +141,7 @@ export function useUsers(): UseUsersResult {
   const reactivateUser = useCallback(async (id: string): Promise<void> => {
     try {
       const updated = await reactivateUserRequest(id)
-      setUsers((prev) =>
-        prev.map((user) => (user.id === id ? updated : user)),
-      )
+      setUsers((prev) => prev.map((user) => (user.id === id ? updated : user)))
       toast({
         title: 'Usuário reativado',
         description: `${updated.name} já pode acessar o sistema novamente.`,

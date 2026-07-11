@@ -380,9 +380,7 @@ describe('gerarEscalaMensal', () => {
       const gapIndex = 2
 
       for (const index of pairedIndices) {
-        expect(functionOf(rounds[index]![1], 'media_projection')).toBe(
-          'user-c',
-        )
+        expect(functionOf(rounds[index]![1], 'media_projection')).toBe('user-c')
         expect(functionOf(rounds[index]![1], 'media_stories')).toBe('user-d')
       }
 

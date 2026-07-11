@@ -310,9 +310,9 @@ export function GenerateScheduleSheet({
                   />
                   <p className="text-xs text-muted">
                     Essa dupla aparece em {pairingRoundCount} rodada(s),
-                    espalhadas ao longo do mês (não em sequência) — nas
-                    rodadas entre uma aparição e outra, o rodízio automático
-                    escala as demais pessoas do pool normalmente.
+                    espalhadas ao longo do mês (não em sequência) — nas rodadas
+                    entre uma aparição e outra, o rodízio automático escala as
+                    demais pessoas do pool normalmente.
                   </p>
                 </div>
               ) : null}
