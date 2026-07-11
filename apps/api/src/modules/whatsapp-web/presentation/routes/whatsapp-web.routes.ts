@@ -14,7 +14,9 @@ import type { WhatsAppWebStatusBroadcaster } from '../websocket/whatsapp-web-sta
  * `escalacoes` (`content_admin`/`super_admin`), quem vê a tela que aciona
  * isso. O disparo de envio em si (`POST
  * /escalacoes/schedule-assignments/notify-whatsapp-web`) mora nas rotas de
- * escalacoes, não aqui — este módulo só expõe status de conexão da sessão.
+ * escalacoes, não aqui — este módulo só expõe status de conexão da sessão
+ * (mais `POST /whatsapp-web/reconnect`, recuperação manual de uma sessão
+ * travada — ver specs/whatsapp-web-notificacao.md, "reconexão manual").
  */
 export function registerWhatsAppWebRoutes(
   app: FastifyInstance,
@@ -32,6 +34,17 @@ export function registerWhatsAppWebRoutes(
       ],
     },
     (request, reply) => statusController.getStatus(request, reply),
+  )
+
+  app.post(
+    '/whatsapp-web/reconnect',
+    {
+      preHandler: [
+        createAuthenticate(tokenService),
+        requireRole('content_admin', 'super_admin'),
+      ],
+    },
+    (request, reply) => statusController.reconnect(request, reply),
   )
 
   registerWhatsAppWebStatusSocket(app, tokenService, client, broadcaster)

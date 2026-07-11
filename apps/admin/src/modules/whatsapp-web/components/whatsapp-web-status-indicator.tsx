@@ -5,6 +5,7 @@ import {
   CircleDashed,
   CircleOff,
   Loader2,
+  RefreshCw,
 } from 'lucide-react'
 
 import type { WhatsAppWebConnectionStatus } from '../store/whatsapp-web-connection.store'
@@ -37,6 +38,15 @@ const STATUS_CONFIG: Record<
 
 interface WhatsAppWebStatusIndicatorProps {
   status: WhatsAppWebConnectionStatus
+  /** Aciona a reconexão manual (`useWhatsAppWebStatus().reconnect`) — quando
+   *  omitido, nenhum botão "Reconectar" é renderizado (ex.: tela sem RBAC de
+   *  escrita, se algum dia este indicador for reaproveitado em modo
+   *  read-only). */
+  onReconnect?: () => void
+  /** `true` enquanto a chamada de reconexão está em andamento — desabilita o
+   *  botão e troca o rótulo/ícone por feedback de carregamento (ver
+   *  specs/whatsapp-web-notificacao.md, "reconexão manual"). */
+  isReconnecting?: boolean
 }
 
 /** Badge de status do canal alternativo (whatsapp-web.js) — ver
@@ -44,9 +54,16 @@ interface WhatsAppWebStatusIndicatorProps {
  * (variant do Badge), nunca hex fixo. Estado 'loading' (antes do 1º
  * snapshot chegar, via REST ou WS) renderiza um skeleton do mesmo formato
  * do badge final, nunca o texto "Desconectado" como se já fosse um fato
- * confirmado (ver "Estados de UI obrigatórios", CLAUDE.md raiz). */
+ * confirmado (ver "Estados de UI obrigatórios", CLAUDE.md raiz).
+ *
+ * Quando `status` é `disconnected` ou `auth_failure` — os dois casos em que
+ * o client pode estar preso sem nenhum jeito de recuperar sozinho (ver
+ * "reconexão manual" na spec) — mostra um botão "Reconectar" ao lado do
+ * badge, se `onReconnect` foi informado. */
 export function WhatsAppWebStatusIndicator({
   status,
+  onReconnect,
+  isReconnecting = false,
 }: WhatsAppWebStatusIndicatorProps) {
   if (status === 'loading') {
     return (
@@ -59,16 +76,37 @@ export function WhatsAppWebStatusIndicator({
 
   const config = STATUS_CONFIG[status]
   const StatusIcon = config.icon
+  const canReconnect =
+    Boolean(onReconnect) &&
+    (status === 'disconnected' || status === 'auth_failure')
 
   return (
-    <Badge variant={config.variant} className={config.className}>
-      <StatusIcon
-        size={14}
-        strokeWidth={1.75}
-        className={`mr-1 inline-block ${config.spin ? 'animate-spin' : ''}`}
-        aria-hidden="true"
-      />
-      {config.label}
-    </Badge>
+    <div className="flex items-center gap-1.5">
+      <Badge variant={config.variant} className={config.className}>
+        <StatusIcon
+          size={14}
+          strokeWidth={1.75}
+          className={`mr-1 inline-block ${config.spin ? 'animate-spin' : ''}`}
+          aria-hidden="true"
+        />
+        {config.label}
+      </Badge>
+      {canReconnect ? (
+        <button
+          type="button"
+          onClick={onReconnect}
+          disabled={isReconnecting}
+          className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle disabled:pointer-events-none disabled:opacity-60"
+        >
+          <RefreshCw
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className={isReconnecting ? 'animate-spin' : undefined}
+          />
+          {isReconnecting ? 'Reconectando…' : 'Reconectar'}
+        </button>
+      ) : null}
+    </div>
   )
 }

@@ -139,3 +139,27 @@ removido, junto do teste que só cobria ele — não sobrou nenhum outro chamado
 
 Reenviado após a correção — confirmado pelo usuário que a mensagem (PDF + texto) chegou de fato no
 WhatsApp do destinatário. Canal alternativo funcional de ponta a ponta.
+
+## Validação (auditoria — 2026-07-11, v2) — reconexão manual
+
+**Bug real encontrado em teste manual**: depois de vários restarts do backend em dev (hot-reload),
+o Chromium do Puppeteer ficou preso em `disconnected`/`qr: null`/`lastError: null` por mais de 2
+minutos — `whatsapp-web.js` não tem timeout próprio pra QR/autenticação; quando a página trava
+(versão do WhatsApp Web incompatível com o `webVersionCache` local é a causa mais provável), o
+client nunca emite `qr`, `ready` nem `auth_failure` — fica parado pra sempre, sem nenhum jeito de
+recuperar pela UI. Diagnóstico confirmado via inspeção de processo (`Get-CimInstance
+Win32_Process`): só havia UM processo de API e UM Chromium do Puppeteer rodando (não é vazamento de
+processo — o `tasklist` conta cada processo-filho do Chromium, comportamento normal de qualquer
+instância única de Chromium).
+
+**Correção**: `WhatsAppWebClientService` ganha `reconnect(): Promise<void>` — destrói o client
+Puppeteer atual (`client.destroy()`, tolerante a falha se já estiver num estado ruim), **apaga a
+pasta de sessão do `LocalAuth`** (`WHATSAPP_WEB_SESSION_DIR`) e cria um `Client` novo do zero,
+garantindo que sempre saia um QR code novo pra escanear (nunca tenta "resumir" uma sessão
+potencialmente corrompida). Novo endpoint `POST /whatsapp-web/reconnect` (RBAC
+`content_admin`/`super_admin`, mesmo tier das rotas de escrita de `escalacoes` que consomem este
+canal) — ação explícita, nunca automática. Front mostra botão "Reconectar" no lugar do badge
+"Desconectado" quando `status` é `disconnected` ou `auth_failure`.
+
+Ver seção "Backend" acima para o desenho original do módulo — esta reconexão reaproveita a mesma
+infraestrutura (`WhatsAppWebStatusBroadcaster`, WS de status), sem endpoint novo de WS.

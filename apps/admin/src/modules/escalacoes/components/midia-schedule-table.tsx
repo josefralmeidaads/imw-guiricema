@@ -189,8 +189,12 @@ export function MidiaScheduleTable({
   // Só abre o WS de status pra quem de fato pode acionar o canal
   // alternativo — user_music nem tem RBAC pra GET /whatsapp-web/status (ver
   // apps/api/src/modules/whatsapp-web/presentation/routes/whatsapp-web.routes.ts).
-  const { status: whatsAppWebStatus, qrCode: whatsAppWebQrCode } =
-    useWhatsAppWebStatus(canEdit)
+  const {
+    status: whatsAppWebStatus,
+    qrCode: whatsAppWebQrCode,
+    reconnect: reconnectWhatsAppWeb,
+    isReconnecting: isReconnectingWhatsAppWeb,
+  } = useWhatsAppWebStatus(canEdit)
   const startWhatsAppWebSending = useWhatsAppWebConnectionStore(
     (state) => state.startSending,
   )
@@ -401,7 +405,11 @@ export function MidiaScheduleTable({
                   />
                   Enviar por WhatsApp (canal alternativo)
                 </button>
-                <WhatsAppWebStatusIndicator status={whatsAppWebStatus} />
+                <WhatsAppWebStatusIndicator
+                  status={whatsAppWebStatus}
+                  onReconnect={() => void reconnectWhatsAppWeb()}
+                  isReconnecting={isReconnectingWhatsAppWeb}
+                />
               </div>
               <Button
                 type="button"

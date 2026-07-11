@@ -23,4 +23,18 @@ export class WhatsAppWebStatusController {
   ): Promise<void> => {
     reply.send(this.client.getSnapshot())
   }
+
+  /** `POST /whatsapp-web/reconnect` — recuperação manual (ver
+   *  specs/whatsapp-web-notificacao.md, "reconexão manual"). `reconnect()`
+   *  só aguarda a parte síncrona (destruir client velho, apagar sessão,
+   *  recriar client) — a nova sessão inicializa em background, o QR novo
+   *  chega pelo WS de status como sempre. `202` porque a reconexão de fato
+   *  (até `ready`/`qr`) continua em andamento quando esta resposta sai. */
+  reconnect = async (
+    _request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    await this.client.reconnect()
+    reply.status(202).send(this.client.getSnapshot())
+  }
 }

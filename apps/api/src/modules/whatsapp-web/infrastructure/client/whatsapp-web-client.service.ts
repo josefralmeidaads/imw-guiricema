@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { rm } from 'node:fs/promises'
 
 import type { WhatsAppWebConnectionStatus } from '@imw/shared'
 import { Client, LocalAuth, MessageMedia } from 'whatsapp-web.js'
@@ -23,9 +24,17 @@ export interface WhatsAppWebSenderClient {
  *  (regra do apps/api/CLAUDE.md de que a apresentação só depende de
  *  abstração, nunca de infraestrutura concreta). Permite testar
  *  controller/socket com um fake em memória, sem instanciar
- *  `Client`/puppeteer de verdade. */
+ *  `Client`/puppeteer de verdade.
+ *
+ *  `reconnect()` cobre a recuperação manual descrita em
+ *  specs/whatsapp-web-notificacao.md ("Validação — reconexão manual"): o
+ *  Chromium do Puppeteer pode travar sem nunca emitir `qr`/`ready`/
+ *  `auth_failure` (a lib não tem timeout próprio), deixando o client preso
+ *  em `disconnected` pra sempre — sem isso não existe NENHUM jeito de forçar
+ *  uma reconexão além de reiniciar o processo inteiro da API. */
 export interface WhatsAppWebStatusSource {
   getSnapshot(): WhatsAppWebStatusSnapshot
+  reconnect(): Promise<void>
 }
 
 /**
@@ -40,32 +49,43 @@ export interface WhatsAppWebStatusSource {
  * `auth_failure`, pra sessão nunca pareada (ou Chromium ausente em dev local
  * sem Docker) não derrubar o boot da API inteira (mesmo princípio do
  * `UnconfiguredWhatsAppSenderAdapter` do Twilio).
+ *
+ * `reconnect()` é a recuperação manual (ver doc de `WhatsAppWebStatusSource`
+ * acima) — destrói o client atual, apaga a pasta de sessão do `LocalAuth`
+ * (nunca tenta "resumir" uma sessão possivelmente corrompida) e recria tudo
+ * do zero, sempre terminando num QR novo pra escanear.
  */
 export class WhatsAppWebClientService
   extends EventEmitter
   implements WhatsAppWebSenderClient, WhatsAppWebStatusSource
 {
-  private readonly client: Client
+  private client: Client
   private status: WhatsAppWebConnectionStatus = 'disconnected'
   private qr: string | null = null
   private lastError: string | null = null
   private started = false
 
-  constructor(sessionDataPath: string) {
+  constructor(private readonly sessionDataPath: string) {
     super()
-    this.client = new Client({
-      authStrategy: new LocalAuth({ dataPath: sessionDataPath }),
+    this.client = this.criarClient()
+    this.wireClientEvents()
+  }
+
+  /** Config do `Client` (LocalAuth + puppeteer) extraída pra ser reaproveitada
+   *  tanto no construtor quanto em `reconnect()` — nunca duplicada. */
+  private criarClient(): Client {
+    return new Client({
+      authStrategy: new LocalAuth({ dataPath: this.sessionDataPath }),
       puppeteer: {
         // Ver apps/api/Dockerfile — PUPPETEER_EXECUTABLE_PATH aponta pro
         // Chromium do sistema (apt) em produção/Docker; undefined em dev
         // local sem Docker deixa o puppeteer tentar o caminho default dele
-        // (pode falhar — capturado como auth_failure em start(), nunca
-        // derruba o boot).
+        // (pode falhar — capturado como auth_failure em start()/reconnect(),
+        // nunca derruba o boot).
         executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
         args: ['--no-sandbox', '--disable-setuid-sandbox'],
       },
     })
-    this.wireClientEvents()
   }
 
   private wireClientEvents(): void {
@@ -107,6 +127,13 @@ export class WhatsAppWebClientService
   start(): void {
     if (this.started) return
     this.started = true
+    this.initializeClient()
+  }
+
+  /** `client.initialize()` nunca é aguardado por quem chama — dispara em
+   *  background e captura qualquer rejeição como `auth_failure`, reaproveitado
+   *  por `start()` (boot) e `reconnect()` (recuperação manual). */
+  private initializeClient(): void {
     this.client.initialize().catch((error: unknown) => {
       this.status = 'auth_failure'
       this.lastError =
@@ -115,6 +142,49 @@ export class WhatsAppWebClientService
           : 'Erro desconhecido ao iniciar a sessão do WhatsApp Web'
       this.emit('auth_failure', this.lastError)
     })
+  }
+
+  /**
+   * Recuperação manual (ver specs/whatsapp-web-notificacao.md, "reconexão
+   * manual") — acionada por `POST /whatsapp-web/reconnect`, nunca automática.
+   * `whatsapp-web.js` não tem timeout próprio pra QR/autenticação: se o
+   * Chromium travar (ex.: `webVersionCache` incompatível), o client nunca
+   * emite `qr`, `ready` nem `auth_failure` e fica preso em `disconnected`
+   * pra sempre — este método é o único jeito de sair desse estado sem
+   * reiniciar o processo da API inteiro.
+   *
+   * 1. Destrói o client atual — tolerante a falha (ele pode já estar num
+   *    estado ruim, é exatamente esse estado que motiva a reconexão).
+   * 2. Apaga a pasta de sessão do `LocalAuth` — garante que o próximo
+   *    `initialize()` NUNCA tenta "resumir" uma sessão possivelmente
+   *    corrompida, sempre gera QR novo.
+   * 3. Cria um `Client` novo do zero (mesma config do construtor) e liga os
+   *    listeners de novo.
+   * 4. Reseta o estado interno e reinicia — sem o guard `if (this.started)
+   *    return` de `start()` (esse guard é só pra não inicializar duas vezes
+   *    no boot; aqui é reconexão explícita, roda de novo mesmo que
+   *    `started` já seja `true`).
+   */
+  async reconnect(): Promise<void> {
+    try {
+      await this.client.destroy()
+    } catch {
+      // Tolerante a falha — o client pode já estar num estado ruim (preso,
+      // sem QR/ready/erro) que faz destroy() lançar; ignorado de propósito,
+      // nunca impede o resto do fluxo de reconexão.
+    }
+
+    await rm(this.sessionDataPath, { recursive: true, force: true })
+
+    this.client = this.criarClient()
+    this.wireClientEvents()
+
+    this.status = 'disconnected'
+    this.qr = null
+    this.lastError = null
+
+    this.started = true
+    this.initializeClient()
   }
 
   getSnapshot(): WhatsAppWebStatusSnapshot {

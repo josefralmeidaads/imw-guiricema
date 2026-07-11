@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '../../auth/auth-context'
-import { fetchWhatsAppWebStatusRequest } from '../api'
+import {
+  fetchWhatsAppWebStatusRequest,
+  reconnectWhatsAppWebRequest,
+} from '../api'
 import {
   openWhatsAppWebStatusSocket,
   type WhatsAppWebSocketHandle,
@@ -12,6 +15,17 @@ export interface UseWhatsAppWebStatusResult {
   status: ReturnType<typeof useWhatsAppWebConnectionStore.getState>['status']
   qrCode: string | null
   lastError: string | null
+  /** Aciona `POST /whatsapp-web/reconnect` (ver
+   *  specs/whatsapp-web-notificacao.md, "reconexão manual") — só a UI que já
+   *  tem RBAC pra `GET /whatsapp-web/status` deve oferecer isso
+   *  (`content_admin`/`super_admin`). Nunca lança: falha vira silêncio, o
+   *  botão volta a ficar clicável e o WS/REST seguem reportando o último
+   *  status conhecido. */
+  reconnect: () => Promise<void>
+  /** `true` enquanto a chamada de `reconnect()` está em andamento — cobre só
+   *  a ida-e-volta da requisição (não a reconexão de fato, que continua em
+   *  background e chega pelo WS como um novo snapshot). */
+  isReconnecting: boolean
 }
 
 /**
@@ -35,6 +49,21 @@ export function useWhatsAppWebStatus(
   const lastError = useWhatsAppWebConnectionStore((state) => state.lastError)
 
   const socketRef = useRef<WhatsAppWebSocketHandle | null>(null)
+  const [isReconnecting, setIsReconnecting] = useState(false)
+
+  const reconnect = useCallback(async (): Promise<void> => {
+    setIsReconnecting(true)
+    try {
+      const snapshot = await reconnectWhatsAppWebRequest()
+      applyConnectionUpdate(snapshot)
+    } catch {
+      // Sem toast aqui de propósito — o indicador de status já reporta
+      // 'disconnected'/'auth_failure' (nada mudou), e o botão volta a ficar
+      // clicável no finally abaixo pro usuário tentar de novo.
+    } finally {
+      setIsReconnecting(false)
+    }
+  }, [applyConnectionUpdate])
 
   useEffect(() => {
     if (!enabled || !accessToken) return
@@ -71,5 +100,5 @@ export function useWhatsAppWebStatus(
     }
   }, [enabled, accessToken, applyConnectionUpdate])
 
-  return { status, qrCode, lastError }
+  return { status, qrCode, lastError, reconnect, isReconnecting }
 }
