@@ -50,8 +50,16 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env antes de subir via compose}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID no .env antes de subir via compose}
       PORT: "3000"
+      # Ver specs/whatsapp-web-notificacao.md — path onde o LocalAuth do
+      # whatsapp-web.js persiste a sessão pareada (QR). Default razoável se
+      # a env var não vier setada no .env; precisa bater com o destino do
+      # volume "whatsapp_web_session" logo abaixo (mesma variável nos dois
+      # lugares, com o mesmo fallback).
+      WHATSAPP_WEB_SESSION_DIR: ${WHATSAPP_WEB_SESSION_DIR:-/app/apps/api/.wwebjs_auth}
     ports: ["3000:3000"]
-    volumes: ["financeiro_uploads:/app/apps/api/uploads/financeiro"]
+    volumes:
+      - financeiro_uploads:/app/apps/api/uploads/financeiro
+      - whatsapp_web_session:${WHATSAPP_WEB_SESSION_DIR:-/app/apps/api/.wwebjs_auth}
 
   admin:
     build:
@@ -83,3 +91,9 @@ volumes:
   # isso, o .xlsx original persistido pela importação financeira se perderia
   # a cada restart do container.
   financeiro_uploads:
+  # Sessão do LocalAuth do whatsapp-web.js (ver
+  # specs/whatsapp-web-notificacao.md) — sem persistir isso em volume nomeado,
+  # o QR code teria que ser escaneado de novo a cada restart do container.
+  # Nunca reaproveita o volume "financeiro_uploads" (bounded contexts
+  # diferentes, ver spec).
+  whatsapp_web_session:

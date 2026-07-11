@@ -272,8 +272,8 @@ describe('gerarEscalaMensal', () => {
     expect(functionOf(firstRound, 'media_stories')).toBe('user-a')
   })
 
-  describe('pareamento inicial (1ª rodada)', () => {
-    it('define quem faz cada função só na 1ª rodada — da 2ª rodada em diante o rodízio automático decide sozinho', () => {
+  describe('pareamento inicial (rodadas espalhadas pelo mês)', () => {
+    it('com initialPairingRoundCount default (1), só a 1ª rodada respeita o pareamento — da 2ª em diante o rodízio automático decide sozinho', () => {
       const assignments = gerarEscalaMensal({
         month: 11,
         year: 2026,
@@ -305,6 +305,90 @@ describe('gerarEscalaMensal', () => {
       const round1People = new Set(rounds[1]![1].map((r) => r.userId))
       const overlap = [...round1People].filter((id) => round0People.has(id))
       expect(overlap).toHaveLength(0)
+    })
+
+    it('initialPairingRoundCount > 1 espalha as rodadas pareadas uniformemente pelo mês (1ª e última, não um bloco consecutivo)', () => {
+      // Novembro/2026 tem 4 sextas. count=2 -> pareado nos índices {0, 3}
+      // (1ª e última rodada do mês), com as rodadas do meio (1 e 2)
+      // decididas pelo rodízio automático.
+      const assignments = gerarEscalaMensal({
+        month: 11,
+        year: 2026,
+        pool: [
+          { userId: 'user-a', capability: 'both' },
+          { userId: 'user-b', capability: 'both' },
+          { userId: 'user-c', capability: 'both' },
+          { userId: 'user-d', capability: 'both' },
+        ],
+        lastAppearanceBefore: new Map(),
+        initialPairing: {
+          media_projection: 'user-c',
+          media_stories: 'user-d',
+        },
+        initialPairingRoundCount: 2,
+      })
+
+      const rounds = [...groupByRound(assignments).entries()].sort(([a], [b]) =>
+        a.localeCompare(b),
+      )
+      expect(rounds).toHaveLength(4)
+
+      // 1ª e última rodada respeitam exatamente o pareamento informado.
+      expect(functionOf(rounds[0]![1], 'media_projection')).toBe('user-c')
+      expect(functionOf(rounds[0]![1], 'media_stories')).toBe('user-d')
+      expect(functionOf(rounds[3]![1], 'media_projection')).toBe('user-c')
+      expect(functionOf(rounds[3]![1], 'media_stories')).toBe('user-d')
+
+      // As rodadas do meio (índices 1 e 2) NÃO ficam presas ao pareamento —
+      // pelo menos uma delas escala gente diferente da dupla fixa.
+      const middlePeople = new Set([
+        ...rounds[1]![1].map((r) => r.userId),
+        ...rounds[2]![1].map((r) => r.userId),
+      ])
+      expect(
+        [...middlePeople].some((id) => id !== 'user-c' && id !== 'user-d'),
+      ).toBe(true)
+    })
+
+    it('cenário real do usuário: mês com 5 rodadas e initialPairingRoundCount=4 espalha a dupla com uma rodada de folga no meio (não fica tudo consecutivo)', () => {
+      // Outubro/2026 tem 5 sextas. count=4 -> pareado nos índices
+      // {0, 1, 3, 4} (buraco no meio, índice 2) — nunca as primeiras 4
+      // rodadas em bloco consecutivo, que era o bug da v6.
+      const assignments = gerarEscalaMensal({
+        month: 10,
+        year: 2026,
+        pool: [
+          { userId: 'user-a', capability: 'both' },
+          { userId: 'user-b', capability: 'both' },
+          { userId: 'user-c', capability: 'both' },
+          { userId: 'user-d', capability: 'both' },
+        ],
+        lastAppearanceBefore: new Map(),
+        initialPairing: {
+          media_projection: 'user-c',
+          media_stories: 'user-d',
+        },
+        initialPairingRoundCount: 4,
+      })
+
+      const rounds = [...groupByRound(assignments).entries()].sort(([a], [b]) =>
+        a.localeCompare(b),
+      )
+      expect(rounds).toHaveLength(5)
+
+      const pairedIndices = [0, 1, 3, 4]
+      const gapIndex = 2
+
+      for (const index of pairedIndices) {
+        expect(functionOf(rounds[index]![1], 'media_projection')).toBe('user-c')
+        expect(functionOf(rounds[index]![1], 'media_stories')).toBe('user-d')
+      }
+
+      // A rodada de folga (índice 2, no meio) não é a dupla fixa — o
+      // rodízio automático escala outra combinação do pool ali,
+      // confirmando que não ficou tudo consecutivo (bug corrigido).
+      const gapPeople = new Set(rounds[gapIndex]![1].map((r) => r.userId))
+      expect(gapPeople.has('user-c') && gapPeople.has('user-d')).toBe(false)
     })
 
     it('lança InvalidInitialPairingError quando a pessoa escolhida não tem capacidade pra função', () => {

@@ -1,6 +1,8 @@
 export type UserRole =
   'content_admin' | 'financial_manager' | 'super_admin' | 'user_music'
 
+export type UserGender = 'masculino' | 'feminino'
+
 export interface User {
   id: string
   name: string
@@ -12,6 +14,10 @@ export interface User {
   role: UserRole | null
   isActive: boolean
   lastLoginAt: Date | null
+  // E.164 BR (+55DDD9XXXXXXXX). Opcional — ver
+  // specs/escalacoes-whatsapp-notificacao.md, "Campos novos em User".
+  phone: string | null
+  gender: UserGender | null
 }
 
 export interface RefreshToken {

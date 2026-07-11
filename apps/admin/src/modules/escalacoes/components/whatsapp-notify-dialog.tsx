@@ -1,0 +1,166 @@
+import type { NotifyScheduleWhatsAppResult } from '@imw/shared'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Badge,
+} from '@imw/ui-kit'
+import { CheckCircle2, CircleAlert, CircleSlash } from 'lucide-react'
+import { useState } from 'react'
+
+const STATUS_CONFIG: Record<
+  NotifyScheduleWhatsAppResult['status'],
+  {
+    label: string
+    variant: 'success' | 'warning' | 'outline'
+    className?: string
+    icon: typeof CheckCircle2
+  }
+> = {
+  sent: { label: 'Enviado', variant: 'success', icon: CheckCircle2 },
+  skipped: { label: 'Pulado', variant: 'warning', icon: CircleSlash },
+  error: {
+    label: 'Erro',
+    variant: 'outline',
+    className: 'border-danger/40 bg-danger/10 text-danger',
+    icon: CircleAlert,
+  },
+}
+
+interface WhatsAppNotifyDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  periodLabel: string
+  notifyWhatsApp: () => Promise<NotifyScheduleWhatsAppResult[]>
+}
+
+/**
+ * Dois estágios num único diálogo: confirmação genérica (ver
+ * specs/escalacoes-whatsapp-notificacao.md, "Fluxo de envio") e, depois do
+ * envio, a lista de resultado por pessoa (enviado/pulado/erro) — o toast já
+ * dá o resumo numérico, este diálogo dá o detalhe de quem especificamente.
+ */
+export function WhatsAppNotifyDialog({
+  open,
+  onOpenChange,
+  periodLabel,
+  notifyWhatsApp,
+}: WhatsAppNotifyDialogProps) {
+  const [isSending, setIsSending] = useState(false)
+  const [results, setResults] = useState<NotifyScheduleWhatsAppResult[] | null>(
+    null,
+  )
+
+  const handleOpenChange = (nextOpen: boolean): void => {
+    if (!nextOpen) setResults(null)
+    onOpenChange(nextOpen)
+  }
+
+  const handleConfirm = async (): Promise<void> => {
+    setIsSending(true)
+    try {
+      const outcome = await notifyWhatsApp()
+      setResults(outcome)
+    } catch {
+      // Erro já notificado via toast dentro do hook — fecha o diálogo.
+      onOpenChange(false)
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  return (
+    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+      <AlertDialogContent>
+        {results ? (
+          <>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Resultado do envio</AlertDialogTitle>
+              <AlertDialogDescription>
+                Escala de {periodLabel} — {results.length} pessoa(s)
+                processada(s).
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="flex max-h-72 flex-col gap-2 overflow-y-auto py-2">
+              {results.map((result) => {
+                const config = STATUS_CONFIG[result.status]
+                const StatusIcon = config.icon
+                return (
+                  <div
+                    key={result.userId}
+                    className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface px-3 py-2"
+                  >
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium text-ink">
+                        {result.userName}
+                      </span>
+                      {result.reason ? (
+                        <span className="text-xs text-muted">
+                          {result.reason}
+                        </span>
+                      ) : null}
+                    </div>
+                    <Badge
+                      variant={config.variant}
+                      className={config.className}
+                    >
+                      <StatusIcon
+                        size={14}
+                        strokeWidth={1.75}
+                        className="mr-1 inline-block"
+                        aria-hidden="true"
+                      />
+                      {config.label}
+                    </Badge>
+                  </div>
+                )
+              })}
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogAction onClick={() => handleOpenChange(false)}>
+                Fechar
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </>
+        ) : (
+          <>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Enviar escala de {periodLabel} por WhatsApp?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Cada pessoa distinta escalada neste período recebe uma mensagem
+                com a escala dela em PDF. Pessoas sem telefone ou gênero
+                cadastrado são puladas automaticamente — o resultado por pessoa
+                aparece aqui depois do envio.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isSending}>
+                Cancelar
+              </AlertDialogCancel>
+              {/* Nunca AlertDialogAction aqui: o Action do Radix fecha o
+                  diálogo ao clicar (é o comportamento padrão dele), o que
+                  derrubaria o diálogo antes de mostrar o resultado — este
+                  botão precisa manter o diálogo aberto pra transicionar pro
+                  estágio de resultado. */}
+              <button
+                type="button"
+                disabled={isSending}
+                onClick={() => void handleConfirm()}
+                className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
+              >
+                {isSending ? 'Enviando…' : 'Enviar'}
+              </button>
+            </AlertDialogFooter>
+          </>
+        )}
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}

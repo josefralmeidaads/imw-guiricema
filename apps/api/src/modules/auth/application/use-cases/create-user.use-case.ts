@@ -1,5 +1,9 @@
 import { ConflictError } from '../../../../shared-kernel/errors/domain-errors'
-import type { User, UserRole } from '../../domain/entities/auth.entities'
+import type {
+  User,
+  UserGender,
+  UserRole,
+} from '../../domain/entities/auth.entities'
 import type { UserRepository } from '../../domain/repositories/auth.repository'
 import type { PasswordHasher } from '../../domain/services/password-hasher'
 
@@ -8,6 +12,8 @@ interface Input {
   email: string
   password: string
   role: UserRole
+  phone?: string | undefined
+  gender?: UserGender | undefined
 }
 
 /**
@@ -24,7 +30,14 @@ export class CreateUserUseCase {
     private readonly passwordHasher: PasswordHasher,
   ) {}
 
-  async execute({ name, email, password, role }: Input): Promise<User> {
+  async execute({
+    name,
+    email,
+    password,
+    role,
+    phone,
+    gender,
+  }: Input): Promise<User> {
     const existing = await this.users.findByEmail(email)
     if (existing) {
       throw new ConflictError('Já existe uma conta com este e-mail')
@@ -37,6 +50,8 @@ export class CreateUserUseCase {
       passwordHash,
       googleId: null,
       role,
+      phone: phone ?? null,
+      gender: gender ?? null,
     })
   }
 }

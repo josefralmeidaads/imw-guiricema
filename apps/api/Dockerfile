@@ -13,6 +13,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 make g+
   && rm -rf /var/lib/apt/lists/* \
   && corepack enable
 WORKDIR /app
+# whatsapp-web.js usa puppeteer para automatizar uma sessão real do WhatsApp
+# Web (ver specs/whatsapp-web-notificacao.md) — sem essas duas env vars, o
+# `pnpm install` do estágio "deps" abaixo tentaria baixar um Chromium próprio
+# via postinstall do puppeteer (download pesado, redundante com o pacote
+# `chromium` do apt instalado só no estágio "runtime", ver mais abaixo).
+# Setadas aqui em "base" (herdado por "deps" e "runtime") porque só são
+# metadata (env var), custo zero de imagem — só a instalação pesada do
+# Chromium em si fica isolada no estágio que realmente precisa rodá-lo.
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 FROM base AS deps
 COPY . .
@@ -28,6 +38,18 @@ RUN pnpm install --frozen-lockfile --prod --filter @imw/api...
 # a estratégia de build/bundling só por causa deste Dockerfile.
 FROM base AS runtime
 ENV NODE_ENV=production
+# Chromium para o whatsapp-web.js (headless, via puppeteer apontando pro
+# binário do sistema via PUPPETEER_EXECUTABLE_PATH definido em "base").
+# Instalado só aqui no estágio final (nunca em "base"/"deps") — o estágio
+# "deps" só instala node_modules e não roda Chromium, então não precisa
+# dessa dependência pesada. Pacote `chromium` do Debian já traz as libs
+# necessárias (libnss3, libatk1.0-0, libx11-xcb1, libgbm1, etc.) como
+# dependências normais (não "recommends"), por isso --no-install-recommends
+# continua seguro aqui; fonts-liberation evita glifos quebrados ao renderizar
+# a UI do WhatsApp Web. Aumenta bastante o tamanho final da imagem — aceito
+# pelo usuário (ver specs/whatsapp-web-notificacao.md).
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation \
+  && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/api ./apps/api
 COPY --from=deps /app/packages ./packages

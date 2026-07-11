@@ -8,6 +8,7 @@ import {
 import type { User, UserRole } from '../../domain/entities/auth.entities'
 import type {
   CreateUserInput,
+  UpdateUserProfileInput,
   UserRepository,
 } from '../../domain/repositories/auth.repository'
 import { toDomainUser } from './mappers'
@@ -51,6 +52,8 @@ export class UserTypeOrmRepository implements UserRepository {
       passwordHash: input.passwordHash,
       googleId: input.googleId,
       role: input.role,
+      phone: input.phone ?? null,
+      gender: input.gender ?? null,
     })
 
     try {
@@ -80,6 +83,30 @@ export class UserTypeOrmRepository implements UserRepository {
 
   async updateRole(id: string, role: UserRole): Promise<User> {
     await this.users.update(id, { role })
+    const updated = await this.users.findOne({ where: { id } })
+    if (!updated) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    return toDomainUser(updated)
+  }
+
+  async updateProfile(
+    id: string,
+    input: UpdateUserProfileInput,
+  ): Promise<User> {
+    await this.users.update(id, {
+      phone: input.phone,
+      gender: input.gender,
+    })
+    const updated = await this.users.findOne({ where: { id } })
+    if (!updated) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    return toDomainUser(updated)
+  }
+
+  async setActive(id: string, isActive: boolean): Promise<User> {
+    await this.users.update(id, { isActive })
     const updated = await this.users.findOne({ where: { id } })
     if (!updated) {
       throw new NotFoundError(`Usuário ${id} não encontrado`)

@@ -28,12 +28,19 @@ export interface GerarEscalaMensalInput {
   /** Datas de sábado excepcionais — ver
    *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Sábado excepcional". */
   extraSaturdayDates?: readonly Date[]
-  /** Pareamento inicial opcional — quem faz cada função só na 1ª rodada
-   *  (`roundIndex === 0`) do mês gerado. Da 2ª rodada em diante o rodízio
-   *  automático decide normalmente a partir do resultado real da 1ª rodada,
-   *  sem nenhum caso especial adicional — ver
+  /** Pareamento inicial opcional — quem faz cada função nas primeiras
+   *  `initialPairingRoundCount` rodadas do mês gerado. Da rodada seguinte em
+   *  diante o rodízio automático decide normalmente a partir do resultado
+   *  real das rodadas pareadas, sem nenhum caso especial adicional — ver
    *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Pareamento inicial". */
   initialPairing?: Partial<Record<ScheduleFunction, string>> | undefined
+  /** Quantas rodadas do mês usam `initialPairing` — default 1 (só a 1ª
+   *  rodada). As rodadas escolhidas ficam ESPALHADAS uniformemente ao
+   *  longo do mês (não é um bloco consecutivo a partir da 1ª) — ver
+   *  `calcularRodadasPareadas()` e
+   *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Pareamento inicial".
+   *  Sem efeito se `initialPairing` não for informado. */
+  initialPairingRoundCount?: number | undefined
 }
 
 export interface EscalaAssignment {
@@ -136,6 +143,29 @@ function escolherCandidato(
   return tied[Math.min(index, tied.length - 1)]!.userId
 }
 
+/**
+ * Distribui `count` rodadas "pareadas" uniformemente entre as
+ * `totalRounds` rodadas do mês (incluindo os dois extremos), em vez de
+ * concentrar tudo num bloco consecutivo a partir da 1ª — é isso que faz o
+ * pareamento inicial aparecer intercalado com o rodízio automático nas
+ * rodadas "de folga" entre as aparições da dupla. Ver
+ * .claude/skills/escala-rodizio-mensal/SKILL.md, "Pareamento inicial".
+ */
+function calcularRodadasPareadas(
+  totalRounds: number,
+  count: number,
+): ReadonlySet<number> {
+  const n = Math.min(Math.max(count, 0), totalRounds)
+  if (n === 0) return new Set()
+  if (n === 1) return new Set([0])
+
+  const indices = new Set<number>()
+  for (let i = 0; i < n; i += 1) {
+    indices.add(Math.round((i * (totalRounds - 1)) / (n - 1)))
+  }
+  return indices
+}
+
 function encontrarRodadaDaSemana(
   saturday: Date,
   fridays: readonly Date[],
@@ -150,7 +180,7 @@ function encontrarRodadaDaSemana(
  * completa: rodada = sexta+domingo, anti-repetição dentro da rodada (Projeção
  * ≠ Stories) e entre rodadas consecutivas, critério de recência com
  * desempate seedado, sábado excepcional como linha extra, pareamento inicial
- * opcional só na 1ª rodada.
+ * opcional em N rodadas espalhadas pelo mês.
  */
 export function gerarEscalaMensal(
   input: GerarEscalaMensalInput,
@@ -158,6 +188,10 @@ export function gerarEscalaMensal(
   const fridays = listarSextasDoMes(input.month, input.year)
   const assignments: EscalaAssignment[] = []
   const lastAppearance = new Map(input.lastAppearanceBefore)
+  const pinnedRoundIndices = calcularRodadasPareadas(
+    fridays.length,
+    input.initialPairingRoundCount ?? 1,
+  )
 
   fridays.forEach((friday, roundIndex) => {
     const sunday = addDays(friday, 2)
@@ -171,8 +205,9 @@ export function gerarEscalaMensal(
         throw new EmptyRotationPoolError(scheduleFunction)
       }
 
-      const pinnedUserId =
-        roundIndex === 0 ? input.initialPairing?.[scheduleFunction] : undefined
+      const pinnedUserId = pinnedRoundIndices.has(roundIndex)
+        ? input.initialPairing?.[scheduleFunction]
+        : undefined
 
       let userId: string
       if (pinnedUserId) {

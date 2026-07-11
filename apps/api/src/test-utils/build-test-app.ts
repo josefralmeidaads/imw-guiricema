@@ -13,12 +13,15 @@ import { RecordVisitUseCase } from '../modules/analytics/application/use-cases/r
 import { AnalyticsController } from '../modules/analytics/presentation/controllers/analytics.controller'
 import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
+import { DeleteUserUseCase } from '../modules/auth/application/use-cases/delete-user.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
+import { ReactivateUserUseCase } from '../modules/auth/application/use-cases/reactivate-user.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { UpdateUserProfileUseCase } from '../modules/auth/application/use-cases/update-user-profile.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
 import type {
   RefreshToken,
@@ -37,6 +40,7 @@ import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/applicatio
 import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
 import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
 import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
 import { ScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/schedule-assignment.controller'
@@ -76,7 +80,9 @@ import {
   FakeUserRepository,
 } from './fakes/auth.fakes'
 import {
+  FakeFileStoragePort,
   FakeScheduleAssignmentRepository,
+  FakeSchedulePdfRenderer,
   FakeSchedulePersonCapabilityRepository,
   FakeUserDirectoryPort,
 } from './fakes/escalacoes.fakes'
@@ -88,6 +94,7 @@ import {
   FakeSpreadsheetStorageAdapter,
   FakeWorshipServiceRepository,
 } from './fakes/financeiro.fakes'
+import { FakeWhatsAppSenderPort } from './fakes/shared-kernel.fakes'
 import { FakeImageStorageAdapter } from './fakes/uploads.fakes'
 
 export interface BuildTestAppOptions {
@@ -115,6 +122,14 @@ export interface TestApp {
   scheduleAssignmentRepository: FakeScheduleAssignmentRepository
   userDirectoryPort: FakeUserDirectoryPort
   scheduleCapabilityRepository: FakeSchedulePersonCapabilityRepository
+  schedulePdfRenderer: FakeSchedulePdfRenderer
+  scheduleFileStorage: FakeFileStoragePort
+  whatsAppSender: FakeWhatsAppSenderPort
+  /** Canal alternativo whatsapp-web.js (ver
+   *  specs/whatsapp-web-notificacao.md) — fake separado do Twilio acima,
+   *  mesmo princípio de "dois canais independentes" do composition-root
+   *  real. */
+  whatsAppWebSender: FakeWhatsAppSenderPort
 }
 
 /**
@@ -168,6 +183,9 @@ export async function buildTestApp(
     new ListUsersUseCase(userRepository),
     new UpdateUserRoleUseCase(userRepository),
     new CreateUserUseCase(userRepository, passwordHasher),
+    new UpdateUserProfileUseCase(userRepository),
+    new DeleteUserUseCase(userRepository, refreshTokenRepository),
+    new ReactivateUserUseCase(userRepository),
   )
 
   const worshipServiceRepository = new FakeWorshipServiceRepository()
@@ -229,6 +247,10 @@ export async function buildTestApp(
   const userDirectoryPort = new FakeUserDirectoryPort()
   const scheduleCapabilityRepository =
     new FakeSchedulePersonCapabilityRepository()
+  const schedulePdfRenderer = new FakeSchedulePdfRenderer()
+  const scheduleFileStorage = new FakeFileStoragePort()
+  const whatsAppSender = new FakeWhatsAppSenderPort()
+  const whatsAppWebSender = new FakeWhatsAppSenderPort()
   const scheduleAssignmentController = new ScheduleAssignmentController(
     new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
@@ -246,6 +268,20 @@ export async function buildTestApp(
     new ImportScheduleAssignmentsUseCase(
       scheduleAssignmentRepository,
       userDirectoryPort,
+    ),
+    new NotifyScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      schedulePdfRenderer,
+      scheduleFileStorage,
+      whatsAppSender,
+    ),
+    new NotifyScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      schedulePdfRenderer,
+      scheduleFileStorage,
+      whatsAppWebSender,
     ),
   )
   const escalacoesExportController = new EscalacoesExportController(
@@ -318,5 +354,9 @@ export async function buildTestApp(
     scheduleAssignmentRepository,
     userDirectoryPort,
     scheduleCapabilityRepository,
+    schedulePdfRenderer,
+    scheduleFileStorage,
+    whatsAppSender,
+    whatsAppWebSender,
   }
 }

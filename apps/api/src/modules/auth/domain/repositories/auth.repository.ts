@@ -1,4 +1,9 @@
-import type { RefreshToken, User, UserRole } from '../entities/auth.entities'
+import type {
+  RefreshToken,
+  User,
+  UserGender,
+  UserRole,
+} from '../entities/auth.entities'
 
 export interface CreateUserInput {
   name: string
@@ -17,6 +22,14 @@ export interface CreateUserInput {
    * não deste repositório.
    */
   role: UserRole | null
+  /** Opcionais — ver specs/escalacoes-whatsapp-notificacao.md. */
+  phone?: string | null
+  gender?: UserGender | null
+}
+
+export interface UpdateUserProfileInput {
+  phone: string | null
+  gender: UserGender | null
 }
 
 export interface UserRepository {
@@ -37,6 +50,17 @@ export interface UserRepository {
   linkGoogleId(id: string, googleId: string): Promise<User>
   /** UpdateUserRoleUseCase — só chamado depois de validar a regra de self-demote no domain, nunca no controller. */
   updateRole(id: string, role: UserRole): Promise<User>
+  /** UpdateUserProfileUseCase — só phone/gender (ver
+   *  specs/escalacoes-whatsapp-notificacao.md, "Fora de escopo": nome/e-mail
+   *  não são editáveis por esta rota). */
+  updateProfile(id: string, input: UpdateUserProfileInput): Promise<User>
+  /**
+   * DeleteUserUseCase/ReactivateUserUseCase (ver
+   * specs/exclusao-usuario-admin.md) — soft delete: nunca remove a linha,
+   * só liga/desliga `isActive`. Guards de domínio (auto-exclusão, último
+   * super_admin ativo, idempotência) vivem nos use cases, nunca aqui.
+   */
+  setActive(id: string, isActive: boolean): Promise<User>
   touchLastLogin(id: string): Promise<void>
 }
 

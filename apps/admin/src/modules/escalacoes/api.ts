@@ -1,6 +1,7 @@
 import type {
   CreateScheduleAssignmentDto,
   GenerateMonthlyScheduleDto,
+  NotifyScheduleWhatsAppResult,
   UpdateScheduleAssignmentDto,
 } from '@imw/shared'
 
@@ -101,6 +102,34 @@ export async function exportScheduleAssignmentsRequest(
   const { data } = await apiClient.get<Blob>(
     '/escalacoes/schedule-assignments/export',
     { params: { month, year }, responseType: 'blob' },
+  )
+  return data
+}
+
+/** Gera o PDF por pessoa e dispara o envio via Twilio (ver
+ * specs/escalacoes-whatsapp-notificacao.md) — resultado é sempre por pessoa
+ * (enviado/pulado/erro), nunca um erro genérico que esconde quem falhou. */
+export async function notifyScheduleWhatsAppRequest(
+  month: number,
+  year: number,
+): Promise<NotifyScheduleWhatsAppResult[]> {
+  const { data } = await apiClient.post<NotifyScheduleWhatsAppResult[]>(
+    '/escalacoes/schedule-assignments/notify-whatsapp',
+    { month, year },
+  )
+  return data
+}
+
+/** Mesmo fluxo de `notifyScheduleWhatsAppRequest`, mas pelo canal
+ * alternativo whatsapp-web.js (ver specs/whatsapp-web-notificacao.md) — só
+ * funciona com a sessão `connected` (ver `useWhatsAppWebStatus`). */
+export async function notifyScheduleWhatsAppWebRequest(
+  month: number,
+  year: number,
+): Promise<NotifyScheduleWhatsAppResult[]> {
+  const { data } = await apiClient.post<NotifyScheduleWhatsAppResult[]>(
+    '/escalacoes/schedule-assignments/notify-whatsapp-web',
+    { month, year },
   )
   return data
 }

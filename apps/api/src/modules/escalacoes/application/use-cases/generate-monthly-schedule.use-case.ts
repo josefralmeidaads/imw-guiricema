@@ -30,6 +30,8 @@ interface Input {
   /** Pareamento inicial opcional — ver
    *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Pareamento inicial". */
   initialPairing?: Partial<Record<ScheduleFunction, string>> | undefined
+  /** Quantas rodadas consecutivas repetem `initialPairing` — default 1. */
+  initialPairingRoundCount?: number | undefined
 }
 
 const FUNCTIONS: readonly ScheduleFunction[] = [
@@ -77,6 +79,7 @@ export class GenerateMonthlyScheduleUseCase {
     extraSaturdayDates,
     overwrite,
     initialPairing,
+    initialPairingRoundCount,
   }: Input): Promise<ScheduleAssignment[]> {
     if (overwrite) {
       // Limpa por roundFridayDate, não serviceDate — remove inclusive a
@@ -130,6 +133,7 @@ export class GenerateMonthlyScheduleUseCase {
       lastAppearanceBefore,
       extraSaturdayDates,
       initialPairing,
+      initialPairingRoundCount,
     })
 
     return this.repository.createMany(

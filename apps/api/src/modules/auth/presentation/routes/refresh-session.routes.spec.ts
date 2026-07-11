@@ -21,6 +21,8 @@ function buildUser(overrides: Partial<User> = {}): User {
     role: 'financial_manager',
     isActive: true,
     lastLoginAt: null,
+    phone: null,
+    gender: null,
     ...overrides,
   }
 }
