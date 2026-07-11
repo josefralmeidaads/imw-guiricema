@@ -54,6 +54,13 @@ export interface UserRepository {
    *  specs/escalacoes-whatsapp-notificacao.md, "Fora de escopo": nome/e-mail
    *  não são editáveis por esta rota). */
   updateProfile(id: string, input: UpdateUserProfileInput): Promise<User>
+  /**
+   * DeleteUserUseCase/ReactivateUserUseCase (ver
+   * specs/exclusao-usuario-admin.md) — soft delete: nunca remove a linha,
+   * só liga/desliga `isActive`. Guards de domínio (auto-exclusão, último
+   * super_admin ativo, idempotência) vivem nos use cases, nunca aqui.
+   */
+  setActive(id: string, isActive: boolean): Promise<User>
   touchLastLogin(id: string): Promise<void>
 }
 

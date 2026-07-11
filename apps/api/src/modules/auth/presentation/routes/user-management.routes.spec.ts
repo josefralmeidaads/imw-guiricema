@@ -386,3 +386,216 @@ describe('PATCH /admin/users/:id/profile', () => {
     expect(updated?.gender).toBeNull()
   })
 })
+
+describe('DELETE /admin/users/:id', () => {
+  it('retorna 401 sem header Authorization', async () => {
+    const target = buildUser({ role: 'content_admin' })
+    const { app } = await buildTestApp({ users: [target] })
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/admin/users/${target.id}`,
+    })
+
+    expect(response.statusCode).toBe(401)
+  })
+
+  it('retorna 403 quando quem chama não é super_admin (content_admin, financial_manager ou user_music)', async () => {
+    const target = buildUser({ role: 'content_admin' })
+    const { app, tokenService } = await buildTestApp({ users: [target] })
+
+    for (const role of [
+      'financial_manager',
+      'content_admin',
+      'user_music',
+    ] as const) {
+      const token = tokenService.signAccessToken({ sub: randomUUID(), role })
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/admin/users/${target.id}`,
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(response.statusCode).toBe(403)
+    }
+  })
+
+  it('desativa o usuário e revoga todos os seus refresh tokens quando chamado por um super_admin', async () => {
+    const target = buildUser({ role: 'user_music' })
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const activeToken = {
+      id: randomUUID(),
+      userId: target.id,
+      tokenHash: 'hash-1',
+      expiresAt: new Date(Date.now() + 60_000),
+      revoked: false,
+    }
+    const {
+      app,
+      tokenService,
+      userRepository,
+      refreshTokenRepository,
+    } = await buildTestApp({
+      users: [target, superAdmin],
+      refreshTokens: [activeToken],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/admin/users/${target.id}`,
+      headers: { authorization: `Bearer ${token}` },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const body = response.json() as { isActive: boolean }
+    expect(body.isActive).toBe(false)
+
+    const updated = await userRepository.findById(target.id)
+    expect(updated?.isActive).toBe(false)
+
+    const storedToken = await refreshTokenRepository.findByTokenHash('hash-1')
+    expect(storedToken?.revoked).toBe(true)
+  })
+
+  it('retorna 400 quando um super_admin tenta excluir a própria conta', async () => {
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/admin/users/${superAdmin.id}`,
+      headers: { authorization: `Bearer ${token}` },
+    })
+
+    expect(response.statusCode).toBe(400)
+    const stillActive = await userRepository.findById(superAdmin.id)
+    expect(stillActive?.isActive).toBe(true)
+  })
+
+  it('retorna 400 ao tentar excluir o último super_admin ativo do sistema', async () => {
+    const superAdminA = buildUser({ role: 'super_admin' })
+    const superAdminB = buildUser({ role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [superAdminA, superAdminB],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdminA.id,
+      role: 'super_admin',
+    })
+
+    // Primeiro exclui um dos dois — ainda resta um super_admin ativo, então
+    // deve funcionar.
+    const firstResponse = await app.inject({
+      method: 'DELETE',
+      url: `/admin/users/${superAdminB.id}`,
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(firstResponse.statusCode).toBe(200)
+
+    // Agora só superAdminA está ativo — tentar excluí-lo por um token de
+    // outro super_admin (simulando um segundo operador) deve ser bloqueado.
+    const secondResponse = await app.inject({
+      method: 'DELETE',
+      url: `/admin/users/${superAdminA.id}`,
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({
+          sub: randomUUID(),
+          role: 'super_admin',
+        })}`,
+      },
+    })
+
+    expect(secondResponse.statusCode).toBe(400)
+    const stillActive = await userRepository.findById(superAdminA.id)
+    expect(stillActive?.isActive).toBe(true)
+  })
+
+  it('é idempotente ao excluir um usuário que já está inativo', async () => {
+    const target = buildUser({ role: 'content_admin', isActive: false })
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const { app, tokenService } = await buildTestApp({
+      users: [target, superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/admin/users/${target.id}`,
+      headers: { authorization: `Bearer ${token}` },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const body = response.json() as { isActive: boolean }
+    expect(body.isActive).toBe(false)
+  })
+})
+
+describe('PATCH /admin/users/:id/reactivate', () => {
+  it('retorna 401 sem header Authorization', async () => {
+    const target = buildUser({ role: 'content_admin', isActive: false })
+    const { app } = await buildTestApp({ users: [target] })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/admin/users/${target.id}/reactivate`,
+    })
+
+    expect(response.statusCode).toBe(401)
+  })
+
+  it('retorna 403 quando quem chama não é super_admin (content_admin, financial_manager ou user_music)', async () => {
+    const target = buildUser({ role: 'content_admin', isActive: false })
+    const { app, tokenService } = await buildTestApp({ users: [target] })
+
+    for (const role of [
+      'financial_manager',
+      'content_admin',
+      'user_music',
+    ] as const) {
+      const token = tokenService.signAccessToken({ sub: randomUUID(), role })
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/admin/users/${target.id}/reactivate`,
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(response.statusCode).toBe(403)
+    }
+  })
+
+  it('reativa um usuário excluído quando chamado por um super_admin', async () => {
+    const target = buildUser({ role: 'user_music', isActive: false })
+    const superAdmin = buildUser({ role: 'super_admin' })
+    const { app, tokenService, userRepository } = await buildTestApp({
+      users: [target, superAdmin],
+    })
+    const token = tokenService.signAccessToken({
+      sub: superAdmin.id,
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/admin/users/${target.id}/reactivate`,
+      headers: { authorization: `Bearer ${token}` },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const body = response.json() as { isActive: boolean }
+    expect(body.isActive).toBe(true)
+
+    const updated = await userRepository.findById(target.id)
+    expect(updated?.isActive).toBe(true)
+  })
+})

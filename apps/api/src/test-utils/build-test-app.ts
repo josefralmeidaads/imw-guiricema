@@ -13,10 +13,12 @@ import { RecordVisitUseCase } from '../modules/analytics/application/use-cases/r
 import { AnalyticsController } from '../modules/analytics/presentation/controllers/analytics.controller'
 import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
+import { DeleteUserUseCase } from '../modules/auth/application/use-cases/delete-user.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
+import { ReactivateUserUseCase } from '../modules/auth/application/use-cases/reactivate-user.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
 import { UpdateUserProfileUseCase } from '../modules/auth/application/use-cases/update-user-profile.use-case'
@@ -182,6 +184,8 @@ export async function buildTestApp(
     new UpdateUserRoleUseCase(userRepository),
     new CreateUserUseCase(userRepository, passwordHasher),
     new UpdateUserProfileUseCase(userRepository),
+    new DeleteUserUseCase(userRepository, refreshTokenRepository),
+    new ReactivateUserUseCase(userRepository),
   )
 
   const worshipServiceRepository = new FakeWorshipServiceRepository()
