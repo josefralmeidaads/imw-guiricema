@@ -1,0 +1,38 @@
+import type { FastifyInstance } from 'fastify'
+
+import { createAuthenticate } from '../../../../shared-kernel/http/middlewares/authenticate'
+import { requireRole } from '../../../../shared-kernel/http/middlewares/require-role'
+import type { TokenService } from '../../../auth/domain/services/token.service'
+import type { WhatsAppWebStatusSource } from '../../infrastructure/client/whatsapp-web-client.service'
+import type { WhatsAppWebStatusController } from '../controllers/whatsapp-web-status.controller'
+import { registerWhatsAppWebStatusSocket } from '../websocket/whatsapp-web-status.socket'
+import type { WhatsAppWebStatusBroadcaster } from '../websocket/whatsapp-web-status-broadcaster'
+
+/**
+ * Rotas do bounded context `whatsapp-web` (ver
+ * specs/whatsapp-web-notificacao.md) — RBAC igual ao resto da escrita de
+ * `escalacoes` (`content_admin`/`super_admin`), quem vê a tela que aciona
+ * isso. O disparo de envio em si (`POST
+ * /escalacoes/schedule-assignments/notify-whatsapp-web`) mora nas rotas de
+ * escalacoes, não aqui — este módulo só expõe status de conexão da sessão.
+ */
+export function registerWhatsAppWebRoutes(
+  app: FastifyInstance,
+  tokenService: TokenService,
+  statusController: WhatsAppWebStatusController,
+  client: WhatsAppWebStatusSource,
+  broadcaster: WhatsAppWebStatusBroadcaster,
+): void {
+  app.get(
+    '/whatsapp-web/status',
+    {
+      preHandler: [
+        createAuthenticate(tokenService),
+        requireRole('content_admin', 'super_admin'),
+      ],
+    },
+    (request, reply) => statusController.getStatus(request, reply),
+  )
+
+  registerWhatsAppWebStatusSocket(app, tokenService, client, broadcaster)
+}

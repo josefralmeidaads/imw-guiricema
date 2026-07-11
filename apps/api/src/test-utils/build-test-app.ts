@@ -123,6 +123,11 @@ export interface TestApp {
   schedulePdfRenderer: FakeSchedulePdfRenderer
   scheduleFileStorage: FakeFileStoragePort
   whatsAppSender: FakeWhatsAppSenderPort
+  /** Canal alternativo whatsapp-web.js (ver
+   *  specs/whatsapp-web-notificacao.md) — fake separado do Twilio acima,
+   *  mesmo princípio de "dois canais independentes" do composition-root
+   *  real. */
+  whatsAppWebSender: FakeWhatsAppSenderPort
 }
 
 /**
@@ -241,6 +246,7 @@ export async function buildTestApp(
   const schedulePdfRenderer = new FakeSchedulePdfRenderer()
   const scheduleFileStorage = new FakeFileStoragePort()
   const whatsAppSender = new FakeWhatsAppSenderPort()
+  const whatsAppWebSender = new FakeWhatsAppSenderPort()
   const scheduleAssignmentController = new ScheduleAssignmentController(
     new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
@@ -265,6 +271,13 @@ export async function buildTestApp(
       schedulePdfRenderer,
       scheduleFileStorage,
       whatsAppSender,
+    ),
+    new NotifyScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      schedulePdfRenderer,
+      scheduleFileStorage,
+      whatsAppWebSender,
     ),
   )
   const escalacoesExportController = new EscalacoesExportController(
@@ -340,5 +353,6 @@ export async function buildTestApp(
     schedulePdfRenderer,
     scheduleFileStorage,
     whatsAppSender,
+    whatsAppWebSender,
   }
 }

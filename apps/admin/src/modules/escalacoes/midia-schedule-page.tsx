@@ -49,6 +49,7 @@ export default function MidiaSchedulePage() {
     deleteManyAssignments,
     generateSchedule,
     notifyWhatsApp,
+    notifyWhatsAppWeb,
   } = useScheduleAssignments(selectedMonth, selectedYear)
 
   const eligibleUsers = useEligibleUsers()
@@ -72,6 +73,7 @@ export default function MidiaSchedulePage() {
         reload={reload}
         deleteManyAssignments={deleteManyAssignments}
         notifyWhatsApp={() => notifyWhatsApp(selectedMonth, selectedYear)}
+        notifyWhatsAppWeb={() => notifyWhatsAppWeb(selectedMonth, selectedYear)}
         month={selectedMonth}
         year={selectedYear}
       />

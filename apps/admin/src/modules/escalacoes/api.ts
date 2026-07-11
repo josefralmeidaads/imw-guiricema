@@ -119,3 +119,17 @@ export async function notifyScheduleWhatsAppRequest(
   )
   return data
 }
+
+/** Mesmo fluxo de `notifyScheduleWhatsAppRequest`, mas pelo canal
+ * alternativo whatsapp-web.js (ver specs/whatsapp-web-notificacao.md) — só
+ * funciona com a sessão `connected` (ver `useWhatsAppWebStatus`). */
+export async function notifyScheduleWhatsAppWebRequest(
+  month: number,
+  year: number,
+): Promise<NotifyScheduleWhatsAppResult[]> {
+  const { data } = await apiClient.post<NotifyScheduleWhatsAppResult[]>(
+    '/escalacoes/schedule-assignments/notify-whatsapp-web',
+    { month, year },
+  )
+  return data
+}

@@ -15,6 +15,7 @@ import {
   fetchScheduleAssignments,
   generateMonthlyScheduleRequest,
   notifyScheduleWhatsAppRequest,
+  notifyScheduleWhatsAppWebRequest,
   updateScheduleAssignmentRequest,
 } from '../api'
 import type { ScheduleAssignmentDto } from '../types'
@@ -44,6 +45,13 @@ export interface UseScheduleAssignmentsResult {
     initialPairingRoundCount: number,
   ) => Promise<void>
   notifyWhatsApp: (
+    month: number,
+    year: number,
+  ) => Promise<NotifyScheduleWhatsAppResult[]>
+  /** Canal alternativo whatsapp-web.js (ver
+   *  specs/whatsapp-web-notificacao.md) — mesmo contrato de resultado por
+   *  pessoa, endpoint diferente. */
+  notifyWhatsAppWeb: (
     month: number,
     year: number,
   ) => Promise<NotifyScheduleWhatsAppResult[]>
@@ -259,6 +267,36 @@ export function useScheduleAssignments(
     [],
   )
 
+  const notifyWhatsAppWeb = useCallback(
+    async (
+      targetMonth: number,
+      targetYear: number,
+    ): Promise<NotifyScheduleWhatsAppResult[]> => {
+      try {
+        const results = await notifyScheduleWhatsAppWebRequest(
+          targetMonth,
+          targetYear,
+        )
+        const sent = results.filter((r) => r.status === 'sent').length
+        const skipped = results.filter((r) => r.status === 'skipped').length
+        const errored = results.filter((r) => r.status === 'error').length
+        toast({
+          title: 'Envio pelo canal alternativo concluído',
+          description: `${sent} enviada(s), ${skipped} pulada(s), ${errored} com erro.`,
+        })
+        return results
+      } catch {
+        toast({
+          variant: 'destructive',
+          title: 'Erro ao enviar pelo canal alternativo',
+          description: 'Não foi possível iniciar o envio. Tente novamente.',
+        })
+        throw new Error('notify-schedule-whatsapp-web-failed')
+      }
+    },
+    [],
+  )
+
   return {
     assignments,
     status,
@@ -269,5 +307,6 @@ export function useScheduleAssignments(
     deleteManyAssignments,
     generateSchedule,
     notifyWhatsApp,
+    notifyWhatsAppWeb,
   }
 }

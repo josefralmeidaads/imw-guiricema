@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import type { FastifyInstance } from 'fastify'
 import type { Redis } from 'ioredis'
 import type { DataSource } from 'typeorm'
@@ -108,6 +110,11 @@ import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upl
 import { LocalImageStorageAdapter } from '../modules/uploads/infrastructure/storage/local-image-storage.adapter'
 import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
 import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
+import { WhatsAppWebClientService } from '../modules/whatsapp-web/infrastructure/client/whatsapp-web-client.service'
+import { WhatsAppWebJsAdapter } from '../modules/whatsapp-web/infrastructure/whatsapp-web-sender.adapter'
+import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
+import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
+import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
 import { TwilioWhatsAppAdapter } from './infrastructure/twilio-whatsapp.adapter'
 import { UnconfiguredWhatsAppSenderAdapter } from './infrastructure/unconfigured-whatsapp-sender.adapter'
 import type { WhatsAppSenderPort } from './services/whatsapp-sender.port'
@@ -371,6 +378,40 @@ export function registerRoutes(
         )
       : new UnconfiguredWhatsAppSenderAdapter()
 
+  // whatsapp-web.js — segundo canal de notificação de escala, independente
+  // do Twilio (ver specs/whatsapp-web-notificacao.md). Bounded context
+  // próprio (`modules/whatsapp-web`), só reaproveita a porta
+  // WhatsAppSenderPort e a MESMA classe NotifyScheduleWhatsAppUseCase acima
+  // (instanciada de novo aqui trocando só o sender — 0 linhas alteradas
+  // naquela classe). `client.start()` nunca é aguardado: sessão ainda não
+  // pareada (ou Chromium ausente em dev local sem Docker) não pode derrubar
+  // o boot da API inteira, mesmo princípio do UnconfiguredWhatsAppSenderAdapter
+  // do Twilio acima.
+  const whatsAppWebSessionDir = path.resolve(
+    process.env.WHATSAPP_WEB_SESSION_DIR ?? './.wwebjs_auth',
+  )
+  const whatsAppWebClient = new WhatsAppWebClientService(whatsAppWebSessionDir)
+  const whatsAppWebStatusBroadcaster = new WhatsAppWebStatusBroadcaster()
+  // Qualquer mudança de status do client (qr/ready/disconnected/auth_failure)
+  // vira um broadcast pros sockets inscritos — o snapshot já reflete o novo
+  // estado no momento em que o client emite (ver wireClientEvents em
+  // whatsapp-web-client.service.ts).
+  for (const event of [
+    'qr',
+    'ready',
+    'disconnected',
+    'auth_failure',
+  ] as const) {
+    whatsAppWebClient.on(event, () => {
+      whatsAppWebStatusBroadcaster.broadcast(whatsAppWebClient.getSnapshot())
+    })
+  }
+  whatsAppWebClient.start()
+  const whatsAppWebSender = new WhatsAppWebJsAdapter(whatsAppWebClient)
+  const whatsAppWebStatusController = new WhatsAppWebStatusController(
+    whatsAppWebClient,
+  )
+
   const scheduleAssignmentController = new ScheduleAssignmentController(
     new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
@@ -396,6 +437,15 @@ export function registerRoutes(
       new LocalPdfStorageAdapter(),
       whatsAppSender,
     ),
+    // Canal alternativo whatsapp-web.js — mesma composição de PDF/mensagem,
+    // só o sender muda (ver comentário acima).
+    new NotifyScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      new SchedulePdfRenderer(),
+      new LocalPdfStorageAdapter(),
+      whatsAppWebSender,
+    ),
   )
   const escalacoesExportController = new EscalacoesExportController(
     new ExportScheduleAssignmentsUseCase(scheduleAssignmentRepository),
@@ -405,6 +455,13 @@ export function registerRoutes(
     tokenService,
     scheduleAssignmentController,
     escalacoesExportController,
+  )
+  registerWhatsAppWebRoutes(
+    app,
+    tokenService,
+    whatsAppWebStatusController,
+    whatsAppWebClient,
+    whatsAppWebStatusBroadcaster,
   )
 
   // analytics — POST /analytics/track (semi-pública) e GET /analytics/summary

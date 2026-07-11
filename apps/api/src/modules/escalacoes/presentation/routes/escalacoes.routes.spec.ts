@@ -83,6 +83,11 @@ describe('user_music bloqueado em qualquer rota de escrita de /escalacoes/*', ()
       url: '/escalacoes/schedule-assignments/notify-whatsapp',
       payload: { month: 11, year: 2026 },
     },
+    {
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/notify-whatsapp-web',
+      payload: { month: 11, year: 2026 },
+    },
   ]
 
   it.each(writeRoutes)(
@@ -458,5 +463,73 @@ describe('POST /escalacoes/schedule-assignments/notify-whatsapp', () => {
     expect(forJose?.status).toBe('sent')
     expect(forMaria?.status).toBe('skipped')
     expect(whatsAppSender.sent).toHaveLength(1)
+  })
+})
+
+describe('POST /escalacoes/schedule-assignments/notify-whatsapp-web', () => {
+  it('usa o canal alternativo (whatsapp-web.js) — mesmo resultado por pessoa, isolado do Twilio', async () => {
+    const {
+      app,
+      tokenService,
+      userDirectoryPort,
+      whatsAppSender,
+      whatsAppWebSender,
+    } = await buildTestApp()
+    userDirectoryPort.seed([
+      { id: '11111111-1111-1111-1111-111111111111', name: 'José' },
+      { id: '22222222-2222-2222-2222-222222222222', name: 'Maria' },
+    ])
+    userDirectoryPort.seedContacts([
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'José',
+        phone: '+5532998509807',
+        gender: 'masculino',
+      },
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        name: 'Maria',
+        phone: null,
+        gender: null,
+      },
+    ])
+
+    const generate = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/generate',
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({ sub: 'super-admin', role: 'super_admin' })}`,
+      },
+      payload: { month: 11, year: 2026 },
+    })
+    expect(generate.statusCode).toBe(201)
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/notify-whatsapp-web',
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({ sub: 'super-admin', role: 'super_admin' })}`,
+      },
+      payload: { month: 11, year: 2026 },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const results = response.json() as {
+      userId: string
+      status: string
+      reason?: string
+    }[]
+    expect(results).toHaveLength(2)
+    const forJose = results.find(
+      (r) => r.userId === '11111111-1111-1111-1111-111111111111',
+    )
+    const forMaria = results.find(
+      (r) => r.userId === '22222222-2222-2222-2222-222222222222',
+    )
+    expect(forJose?.status).toBe('sent')
+    expect(forMaria?.status).toBe('skipped')
+    // Foi pelo canal alternativo — nunca passa pelo sender do Twilio.
+    expect(whatsAppWebSender.sent).toHaveLength(1)
+    expect(whatsAppSender.sent).toHaveLength(0)
   })
 })

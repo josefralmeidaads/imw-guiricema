@@ -17,6 +17,12 @@ password.json
 .vscode/*.log
 .claude/settings.local.json
 apps/api/uploads/
+# Sessão local do LocalAuth do whatsapp-web.js (ver
+# specs/whatsapp-web-notificacao.md) — perfil real do Chromium/puppeteer
+# gerado ao rodar a API localmente, nunca versionado (mesma razão de
+# apps/api/uploads/ acima; em produção isso vive num volume Docker
+# dedicado, não no repo).
+apps/api/.wwebjs_auth/
 .chatgpt-context/
 
 # Planilhas reais da igreja usadas como referência de teste (dado sensível de
