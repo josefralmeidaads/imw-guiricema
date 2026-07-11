@@ -123,5 +123,19 @@ caso contrário mostra o indicador de status + QR inline. Esse arquivo é escopo
 - [ ] `user_music` recebe `403` nas rotas novas (mesmo RBAC do resto da escrita de `escalacoes`).
 - [ ] Botão Twilio existente continua funcionando sem nenhuma mudança de comportamento.
 
-## Validação (auditoria)
-Preenchida após a implementação e teste real de pareamento + envio.
+## Validação (auditoria — 2026-07-11)
+Pareamento via QR testado manualmente (status virou `connected`), envio real disparado pela tela
+de Mídia. Resultado do primeiro teste: 2 de 3 pessoas `skipped` (sem `phone`/`gender`, correto), a
+3ª (com os dois campos preenchidos) voltou `error`: `"No LID for user ..."`.
+
+**Pegadinha real**: `send()` montava o chatId direto como `<dígitos>@c.us`. O WhatsApp migrou parte
+das contas para resolução por LID (Linked ID) em vez do JID clássico baseado no número — montar o
+ID na mão deixou de ser garantidamente válido. Corrigido usando `client.getNumberId(number)`
+(`apps/api/src/modules/whatsapp-web/infrastructure/client/whatsapp-web-client.service.ts`), que faz
+a resolução de verdade via WhatsApp Web (cobre LID e JID clássico) e retorna `null` de forma limpa
+quando o número não está registrado no WhatsApp — esse `null` vira o mesmo erro isolado por pessoa
+de sempre, nunca derruba o lote. O helper antigo `toWhatsAppChatId` (construção manual do ID) foi
+removido, junto do teste que só cobria ele — não sobrou nenhum outro chamador.
+
+Reenviado após a correção — confirmado pelo usuário que a mensagem (PDF + texto) chegou de fato no
+WhatsApp do destinatário. Canal alternativo funcional de ponta a ponta.

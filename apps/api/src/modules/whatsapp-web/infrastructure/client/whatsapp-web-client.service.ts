@@ -28,14 +28,6 @@ export interface WhatsAppWebStatusSource {
   getSnapshot(): WhatsAppWebStatusSnapshot
 }
 
-/** Formata um telefone E.164 BR (`+5532998509807`, ver
- *  brazilianPhoneE164Schema em packages/shared/schemas/user.ts) pro formato
- *  de chatId que whatsapp-web.js espera (`<dígitos>@c.us`) — sem o `+`. Pura
- *  e exportada pra ser testável sem tocar no client. */
-export function toWhatsAppChatId(e164Phone: string): string {
-  return `${e164Phone.replace(/\D/g, '')}@c.us`
-}
-
 /**
  * Singleton do `Client` do whatsapp-web.js com `LocalAuth` — ver
  * specs/whatsapp-web-notificacao.md. `EventEmitter` interno reexpõe só os
@@ -137,9 +129,26 @@ export class WhatsAppWebClientService
    *  com erro claro antes de chegar aqui é `WhatsAppWebJsAdapter` (ver
    *  whatsapp-web-sender.adapter.ts), pra manter a responsabilidade de
    *  "isolar erro por pessoa" no mesmo lugar que o WhatsAppSenderPort
-   *  exige. */
+   *  exige.
+   *
+   *  Pegadinha real (encontrada em teste manual, ver
+   *  specs/whatsapp-web-notificacao.md): montar o chatId na mão como
+   *  `<dígitos>@c.us` falha com "No LID for user" pra contas que o WhatsApp
+   *  já migrou pro sistema de LID (Linked ID) — não é mais garantido que o
+   *  JID clássico baseado no número resolva o contato. `getNumberId` faz a
+   *  resolução de verdade (consulta o WhatsApp Web, cobre LID e JID
+   *  clássico) e retorna `null` se o número simplesmente não está
+   *  registrado no WhatsApp — os dois casos precisam passar por aqui, nunca
+   *  montar o ID direto de novo. */
   async send(to: string, body: string, mediaUrl?: string): Promise<void> {
-    const chatId = toWhatsAppChatId(to)
+    const resolvedId = await this.client.getNumberId(to.replace(/\D/g, ''))
+    if (!resolvedId) {
+      throw new Error(
+        `Número ${to} não está registrado no WhatsApp (canal alternativo).`,
+      )
+    }
+    const chatId = resolvedId._serialized
+
     if (mediaUrl) {
       const media = await MessageMedia.fromUrl(mediaUrl, { unsafeMime: true })
       await this.client.sendMessage(chatId, media, { caption: body })

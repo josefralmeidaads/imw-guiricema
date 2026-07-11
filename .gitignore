@@ -23,6 +23,10 @@ apps/api/uploads/
 # apps/api/uploads/ acima; em produção isso vive num volume Docker
 # dedicado, não no repo).
 apps/api/.wwebjs_auth/
+# Cache local de versão do WhatsApp Web (webVersionCache) que o
+# whatsapp-web.js grava ao lado da sessão — também gerado, também nunca
+# versionado.
+apps/api/.wwebjs_cache/
 .chatgpt-context/
 
 # Planilhas reais da igreja usadas como referência de teste (dado sensível de
