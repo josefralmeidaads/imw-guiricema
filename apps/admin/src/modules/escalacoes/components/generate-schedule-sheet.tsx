@@ -291,7 +291,7 @@ export function GenerateScheduleSheet({
               {hasPairingSelected ? (
                 <div className="flex flex-col gap-1.5">
                   <Label className="text-xs text-muted">
-                    Repetir esse pareamento por quantas rodadas?
+                    Em quantas rodadas do mês essa dupla aparece?
                   </Label>
                   <Input
                     type="number"
@@ -309,10 +309,10 @@ export function GenerateScheduleSheet({
                     }}
                   />
                   <p className="text-xs text-muted">
-                    As primeiras {pairingRoundCount} rodada(s) do mês repetem
-                    exatamente essa dupla (mesma pessoa, mesma função); da
-                    rodada seguinte em diante o rodízio automático decide
-                    sozinho.
+                    Essa dupla aparece em {pairingRoundCount} rodada(s),
+                    espalhadas ao longo do mês (não em sequência) — nas
+                    rodadas entre uma aparição e outra, o rodízio automático
+                    escala as demais pessoas do pool normalmente.
                   </p>
                 </div>
               ) : null}

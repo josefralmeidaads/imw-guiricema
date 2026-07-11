@@ -177,3 +177,21 @@ Motivação da v6: usuário pediu que o pareamento inicial pudesse valer por mai
 **Frontend:**
 - `generate-schedule-sheet.tsx`: novo input numérico ("Repetir esse pareamento por quantas rodadas?", 1-12) só aparece depois que as duas pessoas do pareamento (Projeção e Stories) já foram escolhidas; default 1 preserva o comportamento anterior sem exigir ação extra do editor.
 - `pnpm typecheck` e `pnpm lint` limpos em `apps/admin`.
+
+## Validação (auditoria — 2026-07-11, v7)
+
+Motivação da v7: bug de comportamento real encontrado pelo usuário em teste manual (com print anexo), na mesma feature auditada na v6. O pedido original do usuário na v6 — citado literalmente: *"informar quantos pareamentos irá querer realizar dentro do mês com a dupla selecionada, sendo as outras seguindo a regra"* — foi implementado com a leitura errada: `roundIndex < initialPairingRoundCount` tornou as N rodadas pareadas sempre um **bloco consecutivo a partir da 1ª rodada** do mês. O print do usuário mostrava um mês com 5 rodadas e `initialPairingRoundCount: 4` gerando as 4 primeiras rodadas em sequência com a mesma dupla — não era essa a intenção. Confirmado diretamente com o usuário: a leitura correta é a dupla aparecer N vezes **espalhadas** ao longo do mês, com o rodízio automático escalando as outras pessoas do pool nas rodadas "de folga" entre uma aparição e outra da dupla.
+
+**A correção:**
+- `domain/rules/gerar-escala-mensal.ts`: nova função pura `calcularRodadasPareadas(totalRounds, count)` — distribui `count` índices de rodada uniformemente entre `0` e `totalRounds - 1` (incluindo os dois extremos quando `count >= 2`), pela fórmula `Math.round((i * (totalRounds - 1)) / (count - 1))` para `i` de `0` a `count - 1`. Calculada uma vez por geração, a partir de `fridays.length` e `initialPairingRoundCount ?? 1`. A condição de pin mudou de `roundIndex < pairedRoundCount` para `pinnedRoundIndices.has(roundIndex)` — única mudança de fluxo; `lastAppearance` continua sendo atualizado em toda rodada (pareada ou de folga) sem nenhum código novo, o que já garante a alternância automática nas rodadas de folga.
+- Verificação de colisão (script ad-hoc, `total` de 1 a 12 × `count` de 0 a 12): `pinnedRoundIndices.size` sempre igual a `Math.min(count, total)`, nenhuma colisão de índice em toda a matriz testada — a fórmula não precisou de ajuste.
+- Cenário exato do usuário (5 rodadas, `initialPairingRoundCount: 4`): índices pareados `{0, 1, 3, 4}` — buraco de folga no meio (índice 2), nunca `{0, 1, 2, 3}` (o bug antigo). Confirmado por teste dedicado em `gerar-escala-mensal.spec.ts`.
+- `gerar-escala-mensal.spec.ts`: os 2 testes da v6 que assumiam bloco consecutivo foram reescritos para validar o comportamento espalhado (1ª+última rodada pareadas com `count: 2` num mês de 4 rodadas, meio decidido pelo rodízio automático) + 1 teste novo cobrindo exatamente o cenário do usuário (5 rodadas, `count: 4`, confirma a folga no índice 2 e a dupla nos índices 0/1/3/4).
+- `escalacoes.routes.spec.ts`: o teste de integração da v6 (`initialPairingRoundCount estende o pareamento pras primeiras N rodadas`) foi reescrito para o mesmo comportamento espalhado, ponta a ponta via `POST .../generate`.
+- Suite completa do pacote `apps/api`: 269/269 verdes, `pnpm typecheck` e `pnpm lint` limpos.
+
+**Frontend:**
+- `generate-schedule-sheet.tsx`: label do input mudou de "Repetir esse pareamento por quantas rodadas?" para "Em quantas rodadas do mês essa dupla aparece?", e a descrição abaixo agora deixa explícito que as aparições ficam espalhadas pelo mês (não em sequência) e que o rodízio automático cobre as rodadas entre uma aparição e outra — evita repetir a ambiguidade de texto que causou o bug de expectativa do usuário.
+- `pnpm typecheck` limpo em `apps/admin`; suite completa de `apps/admin` (100/100) sem regressão (o texto alterado não tem asserção de snapshot).
+
+**Documentação atualizada**: `apps/api/src/modules/escalacoes/CLAUDE.md` (seção "Pareamento inicial"), `apps/admin/src/modules/escalacoes/CLAUDE.md` (seção "Pareamento inicial") e `.claude/skills/escala-rodizio-mensal/SKILL.md` (seção "Pareamento inicial (opcional)", pseudocódigo e checklist) — todas agora descrevem o comportamento espalhado, não mais "primeiras N rodadas".

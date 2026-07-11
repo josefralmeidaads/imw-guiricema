@@ -252,7 +252,7 @@ describe('POST /escalacoes/schedule-assignments/generate', () => {
     )
   })
 
-  it('initialPairingRoundCount estende o pareamento pras primeiras N rodadas', async () => {
+  it('initialPairingRoundCount > 1 espalha as rodadas pareadas pelo mês (1ª e última, não um bloco consecutivo)', async () => {
     const { app, tokenService, userDirectoryPort } = await buildTestApp()
     userDirectoryPort.seed([
       { id: '11111111-1111-1111-1111-111111111111', name: 'José' },
@@ -261,6 +261,9 @@ describe('POST /escalacoes/schedule-assignments/generate', () => {
       { id: '44444444-4444-4444-4444-444444444444', name: 'Pedro' },
     ])
 
+    // Novembro/2026 tem 4 sextas. count=2 -> pareado nos índices {0, 3}
+    // (1ª e última rodada), com as 2 rodadas do meio decididas pelo
+    // rodízio automático — nunca um bloco consecutivo a partir da 1ª.
     const response = await app.inject({
       method: 'POST',
       url: '/escalacoes/schedule-assignments/generate',
@@ -285,13 +288,15 @@ describe('POST /escalacoes/schedule-assignments/generate', () => {
     const roundDates = [
       ...new Set(assignments.map((a) => a.roundFridayDate)),
     ].sort()
+    expect(roundDates).toHaveLength(4)
+
     const firstRound = assignments.filter(
       (a) => a.roundFridayDate === roundDates[0],
     )
-    const secondRound = assignments.filter(
-      (a) => a.roundFridayDate === roundDates[1],
+    const lastRound = assignments.filter(
+      (a) => a.roundFridayDate === roundDates[3],
     )
-    for (const round of [firstRound, secondRound]) {
+    for (const round of [firstRound, lastRound]) {
       expect(round.find((a) => a.function === 'media_projection')?.userId).toBe(
         '33333333-3333-3333-3333-333333333333',
       )
@@ -299,6 +304,19 @@ describe('POST /escalacoes/schedule-assignments/generate', () => {
         '44444444-4444-4444-4444-444444444444',
       )
     }
+
+    // As rodadas do meio (índices 1 e 2) não ficam presas ao pareamento —
+    // pelo menos uma delas escala gente diferente da dupla fixa.
+    const middleRounds = assignments.filter(
+      (a) => a.roundFridayDate === roundDates[1] || a.roundFridayDate === roundDates[2],
+    )
+    expect(
+      middleRounds.some(
+        (a) =>
+          a.userId !== '33333333-3333-3333-3333-333333333333' &&
+          a.userId !== '44444444-4444-4444-4444-444444444444',
+      ),
+    ).toBe(true)
   })
 
   it('retorna 400 quando o pareamento inicial usa uma pessoa sem capacidade pra função', async () => {
