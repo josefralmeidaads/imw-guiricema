@@ -29,6 +29,12 @@ export class ScheduleAssignmentController {
     private readonly listEligibleUsersUseCase: ListEligibleUsersUseCase,
     private readonly importUseCase: ImportScheduleAssignmentsUseCase,
     private readonly notifyWhatsAppUseCase: NotifyScheduleWhatsAppUseCase,
+    // Canal alternativo whatsapp-web.js (ver
+    // specs/whatsapp-web-notificacao.md) — MESMA classe de use case do
+    // parâmetro acima, instanciada de novo no composition-root só trocando
+    // o WhatsAppSenderPort. Nunca duplicar a lógica de agrupar por pessoa +
+    // gerar PDF + montar mensagem aqui.
+    private readonly notifyWhatsAppWebUseCase: NotifyScheduleWhatsAppUseCase,
   ) {}
 
   list = async (
@@ -130,6 +136,23 @@ export class ScheduleAssignmentController {
     // specs/escalacoes-whatsapp-notificacao.md, "Fluxo de envio").
     const baseUrl = `${request.protocol}://${request.hostname}`
     const results = await this.notifyWhatsAppUseCase.execute({
+      month: request.body.month,
+      year: request.body.year,
+      baseUrl,
+    })
+    reply.send(results)
+  }
+
+  /** Canal alternativo whatsapp-web.js (ver
+   *  specs/whatsapp-web-notificacao.md) — mesmo fluxo de notifyWhatsApp
+   *  acima, só troca qual NotifyScheduleWhatsAppUseCase (e portanto qual
+   *  WhatsAppSenderPort) é chamado. */
+  notifyWhatsAppWeb = async (
+    request: FastifyRequest<{ Body: NotifyScheduleWhatsAppDto }>,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    const baseUrl = `${request.protocol}://${request.hostname}`
+    const results = await this.notifyWhatsAppWebUseCase.execute({
       month: request.body.month,
       year: request.body.year,
       baseUrl,

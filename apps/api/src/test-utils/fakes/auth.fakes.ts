@@ -120,6 +120,16 @@ export class FakeUserRepository implements UserRepository {
     return updated
   }
 
+  async setActive(id: string, isActive: boolean): Promise<User> {
+    const user = this.users.get(id)
+    if (!user) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    const updated = { ...user, isActive }
+    this.users.set(id, updated)
+    return updated
+  }
+
   async touchLastLogin(id: string): Promise<void> {
     const user = this.users.get(id)
     if (user) {

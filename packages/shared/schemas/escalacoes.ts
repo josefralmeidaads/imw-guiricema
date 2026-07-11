@@ -54,18 +54,20 @@ export type ScheduleCapabilityAssignment = z.infer<
   typeof scheduleCapabilityAssignmentSchema
 >
 
-// Pareamento inicial opcional (ver spec, "Pareamento inicial da 1ª rodada"):
-// o editor escolhe quem faz Projeção e quem faz Stories só na 1ª rodada do
-// mês gerado — a partir da 2ª rodada em diante o rodízio automático decide
-// normalmente (recência + anti-repetição + PRNG seedado), sem mais nenhum
-// caso especial. Nunca fixa a pessoa na função o mês inteiro.
+// Pareamento inicial opcional (ver spec, "Pareamento inicial"): o editor
+// escolhe quem faz Projeção e quem faz Stories em N rodadas do mês gerado
+// (`initialPairingRoundCount`), espalhadas uniformemente pelo mês — não um
+// bloco consecutivo a partir da 1ª. Nas rodadas de folga entre uma aparição
+// e outra da dupla, o rodízio automático decide normalmente (recência +
+// anti-repetição + PRNG seedado), sem mais nenhum caso especial. Nunca fixa
+// a pessoa na função o mês inteiro.
 export const scheduleInitialPairingSchema = z
   .object({
     media_projection: z.string().uuid(),
     media_stories: z.string().uuid(),
   })
   .refine((pairing) => pairing.media_projection !== pairing.media_stories, {
-    message: 'Projeção e Stories da 1ª rodada precisam ser pessoas diferentes',
+    message: 'Projeção e Stories precisam ser pessoas diferentes',
   })
 export type ScheduleInitialPairing = z.infer<
   typeof scheduleInitialPairingSchema
@@ -89,10 +91,12 @@ export const generateMonthlyScheduleSchema = z.object({
   overwrite: z.boolean().default(false),
   // Opcional — ver scheduleInitialPairingSchema acima.
   initialPairing: scheduleInitialPairingSchema.optional(),
-  // Quantas rodadas consecutivas (a partir da 1ª) repetem o `initialPairing`
-  // informado antes do rodízio automático retomar — default 1 (só a 1ª
-  // rodada, comportamento original). Sem efeito se `initialPairing` não for
-  // informado. Ver spec, "Pareamento inicial da 1ª rodada".
+  // Em quantas rodadas do mês a dupla de `initialPairing` aparece — default
+  // 1 (só a 1ª rodada, comportamento original). As rodadas ficam
+  // espalhadas uniformemente pelo mês (nunca um bloco consecutivo a partir
+  // da 1ª), com o rodízio automático cobrindo as rodadas de folga entre uma
+  // aparição e outra. Sem efeito se `initialPairing` não for informado. Ver
+  // spec, "Pareamento inicial".
   initialPairingRoundCount: z.number().int().min(1).max(12).default(1),
 })
 export type GenerateMonthlyScheduleDto = z.infer<

@@ -42,6 +42,7 @@
     "tsx": "^4.16.0",
     "twilio": "^6.0.2",
     "typeorm": "^0.3.20",
+    "whatsapp-web.js": "^1.26.0",
     "zod": "^3.23.0"
   },
   "devDependencies": {

@@ -37,12 +37,13 @@ Para cada função de cada rodada, dentre os candidatos que passam nas duas regr
 Pool de 1 pessoa apta a uma função, ou toda a rodada anterior já "gastou" todo mundo apto: as regras de anti-repetição **relaxam na ordem inversa** (primeiro relaxa "entre rodadas", depois — só em pool de exatamente 1 — relaxa também "dentro da rodada") em vez de travar a geração. Nunca lançar erro por causa de repetição forçada; erro (`400`) só quando não existe **nenhum** candidato apto à função (pool vazio pra aquela capacidade).
 
 ## Pareamento inicial (opcional)
-No passo de confirmação antes de gerar, o editor pode escolher explicitamente quem faz Projeção e quem faz Stories **nas primeiras N rodadas** do mês (`roundIndex < initialPairingRoundCount`, default 1) — ex.: "Gabriel em Stories, José em Projeção, por 2 rodadas". Não é uma restrição do mês inteiro:
+No passo de confirmação antes de gerar, o editor pode escolher explicitamente quem faz Projeção e quem faz Stories em **N rodadas do mês, espalhadas uniformemente** (`initialPairingRoundCount`, default 1) — ex.: "Gabriel em Stories, José em Projeção, em 2 rodadas do mês". **Não é um bloco consecutivo a partir da 1ª rodada** — foi exatamente essa má-interpretação que causou um bug real de expectativa do usuário (ver `specs/escalacoes-midia-rodizio.md`, "Validação v7"): "repetir por N rodadas" significa a dupla aparecer N vezes ao longo do mês, intercalada com o rodízio automático nas rodadas "de folga" entre uma aparição e outra — não N rodadas seguidas em bloco.
 
-- Da rodada seguinte em diante (`roundIndex >= initialPairingRoundCount`), o algoritmo decide sozinho, com as mesmas regras de anti-repetição/recência/seed acima — sem nenhum caso especial de código; `ultimaAparicao` já reflete o resultado real das rodadas pareadas, então a próxima rodada trata quem foi pareado exatamente como trataria qualquer outra pessoa.
-- As duas pessoas escolhidas precisam ser diferentes e cada uma precisa ter capacidade pra função escolhida — em **todas** as rodadas pareadas, não só a primeira. Violar qualquer uma das duas lança `InvalidInitialPairingError` (400). O schema Zod (`scheduleInitialPairingSchema`) já barra "mesma pessoa" antes de chegar na regra pura; a regra pura valida de novo (defesa em profundidade, e pra quem chamar `gerarEscalaMensal` direto em teste sem passar pelo schema).
+- `calcularRodadasPareadas(totalRounds, count)` decide quais índices de rodada (0-based) ficam pareados, distribuindo `count` pontos uniformemente entre `totalRounds`, incluindo sempre a 1ª (índice 0) e a última (índice `totalRounds - 1`) rodada do mês quando `count >= 2`. Fórmula: para cada `i` de `0` a `count-1`, o índice pareado é `Math.round((i * (totalRounds - 1)) / (count - 1))`. Ex.: mês com 5 rodadas e `count = 4` → índices pareados `{0, 1, 3, 4}` (buraco de folga no meio, índice 2) — nunca `{0, 1, 2, 3}`.
+- Nas rodadas "de folga" (não pareadas, entre duas aparições da dupla), o algoritmo decide sozinho, com as mesmas regras de anti-repetição/recência/seed acima — sem nenhum caso especial de código; `ultimaAparicao` já reflete o resultado real das rodadas pareadas (inclusive as de folga), então a próxima rodada trata quem foi pareado exatamente como trataria qualquer outra pessoa. É esse mecanismo (não código novo) que garante alternância nas rodadas de folga.
+- As duas pessoas escolhidas precisam ser diferentes e cada uma precisa ter capacidade pra função escolhida — em **todas** as rodadas pareadas (espalhadas), não só a primeira. Violar qualquer uma das duas lança `InvalidInitialPairingError` (400). O schema Zod (`scheduleInitialPairingSchema`) já barra "mesma pessoa" antes de chegar na regra pura; a regra pura valida de novo (defesa em profundidade, e pra quem chamar `gerarEscalaMensal` direto em teste sem passar pelo schema).
 - `initialPairingRoundCount` (default `1`) só tem efeito quando `initialPairing` é informado — campo isolado, não interfere com sábado excepcional nem capacidade.
-- Implementação: `input.initialPairing?.[scheduleFunction]` só é consultado quando `roundIndex < (input.initialPairingRoundCount ?? 1)`; se presente e válido, usa esse `userId` direto, pulando `escolherCandidato()` inteiramente pra essa função nessa rodada. Única mudança de condição — nenhuma outra bifurcação de código.
+- Implementação: `pinnedRoundIndices = calcularRodadasPareadas(fridays.length, initialPairingRoundCount ?? 1)` é calculado uma vez no início da função; `input.initialPairing?.[scheduleFunction]` só é consultado quando `pinnedRoundIndices.has(roundIndex)`; se presente e válido, usa esse `userId` direto, pulando `escolherCandidato()` inteiramente pra essa função nessa rodada. Única mudança de condição — nenhuma outra bifurcação de código.
 
 ## Pseudocódigo da regra pura
 Recebe o histórico prévio já resolvido pelo use case (nunca faz I/O):
@@ -52,6 +53,7 @@ function gerarEscalaMensal({ mes, ano, pool, capacidades, historico, sabadosExtr
   sextas = listarSextasDoMes(mes, ano)
   assignments = []
   ultimaAparicao = construirUltimaAparicao(historico)  // Map<userId, roundFridayDate>
+  rodadasPareadas = calcularRodadasPareadas(sextas.length, pareamentoInicialRodadas)  // Set<indice>, espalhado
 
   for (indiceRodada, sexta) of enumerate(sextas):
     domingo = sexta + 2 dias
@@ -60,7 +62,7 @@ function gerarEscalaMensal({ mes, ano, pool, capacidades, historico, sabadosExtr
     for function of ['media_projection', 'media_stories']:
       candidatos = pool.filter(p => capacidadePermite(capacidades[p], function))
 
-      pinado = indiceRodada < pareamentoInicialRodadas ? pareamentoInicial?.[function] : null
+      pinado = rodadasPareadas.has(indiceRodada) ? pareamentoInicial?.[function] : null
       if pinado:
         if escaladosNaRodada.has(pinado): throw InvalidInitialPairingError('same-person')
         if !candidatos.some(p => p.userId == pinado): throw InvalidInitialPairingError('capability', function)
@@ -111,4 +113,4 @@ Quando Louvor/Vocal for implementado, ele reaproveita esta mesma regra pura pass
 - [ ] O fallback de relaxamento nunca lança erro por repetição forçada — só por pool vazio de verdade?
 - [ ] Capacidade (`both`/`projection_only`/`stories_only`) é respeitada ao montar o pool de candidatos de cada função?
 - [ ] Existe teste cobrindo: pool de 1 (mesma pessoa sempre), pool de 2 (alternância emergente), pool de 3+ com capacidades mistas, sábado excepcional, e reprodutibilidade do seed (mesmo input → mesmo output)?
-- [ ] Pareamento inicial (se tocado) só é lido em `roundIndex < initialPairingRoundCount` (default 1), valida capacidade e "mesma pessoa nas duas funções" em toda rodada pareada, e não introduz nenhuma bifurcação de código nas rodadas seguintes?
+- [ ] Pareamento inicial (se tocado) usa `calcularRodadasPareadas(totalRounds, initialPairingRoundCount ?? 1)` para decidir quais índices de rodada ficam pareados — **espalhados uniformemente pelo mês, nunca as primeiras N rodadas em bloco** —, valida capacidade e "mesma pessoa nas duas funções" em toda rodada pareada, e não introduz nenhuma bifurcação de código nas rodadas de folga?

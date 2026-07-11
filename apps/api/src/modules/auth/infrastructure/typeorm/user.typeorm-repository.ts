@@ -105,6 +105,15 @@ export class UserTypeOrmRepository implements UserRepository {
     return toDomainUser(updated)
   }
 
+  async setActive(id: string, isActive: boolean): Promise<User> {
+    await this.users.update(id, { isActive })
+    const updated = await this.users.findOne({ where: { id } })
+    if (!updated) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    return toDomainUser(updated)
+  }
+
   async touchLastLogin(id: string): Promise<void> {
     await this.users.update(id, { lastLoginAt: new Date() })
   }

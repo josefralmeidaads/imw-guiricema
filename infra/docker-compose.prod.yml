@@ -78,9 +78,17 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+      # Ver specs/whatsapp-web-notificacao.md. Path fixo (não é secret, só um
+      # diretório dentro do container) — decisão deliberada de não exigir
+      # mais uma entrada no .env de produção pra isso; se precisar mudar,
+      # edita aqui e no destino do volume "whatsapp_web_session" logo abaixo
+      # (os dois precisam bater).
+      WHATSAPP_WEB_SESSION_DIR: /app/apps/api/.wwebjs_auth
     # Loopback-only: ver nota de design no topo do arquivo.
     ports: ["127.0.0.1:3000:3000"]
-    volumes: ["financeiro_uploads:/app/apps/api/uploads/financeiro"]
+    volumes:
+      - financeiro_uploads:/app/apps/api/uploads/financeiro
+      - whatsapp_web_session:/app/apps/api/.wwebjs_auth
 
   admin:
     # VITE_API_URL e VITE_GOOGLE_CLIENT_ID já foram embutidos no bundle em
@@ -112,5 +120,11 @@ volumes:
   postgres_data:
   redis_data:
   financeiro_uploads:
+  # Sessão do LocalAuth do whatsapp-web.js (ver
+  # specs/whatsapp-web-notificacao.md) — precisa sobreviver a
+  # restart/redeploy do container "api", senão o QR code teria que ser
+  # escaneado de novo a cada `docker compose up -d`. Nunca reaproveita o
+  # volume "financeiro_uploads" (bounded contexts diferentes).
+  whatsapp_web_session:
   caddy_data:
   caddy_config:

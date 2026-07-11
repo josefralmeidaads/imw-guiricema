@@ -123,4 +123,18 @@ export function registerEscalacoesRoutes(
     (request, reply) =>
       scheduleAssignmentController.notifyWhatsApp(request, reply),
   )
+
+  // Canal alternativo whatsapp-web.js (ver
+  // specs/whatsapp-web-notificacao.md) — mesmo schema de entrada
+  // (mês/ano) e mesmo RBAC de escrita do canal Twilio acima; nenhuma linha
+  // da rota notify-whatsapp original foi alterada.
+  app.post<{ Body: NotifyScheduleWhatsAppDto }>(
+    '/escalacoes/schedule-assignments/notify-whatsapp-web',
+    {
+      preHandler: writePreHandler,
+      schema: { body: notifyScheduleWhatsAppSchema },
+    },
+    (request, reply) =>
+      scheduleAssignmentController.notifyWhatsAppWeb(request, reply),
+  )
 }
