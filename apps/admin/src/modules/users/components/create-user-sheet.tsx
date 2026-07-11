@@ -254,14 +254,14 @@ export function CreateUserSheet({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+              className="flex-1 rounded-lg border border-border bg-surface px-6 py-3 text-sm font-medium text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md"
             >
               Cancelar
             </button>
             <Button
               type="submit"
               variant="secondary"
-              className="flex-1"
+              className="flex-1 rounded-lg shadow-sm"
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Criando…' : 'Criar usuário'}

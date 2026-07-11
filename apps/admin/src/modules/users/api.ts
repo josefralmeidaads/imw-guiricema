@@ -42,3 +42,18 @@ export async function updateUserProfileRequest(
   )
   return data
 }
+
+/** Soft delete — isActive: false, nunca remove a linha (ver specs/exclusao-usuario-admin.md). */
+export async function deleteUserRequest(id: string): Promise<AdminUserDto> {
+  const { data } = await apiClient.delete<AdminUserDto>(`/admin/users/${id}`)
+  return data
+}
+
+export async function reactivateUserRequest(
+  id: string,
+): Promise<AdminUserDto> {
+  const { data } = await apiClient.patch<AdminUserDto>(
+    `/admin/users/${id}/reactivate`,
+  )
+  return data
+}

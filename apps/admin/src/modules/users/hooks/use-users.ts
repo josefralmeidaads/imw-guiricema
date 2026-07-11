@@ -1,10 +1,13 @@
 import type { CreateUserDto, UpdateUserProfileDto, UserRole } from '@imw/shared'
 import { toast } from '@imw/ui-kit'
+import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 
 import {
   createUserRequest,
+  deleteUserRequest,
   fetchAdminUsers,
+  reactivateUserRequest,
   updateUserProfileRequest,
   updateUserRoleRequest,
 } from '../api'
@@ -19,6 +22,8 @@ export interface UseUsersResult {
   updateRole: (id: string, role: UserRole) => Promise<void>
   createUser: (data: CreateUserDto) => Promise<AdminUserDto>
   updateProfile: (id: string, data: UpdateUserProfileDto) => Promise<void>
+  deleteUser: (id: string) => Promise<void>
+  reactivateUser: (id: string) => Promise<void>
 }
 
 /** Busca única em `/admin/users` — mesmo padrão de usePosts (modules/content/hooks/use-posts.ts). */
@@ -102,5 +107,68 @@ export function useUsers(): UseUsersResult {
     [],
   )
 
-  return { users, status, reload, updateRole, createUser, updateProfile }
+  // 400 aqui só acontece pelos guards de domínio de DeleteUserUseCase
+  // (auto-exclusão bloqueada no front via botão desabilitado, mas o backend
+  // valida de novo; e "último super_admin ativo") — mostra a mensagem que o
+  // backend já manda pronta em vez de um texto genérico (ver
+  // specs/exclusao-usuario-admin.md, critério "front mostra o erro").
+  const deleteUser = useCallback(async (id: string): Promise<void> => {
+    try {
+      const updated = await deleteUserRequest(id)
+      setUsers((prev) =>
+        prev.map((user) => (user.id === id ? updated : user)),
+      )
+      toast({
+        title: 'Usuário excluído',
+        description: `${updated.name} não consegue mais acessar o sistema. A exclusão pode ser revertida em "Reativar".`,
+      })
+    } catch (error) {
+      const backendMessage =
+        axios.isAxiosError(error) && error.response?.status === 400
+          ? (error.response?.data as { message?: unknown } | undefined)
+              ?.message
+          : undefined
+      const message =
+        typeof backendMessage === 'string'
+          ? backendMessage
+          : 'Não foi possível excluir. Tente novamente.'
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao excluir usuário',
+        description: message,
+      })
+      throw new Error('delete-user-failed')
+    }
+  }, [])
+
+  const reactivateUser = useCallback(async (id: string): Promise<void> => {
+    try {
+      const updated = await reactivateUserRequest(id)
+      setUsers((prev) =>
+        prev.map((user) => (user.id === id ? updated : user)),
+      )
+      toast({
+        title: 'Usuário reativado',
+        description: `${updated.name} já pode acessar o sistema novamente.`,
+      })
+    } catch {
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao reativar usuário',
+        description: 'Não foi possível reativar. Tente novamente.',
+      })
+      throw new Error('reactivate-user-failed')
+    }
+  }, [])
+
+  return {
+    users,
+    status,
+    reload,
+    updateRole,
+    createUser,
+    updateProfile,
+    deleteUser,
+    reactivateUser,
+  }
 }
