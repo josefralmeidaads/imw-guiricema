@@ -1,6 +1,10 @@
 import type { WhatsAppWebConnectionStatus } from '@imw/shared'
 
 import type {
+  WhatsAppGroupInfo,
+  WhatsAppGroupSenderPort,
+} from '../../modules/escalacoes/domain/services/whatsapp-group-sender.port'
+import type {
   WhatsAppWebStatusSnapshot,
   WhatsAppWebStatusSource,
 } from '../../modules/whatsapp-web/infrastructure/client/whatsapp-web-client.service'
@@ -56,5 +60,54 @@ export class FakeWhatsAppWebStatusSource implements WhatsAppWebStatusSource {
     this.status = 'disconnected'
     this.qr = null
     this.lastError = null
+  }
+}
+
+/**
+ * Fake em memória de `WhatsAppGroupSenderPort` — capacidade EXCLUSIVA do
+ * canal alternativo (ver skill whatsapp-schedule-notification, "Envio pra
+ * grupo do WhatsApp"). Usado por `buildTestApp` pra registrar `GET
+ * /whatsapp-web/groups` e a instância alt de `NotifyFullScheduleWhatsAppUseCase`
+ * sem depender de uma sessão whatsapp-web.js real.
+ */
+export class FakeWhatsAppGroupSenderPort implements WhatsAppGroupSenderPort {
+  groups: WhatsAppGroupInfo[] = []
+  sentMessages: {
+    groupId: string
+    body: string
+    mediaUrl: string | undefined
+  }[] = []
+
+  private nextListError: Error | null = null
+  private nextSendError: Error | null = null
+
+  setNextListError(message: string): void {
+    this.nextListError = new Error(message)
+  }
+
+  setNextSendError(message: string): void {
+    this.nextSendError = new Error(message)
+  }
+
+  async listGroups(): Promise<WhatsAppGroupInfo[]> {
+    if (this.nextListError) {
+      const error = this.nextListError
+      this.nextListError = null
+      throw error
+    }
+    return this.groups
+  }
+
+  async sendToGroup(
+    groupId: string,
+    body: string,
+    mediaUrl?: string,
+  ): Promise<void> {
+    if (this.nextSendError) {
+      const error = this.nextSendError
+      this.nextSendError = null
+      throw error
+    }
+    this.sentMessages.push({ groupId, body, mediaUrl })
   }
 }

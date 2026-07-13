@@ -67,11 +67,12 @@ ganhou um método aditivo `renderFull()` (`SchedulePdfRendererPort`, nunca mudou
   modo individual (a pessoa é conhecida), só o corpo do texto muda pra falar da escala completa
   anexada em vez da escala individual da pessoa.
 
-Twilio (`notifyWhatsApp`) continua **100% síncrono** nos 3 modos (decisão já tomada, sem WS). O
-canal alternativo (`notifyWhatsAppWeb`) reaproveita o MESMO fluxo assíncrono (`202 { sendId }` +
-progresso via WS) já existente pro modo individual — só troca qual método do use case roda em
-background; `full-to-all` reporta progresso por pessoa (`onPersonResult`) igual ao individual,
-`full-to-number` conclui com um único resultado.
+Twilio (`notifyWhatsApp`) continua **100% síncrono** nos modos que suporta (decisão já tomada, sem
+WS) — `full-to-group` (ver seção própria abaixo) é sempre rejeitado nesse endpoint, nunca síncrono
+nem assíncrono ali. O canal alternativo (`notifyWhatsAppWeb`) reaproveita o MESMO fluxo assíncrono
+(`202 { sendId }` + progresso via WS) já existente pro modo individual — só troca qual método do
+use case roda em background; `full-to-all` reporta progresso por pessoa (`onPersonResult`) igual ao
+individual, `full-to-number`/`full-to-group` concluem com um único resultado.
 
 Front: `WhatsAppNotifyModeSelector` (`apps/admin/src/modules/escalacoes/components/whatsapp-notify-mode-selector.tsx`)
 é compartilhado pelos dois diálogos (Twilio e canal alternativo) — 3 botões + campo de telefone
@@ -80,11 +81,11 @@ mesmo padrão de máscara já usado no cadastro de usuário). Cada diálogo ganh
 antes da confirmação (`mode` → `confirm` → `result`), sem nenhuma mudança de comportamento no
 estágio de resultado.
 
-## Formato do anexo em `full-to-number` — PDF ou planilha (2026-07-13)
-`notifyScheduleWhatsAppSchema.attachmentFormat` (`'pdf' | 'xlsx'`, default `'pdf'`) é EXCLUSIVO do modo
-`full-to-number` — `individual` e `full-to-all` sempre mandam PDF, sem essa opção (não foi pedido, não
-inventar escopo). `NotifyFullScheduleWhatsAppUseCase.sendToNumber` decide dentro de
-`renderAndStoreFullAttachment(month, year, format)`: `'xlsx'` reaproveita o MESMO gerador do botão
+## Formato do anexo em `full-to-number`/`full-to-group` — PDF ou planilha (2026-07-13)
+`notifyScheduleWhatsAppSchema.attachmentFormat` (`'pdf' | 'xlsx'`, default `'pdf'`) é EXCLUSIVO dos modos
+`full-to-number` e `full-to-group` — `individual` e `full-to-all` sempre mandam PDF, sem essa opção (não
+foi pedido, não inventar escopo). `NotifyFullScheduleWhatsAppUseCase.sendToNumber`/`sendToGroup` decidem
+dentro de `renderAndStoreFullAttachment(month, year, format)`: `'xlsx'` reaproveita o MESMO gerador do botão
 "Baixar planilha" (`infrastructure/export/schedule-workbook-writer.ts`) — nunca duplica a lógica de
 export; ausente/`'pdf'` preserva 100% o caminho original (`SchedulePdfRendererPort.renderFull`).
 `FileStoragePort.store(buffer, extension)` e `WhatsAppSenderPort` já eram genéricos o bastante (buffer +
@@ -93,8 +94,46 @@ extensão / `mediaUrl` string) — nenhuma porta mudou de assinatura. `sendToAll
 
 No front, só `whatsapp-web-notify-dialog.tsx` (canal alternativo) expõe a escolha — `WhatsAppNotifyModeSelector`
 ganhou os props opcionais `attachmentFormat`/`onAttachmentFormatChange`, e só renderiza o seletor "PDF" /
-"Planilha (.xlsx)" quando `mode === 'full-to-number'` **e** os dois vierem preenchidos; `whatsapp-notify-dialog.tsx`
+"Planilha (.xlsx)" quando `mode` é `full-to-number` OU `full-to-group` **e** os dois vierem preenchidos; `whatsapp-notify-dialog.tsx`
 (Twilio, hoje oculto da toolbar — ver `apps/admin/.../CLAUDE.md`) nunca os passa, então continua sempre PDF.
+
+## Envio pra GRUPO do WhatsApp — 4º modo, EXCLUSIVO do canal alternativo (2026-07-13)
+`mode: 'full-to-group'` — a API oficial do WhatsApp (Twilio) não suporta enviar mensagem pra um
+grupo de terceiros (só o número "from" configurado), então este modo **nunca existe no canal
+Twilio**: `notifyScheduleWhatsAppSchema` ganhou `groupId?: string` (JID do grupo, ex.
+`1203630...@g.us`) + `.refine` exigindo `groupId` quando `mode === 'full-to-group'`;
+`ScheduleAssignmentController.notifyWhatsApp` (Twilio) rejeita esse `mode` com `400` explícito
+mesmo que o schema (compartilhado pelos dois endpoints) sozinho não bloqueasse; só
+`notifyWhatsAppWeb` (canal alternativo) trata de verdade, chamando
+`NotifyFullScheduleWhatsAppUseCase.sendToGroup({ month, year, groupId, baseUrl, attachmentFormat })`
+— reaproveita a MESMA renderização de anexo de `sendToNumber`/`sendToAll`, só muda o destino. Sem
+saudação de gênero (mesma regra de `sendToNumber` — grupo não é pessoa).
+
+**Nova porta `WhatsAppGroupSenderPort`** (`apps/api/src/modules/escalacoes/domain/services/whatsapp-group-sender.port.ts`)
+— diferente de `WhatsAppSenderPort` (genérico pros dois canais), esta NÃO é genérica: só o canal
+alternativo a implementa (`WhatsAppWebGroupSenderAdapter`, no mesmo arquivo de
+`WhatsAppWebJsAdapter`). Injetada como 6º parâmetro OPCIONAL de `NotifyFullScheduleWhatsAppUseCase`
+— a instância Twilio (composition-root.ts) nunca a recebe (fica `undefined`); chamar `sendToGroup()`
+sem ela devolve um resultado `error` isolado, nunca lança cru (proteção redundante, o front/schema já
+bloqueiam antes). `WhatsAppWebClientService` ganhou `listGroups()` (filtra `client.getChats()` por
+`isGroup`) e `sendToGroupChat(groupId, body, mediaUrl?)` (bypassa `getNumberId()` de propósito —
+que só resolve contato individual — manda direto pro `chatId` do grupo). Novo endpoint `GET
+/whatsapp-web/groups` (mesmo RBAC `content_admin`/`super_admin` das rotas irmãs do canal
+alternativo) expõe `listGroups()` — nunca 500 cru, sessão não pronta vira `400`.
+
+Front: card de modo "Grupo" só aparece quando `groups`/`onGroupIdChange` (props novos de
+`WhatsAppNotifyModeSelector`) vêm preenchidos — hoje só `whatsapp-web-notify-dialog.tsx` os passa
+(novo hook `use-whatsapp-web-groups.ts`, busca `GET /whatsapp-web/groups` assim que o diálogo abre).
+`whatsapp-notify-dialog.tsx` (Twilio) nunca os passa, reforçando em código a exclusividade além do
+400 do backend.
+
+## Bug real corrigido (2026-07-13): `isValidNotifyPhone` nunca validava um telefone completo
+`isValidNotifyPhone` (`whatsapp-notify-mode-selector.tsx`) exigia exatamente 11 dígitos depois de
+remover não-dígitos — mas `phone` chega ali já em E.164 completo (`+55` + 11 dígitos), então a
+contagem sempre dava 13 e a regex nunca validava. O botão "Continuar" do modo "Completa p/ um
+número" ficava sempre desabilitado, em qualquer telefone digitado. Corrigido removendo o prefixo
+`+55` antes de contar os dígitos — não existia teste pra essa função antes (foi assim que passou
+despercebido); agora coberta em `whatsapp-notify-mode-selector.spec.ts`.
 
 ## Pegadinha real: mediaUrl precisa ser publicamente alcançável
 `WhatsAppSenderPort.sendMessage` recebe `mediaUrl` como uma URL, nunca o buffer do arquivo — é a Twilio que busca o arquivo dessa URL nos servidores dela. Essa URL é montada em `ScheduleAssignmentController.notifyWhatsApp` via `${request.protocol}://${request.hostname}${stored.url}` (mesmo padrão de `UploadController`, só a camada de apresentação conhece o host da requisição).
@@ -114,5 +153,9 @@ ganhou os props opcionais `attachmentFormat`/`onAttachmentFormatChange`, e só r
 - [ ] `full-to-all`/`full-to-number` renderizam o PDF consolidado **uma única vez** (nunca por pessoa dentro do loop)?
 - [ ] `render()` do `SchedulePdfRendererPort` nunca mudou de assinatura — `renderFull()` é sempre aditivo?
 - [ ] Novo modo de envio decidido só por `mode` no schema Zod existente (`notifyScheduleWhatsAppSchema`) — nunca uma rota nova?
-- [ ] `attachmentFormat` continua EXCLUSIVO de `full-to-number` — `individual`/`full-to-all` nunca ganham a opção sem pedido explícito novo?
+- [ ] `attachmentFormat` continua EXCLUSIVO de `full-to-number`/`full-to-group` — `individual`/`full-to-all` nunca ganham a opção sem pedido explícito novo?
 - [ ] `attachmentFormat: 'xlsx'` continua reaproveitando `schedule-workbook-writer.ts` (nunca uma segunda implementação de geração de planilha)?
+- [ ] `mode: 'full-to-group'` continua rejeitado com `400` na rota `.../notify-whatsapp` (Twilio) — grupo nunca é aceito por esse canal?
+- [ ] `WhatsAppGroupSenderPort` continua injetada só na instância do canal alternativo de `NotifyFullScheduleWhatsAppUseCase` — a instância Twilio nunca a recebe?
+- [ ] O card de modo "Grupo" (`WhatsAppNotifyModeSelector`) continua condicionado a `groups`/`onGroupIdChange` preenchidos — nunca aparece no diálogo Twilio?
+- [ ] `isValidNotifyPhone` continua removendo o prefixo `+55` antes de contar os dígitos (bug real 2026-07-13) — qualquer mudança na regra de telefone precisa de teste cobrindo o formato E.164 completo?

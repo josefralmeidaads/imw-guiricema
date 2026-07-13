@@ -81,3 +81,15 @@ export const whatsAppWebSendProgressSnapshotSchema = z.object({
 export type WhatsAppWebSendProgressSnapshot = z.infer<
   typeof whatsAppWebSendProgressSnapshotSchema
 >
+
+/** Corpo de `GET /whatsapp-web/groups` — grupos que o número de contingência
+ *  conectado participa (ver specs/whatsapp-web-notificacao.md, "Envio pra
+ *  grupo do WhatsApp"). EXCLUSIVO do canal alternativo — a API oficial
+ *  (Twilio) não tem conceito de "grupo de terceiros" pra listar. `id` é o
+ *  JID do grupo (`xxxxx@g.us`), usado como `groupId` em
+ *  `notifyScheduleWhatsAppSchema` no modo `full-to-group`. */
+export const whatsAppGroupSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+})
+export type WhatsAppGroup = z.infer<typeof whatsAppGroupSchema>

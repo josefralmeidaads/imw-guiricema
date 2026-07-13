@@ -102,7 +102,10 @@ import {
 } from './fakes/financeiro.fakes'
 import { FakeWhatsAppSenderPort } from './fakes/shared-kernel.fakes'
 import { FakeImageStorageAdapter } from './fakes/uploads.fakes'
-import { FakeWhatsAppWebStatusSource } from './fakes/whatsapp-web.fakes'
+import {
+  FakeWhatsAppGroupSenderPort,
+  FakeWhatsAppWebStatusSource,
+} from './fakes/whatsapp-web.fakes'
 
 export interface BuildTestAppOptions {
   jwtSecret?: string
@@ -147,6 +150,11 @@ export interface TestApp {
    *  envio") — espelha a composição real (uma única instância
    *  compartilhada, nunca uma por rota). */
   whatsAppWebStatusBroadcaster: WhatsAppWebStatusBroadcaster
+  /** Grupos do canal alternativo (ver
+   *  specs/whatsapp-web-notificacao.md, "Envio pra grupo do WhatsApp") —
+   *  porta EXCLUSIVA deste canal, nunca injetada na instância Twilio de
+   *  `NotifyFullScheduleWhatsAppUseCase`. */
+  whatsAppWebGroupSender: FakeWhatsAppGroupSenderPort
 }
 
 /**
@@ -272,9 +280,11 @@ export async function buildTestApp(
   const whatsAppWebSender = new FakeWhatsAppSenderPort()
   const whatsAppWebStatusSource = new FakeWhatsAppWebStatusSource()
   const whatsAppWebStatusBroadcaster = new WhatsAppWebStatusBroadcaster()
+  const whatsAppWebGroupSender = new FakeWhatsAppGroupSenderPort()
   const whatsAppWebStatusController = new WhatsAppWebStatusController(
     whatsAppWebStatusSource,
     whatsAppWebStatusBroadcaster,
+    whatsAppWebGroupSender,
   )
   const scheduleAssignmentController = new ScheduleAssignmentController(
     new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
@@ -324,6 +334,7 @@ export async function buildTestApp(
       schedulePdfRenderer,
       scheduleFileStorage,
       whatsAppWebSender,
+      whatsAppWebGroupSender,
     ),
     whatsAppWebStatusBroadcaster,
   )
@@ -410,5 +421,6 @@ export async function buildTestApp(
     whatsAppWebSender,
     whatsAppWebStatusSource,
     whatsAppWebStatusBroadcaster,
+    whatsAppWebGroupSender,
   }
 }

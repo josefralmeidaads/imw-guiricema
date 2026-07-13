@@ -141,14 +141,18 @@ export async function notifyScheduleWhatsAppWebRequest(
   year: number,
   mode: NotifyScheduleWhatsAppMode,
   phone?: string,
-  // EXCLUSIVO de mode === 'full-to-number' — 'pdf' (default) ou 'xlsx' (ver
-  // notifyScheduleWhatsAppAttachmentFormatSchema); ignorado pelos outros
-  // modos.
+  // EXCLUSIVO de mode === 'full-to-number'/'full-to-group' — 'pdf' (default)
+  // ou 'xlsx' (ver notifyScheduleWhatsAppAttachmentFormatSchema); ignorado
+  // pelos outros modos.
   attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+  // EXCLUSIVO de mode === 'full-to-group' (ver
+  // specs/whatsapp-web-notificacao.md, "Envio pra grupo do WhatsApp") —
+  // JID do grupo (`GET /whatsapp-web/groups`), nunca aceito pelo Twilio.
+  groupId?: string,
 ): Promise<NotifyScheduleWhatsAppWebStartResponse> {
   const { data } = await apiClient.post<NotifyScheduleWhatsAppWebStartResponse>(
     '/escalacoes/schedule-assignments/notify-whatsapp-web',
-    { month, year, mode, phone, attachmentFormat },
+    { month, year, mode, phone, attachmentFormat, groupId },
   )
   return data
 }

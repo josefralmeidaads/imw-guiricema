@@ -71,13 +71,14 @@ export default function MidiaSchedulePage() {
         status={status}
         reload={reload}
         deleteManyAssignments={deleteManyAssignments}
-        notifyWhatsAppWeb={(mode, phone, attachmentFormat) =>
+        notifyWhatsAppWeb={(mode, phone, attachmentFormat, groupId) =>
           notifyWhatsAppWeb(
             selectedMonth,
             selectedYear,
             mode,
             phone,
             attachmentFormat,
+            groupId,
           )
         }
         month={selectedMonth}

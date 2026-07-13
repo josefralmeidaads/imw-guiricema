@@ -168,6 +168,17 @@ export class ScheduleAssignmentController {
     const baseUrl = `${request.protocol}://${request.hostname}`
     const { month, year, mode, phone, attachmentFormat } = request.body
 
+    // Grupo é EXCLUSIVO do canal alternativo (ver skill
+    // whatsapp-schedule-notification, "Envio pra grupo do WhatsApp") — a API
+    // oficial (Twilio) não suporta enviar pra grupo de terceiros. O front
+    // nunca expõe esse modo no diálogo Twilio (oculto da toolbar), mas o
+    // backend garante de novo — nunca confia só no front.
+    if (mode === 'full-to-group') {
+      throw new BadRequestError(
+        'Envio pra grupo é exclusivo do canal alternativo (whatsapp-web.js) — não suportado pelo Twilio.',
+      )
+    }
+
     // 3 modos de envio (ver specs/escalacoes-whatsapp-notificacao.md, "3
     // modos de envio") — Twilio continua 100% síncrono em todos eles
     // (decisão já tomada, sem WS; só o canal alternativo, abaixo, tem
@@ -227,7 +238,7 @@ export class ScheduleAssignmentController {
     reply: FastifyReply,
   ): Promise<void> => {
     const baseUrl = `${request.protocol}://${request.hostname}`
-    const { month, year, mode, phone, attachmentFormat } = request.body
+    const { month, year, mode, phone, groupId, attachmentFormat } = request.body
     const sendId = randomUUID()
 
     this.whatsAppWebBroadcaster.startSend(sendId)
@@ -235,11 +246,12 @@ export class ScheduleAssignmentController {
       .status(202)
       .send({ sendId } satisfies NotifyScheduleWhatsAppWebStartResponse)
 
-    // Os 3 modos reaproveitam o MESMO fluxo assíncrono (202 + progresso via
+    // Os 4 modos reaproveitam o MESMO fluxo assíncrono (202 + progresso via
     // WS) — só troca qual método do use case é chamado em background (ver
     // specs/whatsapp-web-notificacao.md, "Progresso em tempo real do
     // envio", e specs/escalacoes-whatsapp-notificacao.md, "3 modos de
-    // envio").
+    // envio" + "Envio pra grupo do WhatsApp"). `full-to-group` é EXCLUSIVO
+    // deste endpoint — nunca aceito por `notifyWhatsApp` (Twilio) acima.
     const sendPromise: Promise<NotifyScheduleWhatsAppResult[]> =
       mode === 'full-to-number'
         ? this.notifyFullWhatsAppWebUseCase.sendToNumber({
@@ -258,14 +270,24 @@ export class ScheduleAssignmentController {
                 this.whatsAppWebBroadcaster.reportSendResult(sendId, result)
               },
             })
-          : this.notifyWhatsAppWebUseCase.execute({
-              month,
-              year,
-              baseUrl,
-              onPersonResult: (result) => {
-                this.whatsAppWebBroadcaster.reportSendResult(sendId, result)
-              },
-            })
+          : mode === 'full-to-group'
+            ? this.notifyFullWhatsAppWebUseCase.sendToGroup({
+                month,
+                year,
+                // Validado como obrigatório pelo Zod (.refine) quando mode
+                // === 'full-to-group' — seguro assumir presente aqui.
+                groupId: groupId!,
+                baseUrl,
+                attachmentFormat,
+              })
+            : this.notifyWhatsAppWebUseCase.execute({
+                month,
+                year,
+                baseUrl,
+                onPersonResult: (result) => {
+                  this.whatsAppWebBroadcaster.reportSendResult(sendId, result)
+                },
+              })
 
     void sendPromise
       .then((results) => {

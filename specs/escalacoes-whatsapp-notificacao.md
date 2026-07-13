@@ -157,3 +157,85 @@ pessoa/status) não mudou.
       pessoa).
 - [x] Mensagem do modo `full-to-number` nunca menciona gênero.
 - [x] `user_music` continua recebendo `403` nas duas rotas de escrita, independente do `mode`.
+
+## Validação (auditoria — 2026-07-13, v4) — bug do botão "Continuar" + envio pra grupo
+
+### Bug real corrigido: botão "Continuar" nunca habilitava no modo "Completa p/ um número"
+`isValidNotifyPhone` (`whatsapp-notify-mode-selector.tsx`) validava com `/^\d{11}$/` depois de só
+tirar os não-dígitos — mas o `phone` que chega ali já vem em E.164 completo (`+55` + 11 dígitos,
+via `phoneInputToE164`), então a string sempre tinha 13 dígitos depois de remover não-dígitos e a
+regex de 11 dígitos exatos NUNCA validava. Resultado: o botão "Continuar" do modo "Completa p/ um
+número" ficava sempre desabilitado, em qualquer telefone digitado — bug real reportado pelo usuário
+em teste ao vivo. Corrigido removendo o prefixo `+55` antes de contar os dígitos. Teste novo
+(`whatsapp-notify-mode-selector.spec.ts`, não existia teste nenhum pra essa função antes — foi assim
+que o bug passou despercebido) cobre telefone completo em E.164, 11 dígitos "nus", string vazia,
+telefone incompleto e telefone com dígitos a mais.
+
+### Envio pra GRUPO do WhatsApp — novo modo, EXCLUSIVO do canal alternativo
+4º modo de envio: `mode: 'full-to-group'`, mesmo padrão dos outros modos "escala completa" (PDF/
+planilha consolidado, renderizado uma única vez). Diferente dos demais, este modo **nunca existe no
+canal Twilio** — a API oficial do WhatsApp não suporta enviar mensagem pra um grupo de terceiros
+(só o número "from" da conta configurada), então:
+- `notifyScheduleWhatsAppSchema` (`packages/shared/schemas/escalacoes.ts`) ganhou `groupId?: string`
+  (JID do grupo, ex. `1203630...@g.us`) + um segundo `.refine` exigindo `groupId` quando `mode ===
+  'full-to-group'` (mesmo padrão do `.refine` de `phone` em `full-to-number`).
+- `ScheduleAssignmentController.notifyWhatsApp` (Twilio) rejeita `mode: 'full-to-group'` com `400`
+  explícito, mesmo que o Zod sozinho não bloqueasse (o schema é compartilhado pelos dois endpoints)
+  — front nunca expõe esse modo no diálogo Twilio oculto, mas o backend garante de novo.
+- `notifyWhatsAppWeb` (canal alternativo) trata `mode: 'full-to-group'` chamando o método novo
+  `NotifyFullScheduleWhatsAppUseCase.sendToGroup({ month, year, groupId, baseUrl, attachmentFormat })`
+  — reaproveita a MESMA renderização de anexo (`renderAndStoreFullAttachment`, PDF ou xlsx, uma
+  única vez) de `sendToNumber`/`sendToAll`, só muda o destino do envio. Mensagem sem saudação de
+  gênero (`buildFullScheduleWhatsAppMessage`, mesma regra de `sendToNumber` — um grupo não é uma
+  pessoa).
+
+### Nova porta `WhatsAppGroupSenderPort` — EXCLUSIVA do canal alternativo
+Diferente de `WhatsAppSenderPort` (shared-kernel, genérico pros dois canais), a capacidade de
+grupo NÃO é genérica — só o canal alternativo (whatsapp-web.js) a implementa. Nova porta
+`WhatsAppGroupSenderPort` (`apps/api/src/modules/escalacoes/domain/services/whatsapp-group-sender.port.ts`,
+`{ listGroups(): Promise<{id, name}[]>; sendToGroup(groupId, body, mediaUrl?): Promise<void> }`) é
+injetada como 6º parâmetro (opcional) de `NotifyFullScheduleWhatsAppUseCase` — a instância Twilio
+(composition-root.ts) NUNCA recebe essa porta (parâmetro omitido, fica `undefined`); a instância do
+canal alternativo recebe `WhatsAppWebGroupSenderAdapter`. Chamar `sendToGroup()` sem a porta
+injetada (não deveria acontecer — proteção redundante) devolve um resultado `error` isolado, nunca
+lança cru.
+
+Implementação real (`apps/api/src/modules/whatsapp-web/`):
+- `WhatsAppWebClientService` ganhou `listGroups()` (filtra `client.getChats()` por `chat.isGroup`,
+  mapeia pro shape `{id, name}` usando `chat.id._serialized`/`chat.name`) e `sendToGroupChat(groupId,
+  body, mediaUrl?)` (bypassa `getNumberId()` de propósito — que só resolve contatos individuais,
+  nunca grupos — e manda direto pro `chatId` do grupo via `client.sendMessage`).
+- `WhatsAppWebGroupSenderAdapter implements WhatsAppGroupSenderPort` (mesmo arquivo de
+  `WhatsAppWebJsAdapter`, `whatsapp-web-sender.adapter.ts`) checa `client.isReady()` antes de
+  delegar, mesmo racional do adapter irmão.
+- Novo endpoint `GET /whatsapp-web/groups` (mesmo RBAC `content_admin`/`super_admin` das rotas
+  irmãs do canal alternativo) expõe `listGroups()` — nunca 500 cru: sessão não pronta (ou qualquer
+  falha do client) vira `400` com mensagem clara.
+
+### Front: card de modo "Grupo", exclusivo do diálogo do canal alternativo
+`WhatsAppNotifyModeSelector` ganhou os props opcionais `groups`/`groupsStatus`/`groupId`/
+`onGroupIdChange` — o card de modo "Grupo" só entra na lista de opções quando `groups`/
+`onGroupIdChange` vêm preenchidos. Hoje só `whatsapp-web-notify-dialog.tsx` os passa;
+`whatsapp-notify-dialog.tsx` (Twilio, já oculto da toolbar) nunca os passa, então o card nunca
+aparece lá — reforça em código a regra "grupo é exclusivo do canal alternativo" além do 400 do
+backend. Novo hook `use-whatsapp-web-groups.ts` (`apps/admin/src/modules/whatsapp-web/hooks/`) busca
+`GET /whatsapp-web/groups` assim que o diálogo abre (não só quando o modo é escolhido, pra lista já
+estar pronta), com estados `loading`/`error`/`success` alimentando o Select. A escolha de formato do
+anexo (PDF/planilha), já existente pro modo "Completa p/ um número", passou a valer também pro modo
+"Grupo" (`showAttachmentFormat` ampliado pros dois modos).
+
+### Critérios de aceite (incremento)
+- [x] `isValidNotifyPhone` valida `true` pra um telefone completo em E.164 (bug real corrigido),
+      coberto por teste novo.
+- [x] `mode: 'full-to-group'` sem `groupId` é rejeitado com `400` pelo Zod, nos dois endpoints.
+- [x] `mode: 'full-to-group'` na rota `.../notify-whatsapp` (Twilio) é sempre rejeitado com `400`,
+      mesmo com `groupId` presente — grupo nunca é aceito por esse canal.
+- [x] `mode: 'full-to-group'` na rota `.../notify-whatsapp-web` renderiza o anexo consolidado uma
+      única vez e manda pro `groupId` informado, via `WhatsAppWebGroupSenderAdapter`.
+- [x] `listGroups()` filtra corretamente `chat.isGroup`, nunca inclui contato individual.
+- [x] `sendToGroupChat` nunca chama `getNumberId()` — vai direto pro `chatId` do grupo.
+- [x] `GET /whatsapp-web/groups` nunca retorna `500` cru — sessão não pronta vira `400` com mensagem
+      clara.
+- [x] `user_music` recebe `403` em `GET /whatsapp-web/groups`.
+- [x] O card de modo "Grupo" nunca aparece no diálogo Twilio (`groups`/`onGroupIdChange` nunca
+      passados por lá).

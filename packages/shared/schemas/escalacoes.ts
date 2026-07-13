@@ -149,8 +149,8 @@ export type ScheduleMonthYearQuery = z.infer<
   typeof scheduleMonthYearQuerySchema
 >
 
-/** 3 modos de envio (ver specs/escalacoes-whatsapp-notificacao.md, "3 modos
- *  de envio"):
+/** 4 modos de envio (ver specs/escalacoes-whatsapp-notificacao.md, "3 modos
+ *  de envio" + "Envio pra grupo do WhatsApp"):
  *  - individual (default): cada pessoa escalada no mês recebe só o PDF da
  *    escala DELA — comportamento original, sem mudança nenhuma.
  *  - full-to-number: um único PDF consolidado (todo mundo, todas as datas)
@@ -158,11 +158,17 @@ export type ScheduleMonthYearQuery = z.infer<
  *    nenhum usuário cadastrado no sistema.
  *  - full-to-all: o MESMO PDF consolidado (renderizado uma única vez)
  *    mandado pra cada pessoa que tem escala no mês (mesma população/regra de
- *    skip do modo individual). */
+ *    skip do modo individual).
+ *  - full-to-group: o MESMO PDF/planilha consolidado mandado pra um GRUPO do
+ *    WhatsApp (`groupId`) — EXCLUSIVO do canal alternativo (whatsapp-web.js);
+ *    a API oficial (Twilio) não suporta enviar pra grupo de terceiros, então
+ *    este modo nunca aparece no diálogo Twilio nem é aceito pela rota
+ *    `.../notify-whatsapp` (só `.../notify-whatsapp-web`). */
 export const notifyScheduleWhatsAppModeSchema = z.enum([
   'individual',
   'full-to-number',
   'full-to-all',
+  'full-to-group',
 ])
 export type NotifyScheduleWhatsAppMode = z.infer<
   typeof notifyScheduleWhatsAppModeSchema
@@ -197,6 +203,12 @@ export const notifyScheduleWhatsAppSchema = z
     // não duplicado), mas aqui é um número AVULSO: pode não pertencer a
     // nenhum usuário cadastrado.
     phone: brazilianPhoneE164Schema.optional(),
+    // Obrigatório só quando mode === 'full-to-group' (ver .refine abaixo) —
+    // JID do grupo (ex.: '1203630...@g.us'), obtido via `GET
+    // /whatsapp-web/groups`. EXCLUSIVO do canal alternativo — nunca validado
+    // como E.164, é um identificador interno do whatsapp-web.js, não um
+    // telefone.
+    groupId: z.string().min(1).optional(),
     attachmentFormat: notifyScheduleWhatsAppAttachmentFormatSchema
       .optional()
       .default('pdf'),
@@ -204,6 +216,10 @@ export const notifyScheduleWhatsAppSchema = z
   .refine((data) => data.mode !== 'full-to-number' || Boolean(data.phone), {
     message: 'Informe o telefone para enviar a escala completa a um número',
     path: ['phone'],
+  })
+  .refine((data) => data.mode !== 'full-to-group' || Boolean(data.groupId), {
+    message: 'Informe o grupo para enviar a escala completa a um grupo',
+    path: ['groupId'],
   })
 export type NotifyScheduleWhatsAppDto = z.infer<
   typeof notifyScheduleWhatsAppSchema

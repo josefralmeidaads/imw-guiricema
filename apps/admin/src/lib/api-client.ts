@@ -66,6 +66,21 @@ export function setSessionHandlers(handlers: {
 }
 
 /**
+ * Aciona manualmente o MESMO fluxo de "sessão expirada" que o interceptor de
+ * resposta abaixo usa em 401 (limpa `AuthProvider`, mostra o toast "Sessão
+ * expirada", `RoleGuard` redireciona pro /login sozinho) — reaproveitado por
+ * outros pontos do app que concluem, por conta própria, que a sessão não é
+ * mais confiável, mesmo sem um 401 explícito. Hoje usado só por
+ * `modules/whatsapp-web/hooks/use-whatsapp-web-status.ts` quando a
+ * reconexão automática do WS de status esgota todas as tentativas (ver
+ * `lib/whatsapp-web-socket.ts`, `onReconnectExhausted`). Nunca inventar um
+ * fluxo de logout paralelo — sempre este mesmo caminho único.
+ */
+export function triggerSessionExpired(): void {
+  onSessionExpired()
+}
+
+/**
  * "Single-flight": se várias chamadas tomarem 401 ao mesmo tempo (várias
  * seções da tela buscando dado em paralelo), só a PRIMEIRA dispara
  * `/auth/refresh` de verdade — as demais reaproveitam a mesma Promise em

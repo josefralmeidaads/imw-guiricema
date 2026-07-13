@@ -1,5 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 
+import { BadRequestError } from '../../../../shared-kernel/errors/domain-errors'
+import type { WhatsAppGroupSenderPort } from '../../../escalacoes/domain/services/whatsapp-group-sender.port'
 import type { WhatsAppWebStatusSource } from '../../infrastructure/client/whatsapp-web-client.service'
 import type { WhatsAppWebStatusBroadcaster } from '../websocket/whatsapp-web-status-broadcaster'
 
@@ -19,6 +21,10 @@ export class WhatsAppWebStatusController {
   constructor(
     private readonly client: WhatsAppWebStatusSource,
     private readonly sendProgressBroadcaster: WhatsAppWebStatusBroadcaster,
+    // Grupos do canal alternativo (ver
+    // specs/whatsapp-web-notificacao.md, "Envio pra grupo do WhatsApp") —
+    // porta EXCLUSIVA deste canal, nunca implementada pelo Twilio.
+    private readonly groupSender: WhatsAppGroupSenderPort,
   ) {}
 
   getStatus = async (
@@ -81,5 +87,27 @@ export class WhatsAppWebStatusController {
     reply: FastifyReply,
   ): Promise<void> => {
     reply.send(this.sendProgressBroadcaster.getSendProgressSnapshot())
+  }
+
+  /** `GET /whatsapp-web/groups` — lista os grupos que a sessão conectada do
+   *  canal alternativo participa (ver `WhatsAppGroupSenderPort.listGroups`),
+   *  pro seletor de modo "Grupo" no front (EXCLUSIVO do canal alternativo —
+   *  a API oficial do WhatsApp/Twilio nem tem essa rota). Sessão não pronta
+   *  (ou qualquer outra falha do client) nunca vira 500 cru — sempre um 400
+   *  com mensagem clara, mesma filosofia de reconnect/disconnect acima. */
+  listGroups = async (
+    _request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    try {
+      const groups = await this.groupSender.listGroups()
+      reply.send(groups)
+    } catch (error) {
+      throw new BadRequestError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível listar os grupos do canal alternativo.',
+      )
+    }
   }
 }

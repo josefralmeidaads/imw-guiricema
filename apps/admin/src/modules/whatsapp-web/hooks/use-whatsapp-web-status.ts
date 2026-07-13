@@ -1,5 +1,7 @@
+import { toast } from '@imw/ui-kit'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { triggerSessionExpired } from '../../../lib/api-client'
 import { useAuth } from '../../auth/auth-context'
 import {
   disconnectWhatsAppWebRequest,
@@ -120,16 +122,35 @@ export function useWhatsAppWebStatus(
     cancelledRef.current = false
     refreshFromRest()
 
-    // Sem reconexão automática do WS (ver specs/whatsapp-web-notificacao.md,
-    // "Fora de escopo") — mesmo padrão de
-    // modules/financeiro/components/import-panel.tsx: quando o socket cai
-    // ou a inscrição falha, cai pro fallback REST em vez de deixar o
-    // indicador travado no último status conhecido silenciosamente.
+    // Reconexão automática do WS (mudança de decisão 2026-07-13, ver
+    // lib/whatsapp-web-socket.ts — antes era DE PROPÓSITO sem reconexão).
+    // O fallback REST (onSocketIssue → refreshFromRest) continua rodando em
+    // paralelo como rede de segurança durante as tentativas, não é mais a
+    // ÚNICA saída quando o socket cai.
     socketRef.current = openWhatsAppWebStatusSocket(accessToken, {
       onStatus: applyConnectionUpdate,
       onSendProgress: appendSendResult,
       onSendCompleted: completeSendProgress,
       onSocketIssue: refreshFromRest,
+      onReconnectAttempt: (attempt) => {
+        // Só avisa na 1ª tentativa de cada queda — um toast por queda,
+        // nunca um por tentativa (evitar spam durante o backoff de até 5
+        // tentativas).
+        if (attempt !== 1) return
+        toast({
+          title: 'Conexão em tempo real perdida',
+          description:
+            'Tentando reconectar automaticamente ao canal alternativo do WhatsApp…',
+        })
+      },
+      onReconnectExhausted: () => {
+        // Todas as tentativas automáticas esgotaram — presume-se sessão
+        // expirada. Reaproveita o MESMO fluxo do interceptor 401
+        // (api-client.ts), nunca um logout paralelo: limpa a sessão, mostra
+        // o toast padrão "Sessão expirada" e o RoleGuard redireciona pro
+        // /login sozinho.
+        triggerSessionExpired()
+      },
     })
 
     return () => {

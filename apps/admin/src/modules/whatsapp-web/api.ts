@@ -1,4 +1,4 @@
-import type { WhatsAppWebStatusResponse } from '@imw/shared'
+import type { WhatsAppGroup, WhatsAppWebStatusResponse } from '@imw/shared'
 
 import { apiClient } from '../../lib/api-client'
 
@@ -34,5 +34,17 @@ export async function disconnectWhatsAppWebRequest(): Promise<WhatsAppWebStatusR
   const { data } = await apiClient.post<WhatsAppWebStatusResponse>(
     '/whatsapp-web/disconnect',
   )
+  return data
+}
+
+/** Grupos que a sessão conectada do canal alternativo participa (ver
+ * specs/whatsapp-web-notificacao.md, "Envio pra grupo do WhatsApp") —
+ * EXCLUSIVO deste canal, popula o Select do modo "Grupo" em
+ * `WhatsAppNotifyModeSelector` (só passado por
+ * `whatsapp-web-notify-dialog.tsx`, nunca pelo diálogo Twilio oculto). */
+export async function fetchWhatsAppWebGroupsRequest(): Promise<
+  WhatsAppGroup[]
+> {
+  const { data } = await apiClient.get<WhatsAppGroup[]>('/whatsapp-web/groups')
   return data
 }

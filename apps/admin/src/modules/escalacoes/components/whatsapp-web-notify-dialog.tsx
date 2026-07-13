@@ -16,6 +16,7 @@ import {
 import { CheckCircle2, CircleAlert, CircleSlash, Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { useWhatsAppWebGroups } from '../../whatsapp-web/hooks/use-whatsapp-web-groups'
 import { useWhatsAppWebConnectionStore } from '../../whatsapp-web/store/whatsapp-web-connection.store'
 import {
   isValidNotifyPhone,
@@ -70,16 +71,35 @@ const CONFIRM_COPY: Record<
     description:
       'O mesmo PDF com a escala inteira do período é enviado pra cada pessoa distinta escalada, pelo WhatsApp Web conectado nesta tela. Pessoas sem telefone ou gênero cadastrado são puladas automaticamente.',
   },
+  // Descrição montada dinamicamente (ver fullToGroupDescription abaixo),
+  // mesmo racional de 'full-to-number' — depende do formato de anexo E do
+  // nome do grupo escolhido. EXCLUSIVO do canal alternativo (ver skill
+  // whatsapp-schedule-notification, "Envio pra grupo do WhatsApp").
+  'full-to-group': {
+    title: 'Enviar a escala completa pra este grupo, pelo canal alternativo?',
+    description: '',
+  },
 }
 
-/** Único modo cuja descrição de confirmação varia — o anexo pode ser PDF ou
- *  planilha (.xlsx), ver notifyScheduleWhatsAppAttachmentFormatSchema. */
+/** Descrição de confirmação de 'full-to-number' varia com o anexo (PDF ou
+ *  planilha .xlsx), ver notifyScheduleWhatsAppAttachmentFormatSchema. */
 function fullToNumberDescription(
   attachmentFormat: NotifyScheduleWhatsAppAttachmentFormat,
 ): string {
   const attachmentLabel =
     attachmentFormat === 'xlsx' ? 'Uma única planilha (.xlsx)' : 'Um único PDF'
   return `${attachmentLabel} com a escala inteira do período (todo mundo, todas as datas) é enviado pro número informado, pelo WhatsApp Web conectado nesta tela.`
+}
+
+/** Mesmo racional de fullToNumberDescription acima, mas pro grupo escolhido
+ *  — EXCLUSIVO deste diálogo (canal alternativo), nunca do Twilio. */
+function fullToGroupDescription(
+  attachmentFormat: NotifyScheduleWhatsAppAttachmentFormat,
+  groupName: string,
+): string {
+  const attachmentLabel =
+    attachmentFormat === 'xlsx' ? 'Uma única planilha (.xlsx)' : 'Um único PDF'
+  return `${attachmentLabel} com a escala inteira do período (todo mundo, todas as datas) é enviado pro grupo "${groupName}", pelo WhatsApp Web conectado nesta tela.`
 }
 
 interface WhatsAppWebNotifyDialogProps {
@@ -95,13 +115,16 @@ interface WhatsAppWebNotifyDialogProps {
    *  `useWhatsAppWebConnectionStore().sendProgress`). Ver
    *  specs/escalacoes-whatsapp-notificacao.md, "3 modos de envio" — `phone`
    *  só é repassado (E.164) quando `mode === 'full-to-number'`.
-   *  `attachmentFormat` também é EXCLUSIVO desse modo (ver
-   *  notifyScheduleWhatsAppAttachmentFormatSchema) — ausente/'pdf' nos
-   *  demais modos, que continuam só PDF. */
+   *  `attachmentFormat` é EXCLUSIVO dos modos `full-to-number`/`full-to-group`
+   *  (ver notifyScheduleWhatsAppAttachmentFormatSchema) — ausente/'pdf' no
+   *  modo individual e `full-to-all`, que continuam só PDF. `groupId` é
+   *  EXCLUSIVO de `mode === 'full-to-group'` (ver specs/whatsapp-web-notificacao.md,
+   *  "Envio pra grupo do WhatsApp") — nunca aceito pelo canal Twilio. */
   startSend: (
     mode: NotifyScheduleWhatsAppMode,
     phone?: string,
     attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+    groupId?: string,
   ) => Promise<{ sendId: string }>
 }
 
@@ -115,11 +138,19 @@ export function WhatsAppWebNotifyDialog({
   const [stage, setStage] = useState<'mode' | 'confirm'>('mode')
   const [mode, setMode] = useState<NotifyScheduleWhatsAppMode>('individual')
   const [phone, setPhone] = useState('')
+  const [groupId, setGroupId] = useState('')
   const [attachmentFormat, setAttachmentFormat] =
     useState<NotifyScheduleWhatsAppAttachmentFormat>('pdf')
   const [isStarting, setIsStarting] = useState(false)
   const [localSendId, setLocalSendId] = useState<string | null>(null)
   const hasNotifiedCompletionRef = useRef(false)
+
+  // Busca os grupos assim que o diálogo abre (não só quando o modo "Grupo" é
+  // escolhido) — a lista já vem pronta se/quando o usuário trocar de modo,
+  // evitando um spinner extra no meio do fluxo. EXCLUSIVO do canal
+  // alternativo (ver specs/whatsapp-web-notificacao.md, "Envio pra grupo do
+  // WhatsApp").
+  const { groups, status: groupsStatus } = useWhatsAppWebGroups(open)
 
   const sendProgress = useWhatsAppWebConnectionStore(
     (state) => state.sendProgress,
@@ -153,6 +184,7 @@ export function WhatsAppWebNotifyDialog({
       setStage('mode')
       setMode('individual')
       setPhone('')
+      setGroupId('')
       setAttachmentFormat('pdf')
     }
     onOpenChange(nextOpen)
@@ -164,7 +196,10 @@ export function WhatsAppWebNotifyDialog({
       const started = await startSend(
         mode,
         mode === 'full-to-number' ? phone : undefined,
-        mode === 'full-to-number' ? attachmentFormat : undefined,
+        mode === 'full-to-number' || mode === 'full-to-group'
+          ? attachmentFormat
+          : undefined,
+        mode === 'full-to-group' ? groupId : undefined,
       )
       hasNotifiedCompletionRef.current = false
       setLocalSendId(started.sendId)
@@ -176,9 +211,13 @@ export function WhatsAppWebNotifyDialog({
   }
 
   const canContinueFromModeStage =
-    mode !== 'full-to-number' || isValidNotifyPhone(phone)
+    (mode !== 'full-to-number' || isValidNotifyPhone(phone)) &&
+    (mode !== 'full-to-group' || Boolean(groupId))
   const processedCount = activeProgress?.results.length ?? 0
-  const effectiveExpectedCount = mode === 'full-to-number' ? 1 : expectedCount
+  const effectiveExpectedCount =
+    mode === 'full-to-number' || mode === 'full-to-group' ? 1 : expectedCount
+  const selectedGroupName =
+    groups.find((group) => group.id === groupId)?.name ?? groupId
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
@@ -262,7 +301,12 @@ export function WhatsAppWebNotifyDialog({
               <AlertDialogDescription>
                 {mode === 'full-to-number'
                   ? fullToNumberDescription(attachmentFormat)
-                  : CONFIRM_COPY[mode].description}
+                  : mode === 'full-to-group'
+                    ? fullToGroupDescription(
+                        attachmentFormat,
+                        selectedGroupName,
+                      )
+                    : CONFIRM_COPY[mode].description}
                 {mode === 'individual'
                   ? ' O progresso de cada pessoa aparece aqui ao vivo conforme o envio acontece.'
                   : ' O progresso aparece aqui ao vivo conforme o envio acontece.'}
@@ -307,6 +351,10 @@ export function WhatsAppWebNotifyDialog({
               onPhoneChange={setPhone}
               attachmentFormat={attachmentFormat}
               onAttachmentFormatChange={setAttachmentFormat}
+              groups={groups}
+              groupsStatus={groupsStatus}
+              groupId={groupId}
+              onGroupIdChange={setGroupId}
             />
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>

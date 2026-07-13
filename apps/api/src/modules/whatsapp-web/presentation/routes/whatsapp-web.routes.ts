@@ -74,5 +74,19 @@ export function registerWhatsAppWebRoutes(
     (request, reply) => statusController.getSendProgress(request, reply),
   )
 
+  // Grupos do canal alternativo (ver specs/whatsapp-web-notificacao.md,
+  // "Envio pra grupo do WhatsApp") — mesmo RBAC das rotas irmãs. EXCLUSIVO
+  // deste canal, nunca existe equivalente Twilio.
+  app.get(
+    '/whatsapp-web/groups',
+    {
+      preHandler: [
+        createAuthenticate(tokenService),
+        requireRole('content_admin', 'super_admin'),
+      ],
+    },
+    (request, reply) => statusController.listGroups(request, reply),
+  )
+
   registerWhatsAppWebStatusSocket(app, tokenService, client, broadcaster)
 }

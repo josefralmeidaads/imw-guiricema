@@ -71,6 +71,16 @@ const CONFIRM_COPY: Record<
     description:
       'O mesmo PDF com a escala inteira do período é enviado pra cada pessoa distinta escalada. Pessoas sem telefone ou gênero cadastrado são puladas automaticamente.',
   },
+  // Inalcançável NESTE diálogo (Twilio) — `WhatsAppNotifyModeSelector` só
+  // renderiza o card "Grupo" quando `groups`/`onGroupIdChange` vêm
+  // preenchidos, e este diálogo nunca os passa (grupo é EXCLUSIVO do canal
+  // alternativo, a API oficial não suporta — ver skill
+  // whatsapp-schedule-notification). Entrada existe só pra satisfazer o
+  // tipo `Record<NotifyScheduleWhatsAppMode, ...>`.
+  'full-to-group': {
+    title: 'Enviar a escala completa pra um grupo?',
+    description: 'Grupo é exclusivo do canal alternativo (whatsapp-web.js).',
+  },
 }
 
 /**

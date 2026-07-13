@@ -51,9 +51,14 @@ describe('openWhatsAppWebStatusSocket', () => {
   beforeEach(() => {
     FakeWebSocket.instances = []
     vi.stubGlobal('WebSocket', FakeWebSocket)
+    // Reconexão automática (2026-07-13) agenda `setTimeout` real — os testes
+    // de backoff abaixo precisam controlar o relógio manualmente.
+    vi.useFakeTimers()
   })
 
   afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -170,5 +175,97 @@ describe('openWhatsAppWebStatusSocket', () => {
     expect(onSendCompleted).toHaveBeenCalledWith('send-1', [
       { userId: 'user-a', userName: 'Ana', status: 'sent' },
     ])
+  })
+
+  it('reconecta automaticamente após 1-2 quedas (backoff) e zera o contador ao ter sucesso', () => {
+    const onReconnectAttempt = vi.fn()
+    const onReconnectExhausted = vi.fn()
+    openWhatsAppWebStatusSocket('token-abc', {
+      onStatus: vi.fn(),
+      onSocketIssue: vi.fn(),
+      onReconnectAttempt,
+      onReconnectExhausted,
+    })
+
+    const first = FakeWebSocket.instances[0]!
+    first.emitOpen()
+    first.onclose?.() // 1ª queda
+    vi.advanceTimersByTime(1000)
+
+    const second = FakeWebSocket.instances[1]!
+    second.onclose?.() // 2ª queda, ainda sem sucesso
+    vi.advanceTimersByTime(2000)
+
+    const third = FakeWebSocket.instances[2]!
+    third.emitOpen() // reconecta com sucesso na 2ª tentativa automática
+
+    expect(third.sent).toHaveLength(1)
+    const message = JSON.parse(third.sent[0]!) as Record<string, unknown>
+    expect(message).toEqual({ type: 'subscribe', token: 'token-abc' })
+    expect(onReconnectAttempt).toHaveBeenNthCalledWith(1, 1, 5)
+    expect(onReconnectAttempt).toHaveBeenNthCalledWith(2, 2, 5)
+    expect(onReconnectAttempt).toHaveBeenCalledTimes(2)
+    expect(onReconnectExhausted).not.toHaveBeenCalled()
+
+    // Uma queda NOVA depois do sucesso reinicia a contagem em 1 (nunca
+    // continua de onde parou) — prova que o contador zera no open.
+    third.onclose?.()
+    expect(onReconnectAttempt).toHaveBeenNthCalledWith(3, 1, 5)
+  })
+
+  it('esgota as 5 tentativas de reconexão automática e aciona onReconnectExhausted (presume sessão expirada)', () => {
+    const onReconnectAttempt = vi.fn()
+    const onReconnectExhausted = vi.fn()
+    const onSocketIssue = vi.fn()
+    openWhatsAppWebStatusSocket('token', {
+      onStatus: vi.fn(),
+      onSocketIssue,
+      onReconnectAttempt,
+      onReconnectExhausted,
+    })
+
+    // Backoff exponencial: 1s, 2s, 4s, 8s, 16s — nenhuma das 5 tentativas
+    // chega a emitir `open` (todas falham), então a 6ª queda esgota de vez.
+    const delays = [1000, 2000, 4000, 8000, 16000]
+    for (const delay of delays) {
+      const current =
+        FakeWebSocket.instances[FakeWebSocket.instances.length - 1]!
+      current.onclose?.()
+      vi.advanceTimersByTime(delay)
+    }
+
+    expect(onReconnectExhausted).not.toHaveBeenCalled()
+
+    const last = FakeWebSocket.instances[FakeWebSocket.instances.length - 1]!
+    last.onclose?.() // 6ª queda — nunca agenda uma 6ª tentativa
+
+    expect(onReconnectAttempt).toHaveBeenCalledTimes(5)
+    expect(onReconnectAttempt).toHaveBeenNthCalledWith(1, 1, 5)
+    expect(onReconnectAttempt).toHaveBeenNthCalledWith(5, 5, 5)
+    expect(onReconnectExhausted).toHaveBeenCalledTimes(1)
+    // onSocketIssue (fallback REST) continua dispachando em toda queda,
+    // inclusive as que também tentam reconectar automaticamente.
+    expect(onSocketIssue).toHaveBeenCalledTimes(6)
+    expect(FakeWebSocket.instances).toHaveLength(6) // inicial + 5 reconexões
+  })
+
+  it('close() intencional durante o backoff cancela o timer pendente — nunca reconecta depois de fechado de propósito', () => {
+    const onReconnectAttempt = vi.fn()
+    const handle = openWhatsAppWebStatusSocket('token', {
+      onStatus: vi.fn(),
+      onSocketIssue: vi.fn(),
+      onReconnectAttempt,
+    })
+
+    const first = FakeWebSocket.instances[0]!
+    first.onclose?.() // queda real — agenda reconexão em 1s
+    expect(onReconnectAttempt).toHaveBeenCalledTimes(1)
+
+    handle.close()
+    vi.advanceTimersByTime(5000)
+
+    // Sem novo WebSocket criado depois do close() intencional, mesmo tendo
+    // avançado o relógio além do delay agendado.
+    expect(FakeWebSocket.instances).toHaveLength(1)
   })
 })

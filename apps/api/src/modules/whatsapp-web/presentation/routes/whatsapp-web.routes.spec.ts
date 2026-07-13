@@ -218,3 +218,78 @@ describe('GET /whatsapp-web/send-progress', () => {
     })
   })
 })
+
+describe('GET /whatsapp-web/groups', () => {
+  it('retorna 401 sem header Authorization', async () => {
+    const { app } = await buildTestApp()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/whatsapp-web/groups',
+    })
+
+    expect(response.statusCode).toBe(401)
+  })
+
+  it('retorna 403 para user_music', async () => {
+    const { app, tokenService } = await buildTestApp()
+    const token = tokenService.signAccessToken({
+      sub: 'user-music',
+      role: 'user_music',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/whatsapp-web/groups',
+      headers: { authorization: `Bearer ${token}` },
+    })
+
+    expect(response.statusCode).toBe(403)
+  })
+
+  it('retorna a lista de grupos da sessão conectada pra content_admin/super_admin', async () => {
+    const { app, tokenService, whatsAppWebGroupSender } = await buildTestApp()
+    whatsAppWebGroupSender.groups = [
+      { id: '123456789@g.us', name: 'Mídia IMW Guiricema' },
+      { id: '987654321@g.us', name: 'Diretoria' },
+    ]
+    const token = tokenService.signAccessToken({
+      sub: 'super-admin',
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/whatsapp-web/groups',
+      headers: { authorization: `Bearer ${token}` },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual([
+      { id: '123456789@g.us', name: 'Mídia IMW Guiricema' },
+      { id: '987654321@g.us', name: 'Diretoria' },
+    ])
+  })
+
+  it('nunca vira 500 cru se listGroups() rejeitar (sessão não pronta) — vira 400 com mensagem clara', async () => {
+    const { app, tokenService, whatsAppWebGroupSender } = await buildTestApp()
+    whatsAppWebGroupSender.setNextListError(
+      'Sessão do WhatsApp Web (canal alternativo) não está conectada.',
+    )
+    const token = tokenService.signAccessToken({
+      sub: 'super-admin',
+      role: 'super_admin',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/whatsapp-web/groups',
+      headers: { authorization: `Bearer ${token}` },
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toMatchObject({
+      message: 'Sessão do WhatsApp Web (canal alternativo) não está conectada.',
+    })
+  })
+})

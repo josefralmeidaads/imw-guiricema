@@ -44,6 +44,7 @@ vi.mock('whatsapp-web.js', () => {
     logout = logoutMock
     getNumberId = vi.fn()
     sendMessage = vi.fn()
+    getChats = vi.fn()
 
     constructor(public readonly config: FakeClientConfig) {
       createdClients.push(this)
@@ -88,6 +89,20 @@ function requireClient(index: number): FakeEmitter {
     throw new Error(`createdClients[${index}] não foi criado`)
   }
   return client as FakeEmitter
+}
+
+interface FakeGroupCapableClient {
+  getChats: ReturnType<typeof vi.fn>
+  getNumberId: ReturnType<typeof vi.fn>
+  sendMessage: ReturnType<typeof vi.fn>
+}
+
+function requireGroupClient(index: number): FakeGroupCapableClient {
+  const client = createdClients[index]
+  if (!client) {
+    throw new Error(`createdClients[${index}] não foi criado`)
+  }
+  return client as unknown as FakeGroupCapableClient
 }
 
 describe('WhatsAppWebClientService.reconnect', () => {
@@ -272,5 +287,62 @@ describe('WhatsAppWebClientService.disconnect', () => {
     await service.disconnect()
 
     expect(listener).toHaveBeenCalledWith('manual')
+  })
+})
+
+/**
+ * `listGroups()`/`sendToGroupChat()` — capacidade EXCLUSIVA do canal
+ * alternativo (ver specs/whatsapp-web-notificacao.md, "Envio pra grupo do
+ * WhatsApp"). Grupos têm JID próprio (`xxxxx@g.us`), obtido via
+ * `client.getChats()` filtrando `isGroup` — nunca via `getNumberId` (que só
+ * resolve contatos individuais).
+ */
+describe('WhatsAppWebClientService.listGroups/sendToGroupChat', () => {
+  beforeEach(() => {
+    createdClients.length = 0
+    initializeMock.mockReset().mockResolvedValue(undefined)
+  })
+
+  it('listGroups filtra client.getChats() por isGroup e mapeia pro shape {id, name}', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+    const client = requireGroupClient(0)
+    client.getChats.mockResolvedValue([
+      { isGroup: true, id: { _serialized: '111@g.us' }, name: 'Grupo A' },
+      {
+        isGroup: false,
+        id: { _serialized: '5511999999999@c.us' },
+        name: 'Contato',
+      },
+      { isGroup: true, id: { _serialized: '222@g.us' }, name: 'Grupo B' },
+    ])
+
+    const groups = await service.listGroups()
+
+    expect(groups).toEqual([
+      { id: '111@g.us', name: 'Grupo A' },
+      { id: '222@g.us', name: 'Grupo B' },
+    ])
+  })
+
+  it('listGroups devolve array vazio quando nenhum chat é grupo', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+    const client = requireGroupClient(0)
+    client.getChats.mockResolvedValue([
+      { isGroup: false, id: { _serialized: '123@c.us' }, name: 'Contato' },
+    ])
+
+    const groups = await service.listGroups()
+
+    expect(groups).toEqual([])
+  })
+
+  it('sendToGroupChat manda texto puro direto pro JID do grupo, sem passar por getNumberId', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+    const client = requireGroupClient(0)
+
+    await service.sendToGroupChat('123@g.us', 'Olá grupo')
+
+    expect(client.getNumberId).not.toHaveBeenCalled()
+    expect(client.sendMessage).toHaveBeenCalledWith('123@g.us', 'Olá grupo')
   })
 })

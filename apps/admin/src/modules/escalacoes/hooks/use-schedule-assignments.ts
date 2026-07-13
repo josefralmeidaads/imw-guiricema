@@ -70,6 +70,7 @@ export interface UseScheduleAssignmentsResult {
     mode: NotifyScheduleWhatsAppMode,
     phone?: string,
     attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+    groupId?: string,
   ) => Promise<NotifyScheduleWhatsAppWebStartResponse>
 }
 
@@ -307,6 +308,7 @@ export function useScheduleAssignments(
       mode: NotifyScheduleWhatsAppMode,
       phone?: string,
       attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+      groupId?: string,
     ): Promise<NotifyScheduleWhatsAppWebStartResponse> => {
       try {
         // Só dispara o envio — o resultado por pessoa chega ao vivo via
@@ -319,6 +321,7 @@ export function useScheduleAssignments(
           mode,
           phone,
           attachmentFormat,
+          groupId,
         )
       } catch {
         toast({

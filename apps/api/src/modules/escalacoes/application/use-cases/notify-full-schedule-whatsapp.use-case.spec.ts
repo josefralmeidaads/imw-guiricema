@@ -7,6 +7,7 @@ import {
   FakeUserDirectoryPort,
 } from '../../../../test-utils/fakes/escalacoes.fakes'
 import { FakeWhatsAppSenderPort } from '../../../../test-utils/fakes/shared-kernel.fakes'
+import { FakeWhatsAppGroupSenderPort } from '../../../../test-utils/fakes/whatsapp-web.fakes'
 import { NotifyFullScheduleWhatsAppUseCase } from './notify-full-schedule-whatsapp.use-case'
 
 function buildDeps() {
@@ -15,12 +16,14 @@ function buildDeps() {
   const pdfRenderer = new FakeSchedulePdfRenderer()
   const fileStorage = new FakeFileStoragePort()
   const whatsAppSender = new FakeWhatsAppSenderPort()
+  const groupSender = new FakeWhatsAppGroupSenderPort()
   const useCase = new NotifyFullScheduleWhatsAppUseCase(
     scheduleRepository,
     userDirectory,
     pdfRenderer,
     fileStorage,
     whatsAppSender,
+    groupSender,
   )
   return {
     scheduleRepository,
@@ -28,6 +31,7 @@ function buildDeps() {
     pdfRenderer,
     fileStorage,
     whatsAppSender,
+    groupSender,
     useCase,
   }
 }
@@ -323,6 +327,143 @@ describe('NotifyFullScheduleWhatsAppUseCase', () => {
       expect(seenResults).toEqual(
         results.map((r) => ({ userId: r.userId, status: r.status })),
       )
+    })
+  })
+
+  describe('sendToGroup', () => {
+    it('renderiza o PDF consolidado uma vez e manda pro grupo informado (EXCLUSIVO do canal alternativo)', async () => {
+      const { scheduleRepository, pdfRenderer, groupSender, useCase } =
+        buildDeps()
+      scheduleRepository.seedUserName('user-a', 'Ana')
+      await scheduleRepository.createMany([
+        {
+          serviceDate: new Date(Date.UTC(2026, 10, 6)),
+          roundFridayDate: new Date(Date.UTC(2026, 10, 6)),
+          function: 'media_projection',
+          userId: 'user-a',
+          source: 'generated',
+          createdById: 'admin',
+        },
+      ])
+
+      const results = await useCase.sendToGroup({
+        month: 11,
+        year: 2026,
+        groupId: '123456789@g.us',
+        baseUrl: 'https://api.imwguiricema.com.br',
+      })
+
+      expect(pdfRenderer.renderedFull).toHaveLength(1)
+      expect(results).toHaveLength(1)
+      expect(results[0]).toMatchObject({
+        userId: '123456789@g.us',
+        status: 'sent',
+      })
+      expect(groupSender.sentMessages).toHaveLength(1)
+      expect(groupSender.sentMessages[0]!.groupId).toBe('123456789@g.us')
+      expect(groupSender.sentMessages[0]!.mediaUrl).toMatch(
+        /^https:\/\/api\.imwguiricema\.com\.br\/uploads\/escalas\//,
+      )
+    })
+
+    it('attachmentFormat: "xlsx" reaproveita o mesmo writer do export, sem chamar o renderizador de PDF', async () => {
+      const {
+        scheduleRepository,
+        pdfRenderer,
+        fileStorage,
+        groupSender,
+        useCase,
+      } = buildDeps()
+      scheduleRepository.seedUserName('user-a', 'Ana')
+      await scheduleRepository.createMany([
+        {
+          serviceDate: new Date(Date.UTC(2026, 10, 6)),
+          roundFridayDate: new Date(Date.UTC(2026, 10, 6)),
+          function: 'media_projection',
+          userId: 'user-a',
+          source: 'generated',
+          createdById: 'admin',
+        },
+      ])
+
+      const results = await useCase.sendToGroup({
+        month: 11,
+        year: 2026,
+        groupId: '123456789@g.us',
+        baseUrl: 'https://api.imwguiricema.com.br',
+        attachmentFormat: 'xlsx',
+      })
+
+      expect(pdfRenderer.renderedFull).toHaveLength(0)
+      expect(fileStorage.stored[0]!.extension).toBe('.xlsx')
+      expect(results[0]?.status).toBe('sent')
+      expect(groupSender.sentMessages[0]!.mediaUrl).toMatch(/\.xlsx$/)
+    })
+
+    it('reporta "error" isolado quando o envio pro grupo falha', async () => {
+      const { scheduleRepository, groupSender, useCase } = buildDeps()
+      scheduleRepository.seedUserName('user-a', 'Ana')
+      await scheduleRepository.createMany([
+        {
+          serviceDate: new Date(Date.UTC(2026, 10, 6)),
+          roundFridayDate: new Date(Date.UTC(2026, 10, 6)),
+          function: 'media_projection',
+          userId: 'user-a',
+          source: 'generated',
+          createdById: 'admin',
+        },
+      ])
+      groupSender.setNextSendError('Sessão do WhatsApp Web não está conectada')
+
+      const results = await useCase.sendToGroup({
+        month: 11,
+        year: 2026,
+        groupId: '123456789@g.us',
+        baseUrl: 'https://api.imwguiricema.com.br',
+      })
+
+      expect(results).toHaveLength(1)
+      expect(results[0]?.status).toBe('error')
+      expect(results[0]?.reason).toContain('não está conectada')
+    })
+
+    it('lança resultado "error" isolado (nunca throw cru) se groupSender não foi injetado — instância Twilio', async () => {
+      const scheduleRepository = new FakeScheduleAssignmentRepository()
+      const userDirectory = new FakeUserDirectoryPort()
+      const pdfRenderer = new FakeSchedulePdfRenderer()
+      const fileStorage = new FakeFileStoragePort()
+      const whatsAppSender = new FakeWhatsAppSenderPort()
+      // Mesma composição da instância Twilio real (composition-root.ts) —
+      // 6º parâmetro (groupSender) omitido de propósito.
+      const twilioUseCase = new NotifyFullScheduleWhatsAppUseCase(
+        scheduleRepository,
+        userDirectory,
+        pdfRenderer,
+        fileStorage,
+        whatsAppSender,
+      )
+      scheduleRepository.seedUserName('user-a', 'Ana')
+      await scheduleRepository.createMany([
+        {
+          serviceDate: new Date(Date.UTC(2026, 10, 6)),
+          roundFridayDate: new Date(Date.UTC(2026, 10, 6)),
+          function: 'media_projection',
+          userId: 'user-a',
+          source: 'generated',
+          createdById: 'admin',
+        },
+      ])
+
+      const results = await twilioUseCase.sendToGroup({
+        month: 11,
+        year: 2026,
+        groupId: '123456789@g.us',
+        baseUrl: 'https://api.imwguiricema.com.br',
+      })
+
+      expect(results).toHaveLength(1)
+      expect(results[0]?.status).toBe('error')
+      expect(results[0]?.reason).toContain('exclusivo do canal alternativo')
     })
   })
 })

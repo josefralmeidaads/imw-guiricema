@@ -102,3 +102,31 @@ via `SchedulePdfRendererPort.renderFull`. `FileStoragePort.store(buffer, extensi
 já eram genéricos o bastante (buffer + extensão / `mediaUrl` string) — nenhuma mudança de assinatura foi
 necessária nas portas, só no use case. `sendToAll` nunca recebe `attachmentFormat` (sempre PDF, chamado
 sem o parâmetro). Ver `notify-full-schedule-whatsapp.use-case.spec.ts`.
+
+### 4º modo `full-to-group` — envio pra um GRUPO do WhatsApp, EXCLUSIVO do canal alternativo (2026-07-13)
+`attachmentFormat` acima também vale pra este modo (ver seção acima, já atualizada). A API oficial
+do WhatsApp (Twilio) não suporta mandar mensagem pra grupo de terceiros — então `mode:
+'full-to-group'` **nunca** é aceito por `ScheduleAssignmentController.notifyWhatsApp` (Twilio),
+que rejeita com `400` explícito mesmo com `groupId` presente (o schema é compartilhado pelos dois
+endpoints, então o Zod sozinho não bloqueia isso). Só `notifyWhatsAppWeb` (canal alternativo) trata
+de verdade, chamando `NotifyFullScheduleWhatsAppUseCase.sendToGroup({ month, year, groupId, baseUrl,
+attachmentFormat })` — reaproveita a MESMA renderização de anexo de `sendToNumber`/`sendToAll`, só
+muda o destino (JID do grupo em vez de telefone/pessoa). Mensagem sem saudação de gênero (mesma
+regra de `sendToNumber` — um grupo não é uma pessoa).
+
+Nova porta `WhatsAppGroupSenderPort` (`domain/services/whatsapp-group-sender.port.ts`) — diferente
+de `WhatsAppSenderPort` (shared-kernel, genérico pros dois canais), esta **não é genérica**: só o
+canal alternativo a implementa. Injetada como 6º parâmetro OPCIONAL de
+`NotifyFullScheduleWhatsAppUseCase` — a instância Twilio (composition-root.ts) nunca a recebe (fica
+`undefined`); `sendToGroup()` sem ela devolve um resultado `error` isolado (nunca lança cru —
+proteção redundante, front/schema/controller já bloqueiam antes). Implementada por
+`WhatsAppWebGroupSenderAdapter` (`modules/whatsapp-web/infrastructure/whatsapp-web-sender.adapter.ts`,
+mesmo arquivo de `WhatsAppWebJsAdapter`), que checa `client.isReady()` antes de delegar pro
+`WhatsAppWebClientService` (métodos novos `listGroups()` — filtra `client.getChats()` por
+`chat.isGroup`, mapeia pro shape `{id, name}` via `chat.id._serialized`/`chat.name` — e
+`sendToGroupChat(groupId, body, mediaUrl?)`, que bypassa `getNumberId()` de propósito, já que esse
+método só resolve contato individual, nunca grupo). Novo endpoint `GET /whatsapp-web/groups` (mesmo
+RBAC `content_admin`/`super_admin` do resto do canal alternativo) expõe `listGroups()` — nunca 500
+cru, sessão não pronta vira `400`. Ver `notify-full-schedule-whatsapp.use-case.spec.ts` (describe
+`sendToGroup`), `whatsapp-web-client.service.spec.ts`, `whatsapp-web-sender.adapter.spec.ts` e
+`whatsapp-web.routes.spec.ts`.

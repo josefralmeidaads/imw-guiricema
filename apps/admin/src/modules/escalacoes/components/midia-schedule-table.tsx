@@ -176,6 +176,7 @@ export interface MidiaScheduleTableProps {
     mode: NotifyScheduleWhatsAppMode,
     phone?: string,
     attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+    groupId?: string,
   ) => Promise<{ sendId: string }>
   month: number
   year: number
@@ -243,8 +244,14 @@ export function MidiaScheduleTable({
     mode: NotifyScheduleWhatsAppMode,
     phone?: string,
     attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+    groupId?: string,
   ): Promise<{ sendId: string }> => {
-    const { sendId } = await notifyWhatsAppWeb(mode, phone, attachmentFormat)
+    const { sendId } = await notifyWhatsAppWeb(
+      mode,
+      phone,
+      attachmentFormat,
+      groupId,
+    )
     startSendProgress(sendId)
     return { sendId }
   }

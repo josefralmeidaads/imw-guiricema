@@ -2,7 +2,14 @@ import type {
   WhatsAppMessageInput,
   WhatsAppSenderPort,
 } from '../../../shared-kernel/services/whatsapp-sender.port'
-import type { WhatsAppWebSenderClient } from './client/whatsapp-web-client.service'
+import type {
+  WhatsAppGroupInfo,
+  WhatsAppGroupSenderPort,
+} from '../../escalacoes/domain/services/whatsapp-group-sender.port'
+import type {
+  WhatsAppWebGroupClient,
+  WhatsAppWebSenderClient,
+} from './client/whatsapp-web-client.service'
 
 /**
  * `WhatsAppWebJsAdapter implements WhatsAppSenderPort` — segundo canal,
@@ -32,5 +39,42 @@ export class WhatsAppWebJsAdapter implements WhatsAppSenderPort {
     }
 
     await this.client.send(to, body, mediaUrl)
+  }
+}
+
+/**
+ * `WhatsAppWebGroupSenderAdapter implements WhatsAppGroupSenderPort` —
+ * capacidade EXCLUSIVA do canal alternativo (grupos de terceiros não são
+ * suportados pela API oficial do WhatsApp/Twilio, ver skill
+ * whatsapp-schedule-notification, "Envio pra grupo do WhatsApp"). Mesmo
+ * racional de `WhatsAppWebJsAdapter` acima: rejeita com mensagem clara ANTES
+ * de chegar em `client.listGroups()`/`client.sendToGroupChat()` se a sessão
+ * não estiver `ready`.
+ */
+export class WhatsAppWebGroupSenderAdapter implements WhatsAppGroupSenderPort {
+  constructor(
+    private readonly client: WhatsAppWebSenderClient & WhatsAppWebGroupClient,
+  ) {}
+
+  private ensureReady(): void {
+    if (!this.client.isReady()) {
+      throw new Error(
+        'Sessão do WhatsApp Web (canal alternativo) não está conectada — escaneie o QR code na tela de Mídia antes de continuar.',
+      )
+    }
+  }
+
+  async listGroups(): Promise<WhatsAppGroupInfo[]> {
+    this.ensureReady()
+    return this.client.listGroups()
+  }
+
+  async sendToGroup(
+    groupId: string,
+    body: string,
+    mediaUrl?: string,
+  ): Promise<void> {
+    this.ensureReady()
+    await this.client.sendToGroupChat(groupId, body, mediaUrl)
   }
 }

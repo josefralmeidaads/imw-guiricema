@@ -116,7 +116,10 @@ import { LocalImageStorageAdapter } from '../modules/uploads/infrastructure/stor
 import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
 import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
 import { WhatsAppWebClientService } from '../modules/whatsapp-web/infrastructure/client/whatsapp-web-client.service'
-import { WhatsAppWebJsAdapter } from '../modules/whatsapp-web/infrastructure/whatsapp-web-sender.adapter'
+import {
+  WhatsAppWebGroupSenderAdapter,
+  WhatsAppWebJsAdapter,
+} from '../modules/whatsapp-web/infrastructure/whatsapp-web-sender.adapter'
 import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
 import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
 import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
@@ -420,9 +423,16 @@ export function registerRoutes(
   }
   whatsAppWebClient.start()
   const whatsAppWebSender = new WhatsAppWebJsAdapter(whatsAppWebClient)
+  // Grupos do WhatsApp (ver specs/whatsapp-web-notificacao.md, "Envio pra
+  // grupo do WhatsApp") — EXCLUSIVO do canal alternativo, nunca existe
+  // implementação Twilio (ver WhatsAppGroupSenderPort).
+  const whatsAppWebGroupSender = new WhatsAppWebGroupSenderAdapter(
+    whatsAppWebClient,
+  )
   const whatsAppWebStatusController = new WhatsAppWebStatusController(
     whatsAppWebClient,
     whatsAppWebStatusBroadcaster,
+    whatsAppWebGroupSender,
   )
 
   const scheduleAssignmentController = new ScheduleAssignmentController(
@@ -463,8 +473,12 @@ export function registerRoutes(
       whatsAppWebSender,
     ),
     // Modos "escala completa" (ver specs/escalacoes-whatsapp-notificacao.md,
-    // "3 modos de envio") — mesma composição em dobro (Twilio + canal
-    // alternativo) do use case individual acima.
+    // "3 modos de envio" + "Envio pra grupo do WhatsApp") — mesma composição
+    // em dobro (Twilio + canal alternativo) do use case individual acima.
+    // A instância Twilio NUNCA recebe groupSender (6º parâmetro, omitido —
+    // fica `undefined`) porque a API oficial não suporta grupo de
+    // terceiros; só a instância do canal alternativo, abaixo, recebe
+    // `whatsAppWebGroupSender`.
     new NotifyFullScheduleWhatsAppUseCase(
       scheduleAssignmentRepository,
       userDirectoryPort,
@@ -478,6 +492,7 @@ export function registerRoutes(
       new SchedulePdfRenderer(),
       new LocalPdfStorageAdapter(),
       whatsAppWebSender,
+      whatsAppWebGroupSender,
     ),
     // Progresso em tempo real do envio pelo canal alternativo (ver
     // specs/whatsapp-web-notificacao.md) — MESMA instância do broadcaster

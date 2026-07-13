@@ -44,6 +44,30 @@ export interface WhatsAppWebStatusSource {
   disconnect(): Promise<void>
 }
 
+export interface WhatsAppWebGroupInfo {
+  id: string
+  name: string
+}
+
+/** Interface enxuta pra listar/enviar a GRUPOS do WhatsApp — capacidade
+ *  EXCLUSIVA do canal alternativo (ver specs/whatsapp-web-notificacao.md,
+ *  "Envio pra grupo do WhatsApp"): a API oficial (Twilio) não suporta
+ *  mandar mensagem pra um grupo de terceiros, então nunca existe
+ *  implementação Twilio disso. Mesma razão das interfaces acima: permite
+ *  testar com um fake em memória, sem instanciar `Client`/puppeteer de
+ *  verdade. `isReady()` (herdado de `WhatsAppWebSenderClient`, já
+ *  implementado pela mesma classe) continua sendo checado por quem consome
+ *  (ver `WhatsAppWebGroupSenderAdapter`), nunca por estes dois métodos —
+ *  mesmo padrão de `send()` em `WhatsAppWebSenderClient`. */
+export interface WhatsAppWebGroupClient {
+  listGroups(): Promise<WhatsAppWebGroupInfo[]>
+  sendToGroupChat(
+    groupId: string,
+    body: string,
+    mediaUrl?: string,
+  ): Promise<void>
+}
+
 /**
  * Singleton do `Client` do whatsapp-web.js com `LocalAuth` — ver
  * specs/whatsapp-web-notificacao.md. `EventEmitter` interno reexpõe só os
@@ -64,7 +88,10 @@ export interface WhatsAppWebStatusSource {
  */
 export class WhatsAppWebClientService
   extends EventEmitter
-  implements WhatsAppWebSenderClient, WhatsAppWebStatusSource
+  implements
+    WhatsAppWebSenderClient,
+    WhatsAppWebStatusSource,
+    WhatsAppWebGroupClient
 {
   private client: Client
   private status: WhatsAppWebConnectionStatus = 'disconnected'
@@ -268,5 +295,41 @@ export class WhatsAppWebClientService
       return
     }
     await this.client.sendMessage(chatId, body)
+  }
+
+  /**
+   * Lista os grupos que o número de contingência conectado participa (ver
+   * `GET /whatsapp-web/groups`, exclusivo do canal alternativo — grupos de
+   * terceiros não são suportados pela API oficial do WhatsApp/Twilio).
+   * Grupos têm JID próprio (`xxxxx@g.us`), obtido via `client.getChats()`
+   * filtrando `chat.isGroup` — diferente de `send()` acima, que resolve o
+   * JID de um CONTATO individual via `getNumberId` (nunca se aplica a
+   * grupo). Assume que o chamador já checou `isReady()` (mesmo padrão de
+   * `send()`).
+   */
+  async listGroups(): Promise<WhatsAppWebGroupInfo[]> {
+    const chats = await this.client.getChats()
+    return chats
+      .filter((chat) => chat.isGroup)
+      .map((chat) => ({ id: chat.id._serialized, name: chat.name }))
+  }
+
+  /**
+   * Envio direto pro grupo por JID (`groupId` já é o `id._serialized` de
+   * `listGroups()` acima) — bypassa `getNumberId()` de propósito, que só
+   * resolve contatos individuais, nunca grupos. Assume que o chamador já
+   * checou `isReady()` (mesmo padrão de `send()`).
+   */
+  async sendToGroupChat(
+    groupId: string,
+    body: string,
+    mediaUrl?: string,
+  ): Promise<void> {
+    if (mediaUrl) {
+      const media = await MessageMedia.fromUrl(mediaUrl, { unsafeMime: true })
+      await this.client.sendMessage(groupId, media, { caption: body })
+      return
+    }
+    await this.client.sendMessage(groupId, body)
   }
 }

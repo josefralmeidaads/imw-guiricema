@@ -1187,6 +1187,26 @@ describe('POST /escalacoes/schedule-assignments/notify-whatsapp — 3 modos de e
     expect(response.statusCode).toBe(400)
   })
 
+  it('mode: full-to-group é rejeitado — grupo é EXCLUSIVO do canal alternativo, nunca do Twilio', async () => {
+    const { app, tokenService } = await buildTestApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/notify-whatsapp',
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({ sub: 'super-admin', role: 'super_admin' })}`,
+      },
+      payload: {
+        month: 11,
+        year: 2026,
+        mode: 'full-to-group',
+        groupId: '123456789@g.us',
+      },
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
+
   it('mode: full-to-all manda o mesmo PDF consolidado pra cada pessoa com escala no mês', async () => {
     const { app, tokenService, userDirectoryPort, whatsAppSender } =
       await buildTestApp()
@@ -1387,5 +1407,72 @@ describe('POST /escalacoes/schedule-assignments/notify-whatsapp-web', () => {
     expect(results).toHaveLength(2)
     expect(results.every((r) => r.status === 'sent')).toBe(true)
     expect(whatsAppWebSender.sent).toHaveLength(2)
+  })
+
+  it('mode: full-to-group manda o PDF/planilha consolidado pro grupo informado — EXCLUSIVO do canal alternativo', async () => {
+    const {
+      app,
+      tokenService,
+      userDirectoryPort,
+      whatsAppWebGroupSender,
+      whatsAppWebStatusBroadcaster,
+    } = await buildTestApp()
+    userDirectoryPort.seed([
+      { id: '11111111-1111-1111-1111-111111111111', name: 'José' },
+    ])
+
+    const generate = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/generate',
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({ sub: 'super-admin', role: 'super_admin' })}`,
+      },
+      payload: { month: 11, year: 2026 },
+    })
+    expect(generate.statusCode).toBe(201)
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/notify-whatsapp-web',
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({ sub: 'super-admin', role: 'super_admin' })}`,
+      },
+      payload: {
+        month: 11,
+        year: 2026,
+        mode: 'full-to-group',
+        groupId: '123456789@g.us',
+      },
+    })
+
+    expect(response.statusCode).toBe(202)
+    const { sendId } = response.json() as { sendId: string }
+
+    await waitForSendCompletion(whatsAppWebStatusBroadcaster, sendId)
+
+    const results = whatsAppWebStatusBroadcaster.getSendProgressSnapshot()
+      .results as { userId: string; status: string }[]
+    expect(results).toEqual([
+      { userId: '123456789@g.us', userName: '123456789@g.us', status: 'sent' },
+    ])
+    expect(whatsAppWebGroupSender.sentMessages).toHaveLength(1)
+    expect(whatsAppWebGroupSender.sentMessages[0]!.groupId).toBe(
+      '123456789@g.us',
+    )
+  })
+
+  it('mode: full-to-group sem groupId é rejeitado com 400', async () => {
+    const { app, tokenService } = await buildTestApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/escalacoes/schedule-assignments/notify-whatsapp-web',
+      headers: {
+        authorization: `Bearer ${tokenService.signAccessToken({ sub: 'super-admin', role: 'super_admin' })}`,
+      },
+      payload: { month: 11, year: 2026, mode: 'full-to-group' },
+    })
+
+    expect(response.statusCode).toBe(400)
   })
 })

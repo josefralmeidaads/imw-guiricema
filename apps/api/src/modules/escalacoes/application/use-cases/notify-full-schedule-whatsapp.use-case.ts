@@ -13,6 +13,7 @@ import {
 import type { FileStoragePort } from '../../domain/services/file-storage.port'
 import type { SchedulePdfRendererPort } from '../../domain/services/schedule-pdf-renderer.port'
 import type { UserDirectoryPort } from '../../domain/services/user-directory.port'
+import type { WhatsAppGroupSenderPort } from '../../domain/services/whatsapp-group-sender.port'
 import { writeScheduleAssignmentsWorkbook } from '../../infrastructure/export/schedule-workbook-writer'
 import type { NotifyScheduleWhatsAppResult } from './notify-schedule-whatsapp.use-case'
 
@@ -41,6 +42,18 @@ interface SendToAllInput {
   onPersonResult?: (result: NotifyScheduleWhatsAppResult) => void
 }
 
+interface SendToGroupInput {
+  month: number
+  year: number
+  /** JID do grupo (`xxxxx@g.us`), obtido via `GET /whatsapp-web/groups` —
+   *  ver specs/whatsapp-web-notificacao.md, "Envio pra grupo do WhatsApp".
+   *  EXCLUSIVO do canal alternativo. */
+  groupId: string
+  baseUrl: string
+  /** Mesmo padrão de sendToNumber — 'pdf' (default) ou 'xlsx'. */
+  attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat
+}
+
 /**
  * Modos "escala completa" de notificação (ver
  * specs/escalacoes-whatsapp-notificacao.md, "3 modos de envio") — reaproveita
@@ -58,6 +71,13 @@ export class NotifyFullScheduleWhatsAppUseCase {
     private readonly pdfRenderer: SchedulePdfRendererPort,
     private readonly fileStorage: FileStoragePort,
     private readonly whatsAppSender: WhatsAppSenderPort,
+    // EXCLUSIVO do canal alternativo (ver WhatsAppGroupSenderPort) — a
+    // instância Twilio deste use case (composition-root.ts) recebe
+    // `undefined` aqui, já que a API oficial do WhatsApp não suporta grupo
+    // de terceiros. `sendToGroup()` lança um erro claro se for chamado sem
+    // essa porta injetada (nunca deveria acontecer, ver comentário do
+    // método).
+    private readonly groupSender?: WhatsAppGroupSenderPort,
   ) {}
 
   /**
@@ -225,5 +245,62 @@ export class NotifyFullScheduleWhatsAppUseCase {
     }
 
     return results
+  }
+
+  /**
+   * Escala completa pra um GRUPO do WhatsApp — EXCLUSIVO do canal
+   * alternativo (ver `WhatsAppGroupSenderPort`, skill
+   * whatsapp-schedule-notification: a API oficial do WhatsApp/Twilio não
+   * suporta enviar pra grupo de terceiros). Reaproveita a MESMA renderização
+   * de anexo (PDF ou xlsx, uma única vez) de `sendToNumber`/`sendToAll` — só
+   * muda o destino do envio (JID do grupo em vez de um número/pessoa). Sem
+   * saudação de gênero (`buildFullScheduleWhatsAppMessage`, mesma mensagem
+   * de `sendToNumber` — um grupo não é uma pessoa). Devolve um array de 1
+   * resultado, pro front reaproveitar o mesmo componente de exibição dos
+   * outros modos.
+   */
+  async sendToGroup({
+    month,
+    year,
+    groupId,
+    baseUrl,
+    attachmentFormat,
+  }: SendToGroupInput): Promise<NotifyScheduleWhatsAppResult[]> {
+    if (!this.groupSender) {
+      // Nunca deveria acontecer — o front nunca expõe este modo no diálogo
+      // Twilio (oculto da toolbar), mas o backend garante de novo (RBAC/
+      // regra de negócio nunca confia só no front).
+      return [
+        {
+          userId: groupId,
+          userName: groupId,
+          status: 'error',
+          reason:
+            'Envio pra grupo é exclusivo do canal alternativo (whatsapp-web.js) — não suportado pelo Twilio.',
+        },
+      ]
+    }
+
+    const { monthLabel, mediaUrlPath } =
+      await this.renderAndStoreFullAttachment(month, year, attachmentFormat)
+    const mediaUrl = `${baseUrl}${mediaUrlPath}`
+    const message = buildFullScheduleWhatsAppMessage({
+      monthLabel,
+      hour: new Date().getHours(),
+    })
+
+    try {
+      await this.groupSender.sendToGroup(groupId, message, mediaUrl)
+      return [{ userId: groupId, userName: groupId, status: 'sent' }]
+    } catch (error) {
+      return [
+        {
+          userId: groupId,
+          userName: groupId,
+          status: 'error',
+          reason: error instanceof Error ? error.message : 'Erro desconhecido',
+        },
+      ]
+    }
   }
 }

@@ -267,3 +267,47 @@ Consumido `UserDirectoryPort.findRemovedUserIds` (ver `specs/exclusao-completa-u
 cinza ao lado do nome quando `userRemoved` é `true`, com um `title` explicando que o nome exibido é
 um registro histórico — `ScheduleAssignment.userName` já é um snapshot feito no momento da escala,
 nunca um join vivo, então o nome continua correto mesmo com o usuário excluído por completo.
+
+## Validação (auditoria — 2026-07-13, v4) — reconexão automática do WS de status
+
+### Mudança de decisão: `openWhatsAppWebStatusSocket` ganhou reconexão automática
+Até aqui o WS de status era DE PROPÓSITO sem reconexão automática (ver v1/v3 acima) — ao cair
+(`onclose`/`onerror`), só disparava `onSocketIssue` e quem consumia caía pro fallback REST
+(polling via `useWhatsAppWebStatus`/`refreshFromRest`). Testado ao vivo pelo usuário, essa decisão
+foi revista: `apps/admin/src/modules/whatsapp-web/lib/whatsapp-web-socket.ts` agora tenta
+reconectar sozinho com backoff exponencial (1s/2s/4s/8s/16s, `MAX_RECONNECT_ATTEMPTS = 5`) toda vez
+que a conexão cai de forma não-intencional — o fallback REST continua rodando em paralelo como rede
+de segurança (`onSocketIssue` dispara em toda queda, não só na primeira), nunca foi removido.
+
+Dois callbacks novos em `WhatsAppWebSocketCallbacks`:
+- `onReconnectAttempt?(attempt, maxAttempts)` — chamado a cada nova tentativa (não no fallback
+  REST). `hooks/use-whatsapp-web-status.ts` usa isso pra mostrar um toast só na 1ª tentativa de
+  cada queda ("Conexão em tempo real perdida… Tentando reconectar automaticamente…"), nunca um
+  toast por tentativa (evita spam durante o backoff).
+- `onReconnectExhausted?()` — chamado quando as 5 tentativas esgotam sem sucesso. Presume-se sessão
+  expirada (o token enviado na 1ª mensagem pode não ser mais válido) e o hook aciona
+  `triggerSessionExpired()` — uma função nova exportada por `apps/admin/src/lib/api-client.ts` que
+  reaproveita o MESMO fluxo que o interceptor de resposta 401 já usa (limpa `AuthProvider`, mostra o
+  toast "Sessão expirada", `RoleGuard` redireciona pro `/login` sozinho). Nenhum fluxo de logout
+  paralelo foi inventado — é literalmente o mesmo caminho, só acionado por um gatilho diferente
+  (esgotar reconexão de WS em vez de um 401 HTTP).
+
+O contador de tentativas zera assim que uma reconexão tem sucesso (`open` do novo `WebSocket`) —
+uma queda nova depois de uma reconexão bem-sucedida volta a ter as 5 tentativas completas, nunca
+soma com quedas anteriores. `close()` intencional (chamado no cleanup do `useEffect`) cancela
+qualquer timer de reconexão pendente — nunca reconecta depois de um fechamento de propósito.
+
+Teste: `whatsapp-web-socket.spec.ts` ganhou 4 casos novos — reconexão bem-sucedida após 1-2 falhas
+(com reset do contador confirmado numa queda subsequente), esgotar as 5 tentativas → aciona
+`onReconnectExhausted`, e `close()` durante o backoff cancela o timer pendente (nunca cria um
+`WebSocket` novo depois).
+
+### Critérios de aceite (incremento)
+- [x] Queda não-intencional do WS tenta reconectar automaticamente com backoff (1s, 2s, 4s, 8s,
+      16s), no máximo 5 tentativas.
+- [x] Fallback REST (polling) continua rodando em paralelo durante as tentativas — não é mais a
+      única saída, mas não foi removido.
+- [x] Esgotar as 5 tentativas aciona o MESMO fluxo de sessão expirada do interceptor 401 (toast +
+      limpeza de sessão + redirect via `RoleGuard`), nunca um fluxo de logout paralelo.
+- [x] Reconexão bem-sucedida zera o contador de tentativas.
+- [x] `close()` intencional cancela qualquer timer de reconexão pendente.
