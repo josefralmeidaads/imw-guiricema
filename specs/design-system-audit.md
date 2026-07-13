@@ -67,3 +67,67 @@ exatamente** com esses `dark:zinc-*` (ver comentário no topo de `index.css`) �
 `scripts/export-design-system.py` (raiz, pasta `scripts/`) reporta "Theme coverage":
 `dark_mode_strategy`, `hardcoded_literal_colors_in_config`, arquivos com classe neutra literal sem
 par `dark:`. **Rodar antes de declarar uma tela pronta** na Fase 2/3.
+
+---
+
+## Fase 2 — aplicado (2026-07-13)
+Adoção MANUAL do preset shadcn.io `b1avsYXFi` (tema **Blue**, radius **Large**, fonte **Roboto**) na
+convenção RGB-canais existente. Só 3 arquivos tocados: `apps/admin/src/index.css`,
+`apps/admin/tailwind.config.js`, `apps/admin/index.html`. Nenhum token existente foi renomeado.
+
+### Tokens existentes recalibrados (zinc → slate, base do tema "Blue")
+| Token | `:root` antes → depois | `.dark` antes → depois |
+|---|---|---|
+| `bg` | 250 250 250 → **248 250 252** (slate-50) | 9 9 11 → **2 6 23** (slate-950) |
+| `surface` | 255 255 255 → **255 255 255** (=) | 24 24 27 → **15 23 42** (slate-900) |
+| `border` | 228 228 231 → **226 232 240** (slate-200) | 39 39 42 → **30 41 59** (slate-800) |
+| `muted` | 113 113 122 → **100 116 139** (slate-500) | 161 161 170 → **148 163 184** (slate-400) |
+| `subtle` | 244 244 245 → **241 245 249** (slate-100) | 39 39 42 → **30 41 59** (slate-800) |
+| `ink` | 24 24 27 → **15 23 42** (slate-900) | 250 250 250 → **248 250 252** (slate-50) |
+| `info` | 37 99 235 (=) | 96 165 250 → **59 130 246** (blue-500, alinhado ao primary) |
+| `success` / `warning` / `danger` | inalterados (já casavam com os gráficos) | inalterados |
+
+### Tokens NOVOS adicionados (mesmo formato `rgb(var(--x) / <alpha-value>)`) — ainda NÃO consumidos
+Disponíveis para as fases seguintes; nenhuma tela os usa hoje.
+| Token | `:root` | `.dark` | Destino |
+|---|---|---|---|
+| `primary` | 37 99 235 (blue-600) | 59 130 246 (blue-500) | botão/ação primária (shadcn) |
+| `primary-foreground` | 248 250 252 | 248 250 252 | texto sobre primary (claro, AA nos 2 temas) |
+| `accent` | 241 245 249 (slate-100) | 30 41 59 (slate-800) | superfície de acento/hover/selecionado |
+| `accent-foreground` | 15 23 42 | 248 250 252 | texto sobre accent |
+| `ring` | 37 99 235 | 59 130 246 | anel de foco |
+| `input` | 226 232 240 | 30 41 59 | borda de input (= border) |
+| `popover` | 255 255 255 | 15 23 42 | popover/dropdown (superfície elevada) |
+| `popover-foreground` | 15 23 42 | 248 250 252 | texto de popover |
+| `chart-1..5` | blue-600 / violet-600 / teal-600 / amber-600 / sky-600 | blue-500 / violet-400 / teal-400 / amber-400 / sky-400 | escala ancorada no azul (cool→warm); migração dos módulos é Fase 4/5 |
+| `sidebar-background` | 255 255 255 | 15 23 42 | = surface (migração do sidebar é Fase 3) |
+| `sidebar-foreground` | 15 23 42 | 248 250 252 | = ink |
+| `sidebar-active` | 37 99 235 | 59 130 246 | indicador do item ativo |
+| `sidebar-border` | 226 232 240 | 30 41 59 | = border |
+
+### Tipografia, radius
+- Fonte: **Inter → Roboto** (400/500/600/700). `index.html` (link Google Fonts) + `tailwind.config.js`
+  (`fontFamily.sans/display/mono`). Afeta o admin inteiro, **inclusive as 3 telas de auth**, que usam
+  a mesma `font-sans` global — exceção sabida e aceita pelo usuário (só a fonte muda nelas).
+- Radius: preset pede "Large" — já coberto pelo `rounded-xl` (0.75rem) padrão dos cards. Nenhuma CSS
+  var de radius nova (seria token morto — nada consome uma `--radius` hoje).
+
+### Impacto na trava de auth (`specs/auth-visual-lock.md`)
+- `login-page.tsx` / `register-page.tsx`: usam literais `white/*`/`neutral-*` → imunes à mudança de
+  VALOR dos tokens. **Mudam só de FONTE** (Inter → Roboto).
+- `pending-approval-page.tsx`: usa `Card`/`Button` do ui-kit + `bg-bg` (tokens semânticos) → **muda de
+  FONTE E de PALETA** (cores herdadas dos tokens recalibrados). Consequência aceita da recalibração +
+  troca de fonte global, não um bug. Nenhum dos 3 arquivos foi editado.
+
+### Seam temporário (só no DARK, resolvido na Fase 3)
+O shell (`dashboard-layout.tsx`, `sidebar/*`, `theme-toggle.tsx`) ainda fixa `dark:bg-zinc-950/900/800`
+literais, que vencem o token no dark. Enquanto a Fase 3 não migra esses literais para tokens, o chrome
+fica um tom levemente mais quente/claro (zinc) que as superfícies token-driven (agora slate). No light
+não há divergência.
+
+### Verificação
+`typecheck`/`lint`/`test` (122)/`build` verdes. Theme coverage não piorou (`hardcoded_literal_colors_in_config`
+segue só `gold/parchment/sage/terracotta`; `css_var_driven_colors_in_config` subiu 10→15 no contador do
+script — que só conta chaves não-quotadas; os tokens de chave hifenizada existem e compilam). E2E
+`theme-and-sidebar.spec.ts` analisado linha a linha: todas as asserções (cor por `getComputedStyle` +
+largura de sidebar) continuam satisfeitas com os novos valores.

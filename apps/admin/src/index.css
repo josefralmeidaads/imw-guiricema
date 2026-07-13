@@ -3,36 +3,121 @@
 @tailwind utilities;
 
 @layer base {
-  /* Canais RGB (sem função rgb()) para permitir modificador de opacidade do
-     Tailwind (ex.: bg-success/10) nas cores ligadas a tema — ver
-     tailwind.config.js, onde cada token consome `rgb(var(--x) / <alpha-value>)`.
-     Valores batem com os `dark:zinc-*`/`dark:emerald-*`/`dark:rose-*` já
-     usados manualmente em dashboard-layout.tsx, sidebar e dashboard-section.tsx,
-     para não gerar divergência visual com o que já foi testado via Playwright. */
+  /* ==========================================================================
+     TOKENS DE TEMA — canais RGB (sem função rgb()) para permitir o modificador
+     de opacidade do Tailwind (ex.: bg-success/10, bg-primary/15, bg-subtle/50).
+     Cada token é consumido em tailwind.config.js como `rgb(var(--x) / <alpha-value>)`.
+     NUNCA renomear os tokens já existentes — só recalibrar VALORES e ADICIONAR.
+
+     --- Fase 2 do redesign shadcn.io (2026-07-13) — tema "Blue" adotado à mão ---
+     Adoção MANUAL e seletiva do preset b1avsYXFi (tema Blue, radius Large,
+     fonte Roboto) — NUNCA rodar o CLI in-place (ver specs/preset-b1avsYXFi-impact.md).
+     O preset "Blue" do shadcn/ui usa base neutra SLATE (cinzas levemente azulados)
+     + acento BLUE. Traduzi os valores HSL do preset para os canais RGB desta
+     convenção usando a escala Tailwind equivalente:
+       • base neutra: zinc-* -> slate-* (mesma "casa" de lightness por token, só
+         com tom azulado/profundidade do preset). No dark, o fundo vai a
+         slate-950 (2 6 23) — mais escuro e mais azul que o zinc-950 (9 9 11)
+         anterior, como pede o preset ("quase preto", nunca preto absoluto).
+       • acento: `info` alinhado ao blue do preset; tokens NOVOS `primary`/
+         `accent`/`ring`/`input`/`popover`/`chart-1..5`/`sidebar-*` adicionados
+         no MESMO formato RGB-canais (ver tabela abaixo).
+       • radius: o preset pede "Large" — já compatível com o `rounded-xl`
+         (0.75rem) padrão dos cards do admin; nenhuma CSS var de radius nova
+         (nada consome uma `--radius` hoje, seria token morto).
+       • fonte: Inter -> Roboto (ver index.html + tailwind.config.js). Decisão
+         de identidade confirmada explicitamente pelo usuário nesta fase.
+
+     ATENÇÃO (seam temporário só no DARK): o shell (dashboard-layout/sidebar/
+     header) ainda usa literais `dark:bg-zinc-950/900/800` fixados, que VENCEM o
+     token no dark e só migram para tokens na Fase 3. Enquanto isso, no dark, o
+     chrome fixado em zinc fica um tom levemente mais quente/claro que as
+     superfícies token-driven (agora slate). É consequência aceita e transitória
+     — a Fase 3 troca esses literais por `bg-surface`/`bg-bg` e o seam some. No
+     LIGHT não há divergência (nenhum literal `dark:` se aplica).
+
+     Valores de referência (Tailwind): slate-50 248 250 252 · slate-100
+     241 245 249 · slate-200 226 232 240 · slate-400 148 163 184 · slate-500
+     100 116 139 · slate-800 30 41 59 · slate-900 15 23 42 · slate-950 2 6 23 ·
+     blue-600 37 99 235 · blue-500 59 130 246.
+     ========================================================================== */
   :root {
-    --bg: 250 250 250;
-    --surface: 255 255 255;
-    --border: 228 228 231;
-    --muted: 113 113 122;
-    --subtle: 244 244 245;
-    --success: 22 163 74;
-    --warning: 217 119 6;
-    --danger: 220 38 38;
-    --info: 37 99 235;
-    --ink: 24 24 27;
+    /* --- Base neutra (recalibrada zinc -> slate) --- */
+    --bg: 248 250 252; /* slate-50 (era zinc-50 250 250 250) — fundo de página */
+    --surface: 255 255 255; /* branco — card/header/sidebar/input (inalterado) */
+    --border: 226 232 240; /* slate-200 (era zinc-200 228 228 231) */
+    --muted: 100 116 139; /* slate-500 (era zinc-500 113 113 122) — texto secundário */
+    --subtle: 241 245 249; /* slate-100 (era zinc-100 244 244 245) — hover/fundo sutil */
+    --ink: 15 23 42; /* slate-900 (era zinc-900 24 24 27) — texto principal */
+
+    /* --- Status (mantidos; danger/success/warning já casam com os gráficos) --- */
+    --success: 22 163 74; /* green-600 */
+    --warning: 217 119 6; /* amber-600 */
+    --danger: 220 38 38; /* red-600 */
+    --info: 37 99 235; /* blue-600 — acento azul do tema (alinhado ao primary) */
+
+    /* --- Tokens NOVOS (Fase 2 shadcn "Blue") — ainda NÃO consumidos por tela --- */
+    --primary: 37 99 235; /* blue-600 */
+    --primary-foreground: 248 250 252; /* slate-50 — texto sobre o primary */
+    --accent: 241 245 249; /* slate-100 — superfície de acento/hover/selecionado */
+    --accent-foreground: 15 23 42; /* slate-900 */
+    --ring: 37 99 235; /* blue-600 — anel de foco */
+    --input: 226 232 240; /* slate-200 — borda de input (= border) */
+    --popover: 255 255 255; /* branco — popover/dropdown (superfície elevada) */
+    --popover-foreground: 15 23 42; /* slate-900 */
+
+    /* Escala de gráfico ancorada no azul, coerente com o tema (cool -> warm) —
+       casa com as paletas dos módulos (blue/violet/teal/amber). Disponível para
+       uso futuro; a migração dos módulos é Fase 4/5, não agora. */
+    --chart-1: 37 99 235; /* blue-600 */
+    --chart-2: 124 58 237; /* violet-600 */
+    --chart-3: 13 148 136; /* teal-600 */
+    --chart-4: 217 119 6; /* amber-600 */
+    --chart-5: 2 132 199; /* sky-600 */
+
+    /* Sidebar dedicado — só disponibiliza os tokens; a migração do sidebar para
+       consumi-los é Fase 3. */
+    --sidebar-background: 255 255 255; /* = surface */
+    --sidebar-foreground: 15 23 42; /* = ink */
+    --sidebar-active: 37 99 235; /* blue-600 — indicador do item ativo */
+    --sidebar-border: 226 232 240; /* = border */
   }
 
   .dark {
-    --bg: 9 9 11;
-    --surface: 24 24 27;
-    --border: 39 39 42;
-    --muted: 161 161 170;
-    --subtle: 39 39 42;
-    --success: 52 211 153;
-    --warning: 251 191 36;
-    --danger: 251 113 133;
-    --info: 96 165 250;
-    --ink: 250 250 250;
+    /* --- Base neutra (recalibrada zinc -> slate, com profundidade do preset) --- */
+    --bg: 2 6 23; /* slate-950 (era zinc-950 9 9 11) — mais escuro/azul */
+    --surface: 15 23 42; /* slate-900 (era zinc-900 24 24 27) */
+    --border: 30 41 59; /* slate-800 (era zinc-800 39 39 42) */
+    --muted: 148 163 184; /* slate-400 (era zinc-400 161 161 170) */
+    --subtle: 30 41 59; /* slate-800 (era zinc-800 39 39 42) */
+    --ink: 248 250 252; /* slate-50 (era zinc-50 250 250 250) */
+
+    /* --- Status (mantidos) --- */
+    --success: 52 211 153; /* emerald-400 */
+    --warning: 251 191 36; /* amber-400 */
+    --danger: 251 113 133; /* rose-400 */
+    --info: 59 130 246; /* blue-500 — acento azul do tema no dark */
+
+    /* --- Tokens NOVOS (Fase 2 shadcn "Blue") --- */
+    --primary: 59 130 246; /* blue-500 */
+    --primary-foreground: 248 250 252; /* slate-50 (texto claro sobre o blue, AA) */
+    --accent: 30 41 59; /* slate-800 */
+    --accent-foreground: 248 250 252; /* slate-50 */
+    --ring: 59 130 246; /* blue-500 (mais visível que o blue-700 do preset no dark) */
+    --input: 30 41 59; /* slate-800 (= border) */
+    --popover: 15 23 42; /* slate-900 (superfície elevada = surface) */
+    --popover-foreground: 248 250 252; /* slate-50 */
+
+    --chart-1: 59 130 246; /* blue-500 */
+    --chart-2: 167 139 250; /* violet-400 */
+    --chart-3: 45 212 191; /* teal-400 */
+    --chart-4: 251 191 36; /* amber-400 */
+    --chart-5: 56 189 248; /* sky-400 */
+
+    --sidebar-background: 15 23 42; /* = surface */
+    --sidebar-foreground: 248 250 252; /* = ink */
+    --sidebar-active: 59 130 246; /* blue-500 */
+    --sidebar-border: 30 41 59; /* = border */
   }
 }
 
