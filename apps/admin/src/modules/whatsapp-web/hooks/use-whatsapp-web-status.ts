@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '../../auth/auth-context'
 import {
+  disconnectWhatsAppWebRequest,
   fetchWhatsAppWebStatusRequest,
   reconnectWhatsAppWebRequest,
 } from '../api'
@@ -26,6 +27,13 @@ export interface UseWhatsAppWebStatusResult {
    *  a ida-e-volta da requisição (não a reconexão de fato, que continua em
    *  background e chega pelo WS como um novo snapshot). */
   isReconnecting: boolean
+  /** Aciona `POST /whatsapp-web/disconnect` (logout de verdade — ver
+   *  specs/whatsapp-web-notificacao.md, "botão desconectar"). Mesmo padrão
+   *  de silêncio em erro que `reconnect()`: o indicador já reporta o
+   *  estado real via REST/WS. */
+  disconnect: () => Promise<void>
+  /** `true` enquanto a chamada de `disconnect()` está em andamento. */
+  isDisconnecting: boolean
 }
 
 /**
@@ -44,12 +52,37 @@ export function useWhatsAppWebStatus(
   const applyConnectionUpdate = useWhatsAppWebConnectionStore(
     (state) => state.applyConnectionUpdate,
   )
+  const appendSendResult = useWhatsAppWebConnectionStore(
+    (state) => state.appendSendResult,
+  )
+  const completeSendProgress = useWhatsAppWebConnectionStore(
+    (state) => state.completeSendProgress,
+  )
   const status = useWhatsAppWebConnectionStore((state) => state.status)
   const qrCode = useWhatsAppWebConnectionStore((state) => state.qrCode)
   const lastError = useWhatsAppWebConnectionStore((state) => state.lastError)
 
   const socketRef = useRef<WhatsAppWebSocketHandle | null>(null)
+  const cancelledRef = useRef(false)
   const [isReconnecting, setIsReconnecting] = useState(false)
+  const [isDisconnecting, setIsDisconnecting] = useState(false)
+
+  // Extraído do useEffect abaixo pra ser reaproveitável dentro de
+  // reconnect()/disconnect() — se a chamada de reconexão/desconexão falhar
+  // por CORS/rede antes mesmo de chegar no backend, o front ainda
+  // resincroniza com o estado real em vez de ficar preso no último snapshot
+  // conhecido silenciosamente.
+  const refreshFromRest = useCallback((): void => {
+    fetchWhatsAppWebStatusRequest()
+      .then((snapshot) => {
+        if (!cancelledRef.current) applyConnectionUpdate(snapshot)
+      })
+      .catch(() => {
+        // Sem sinal nenhum (nem WS, nem REST) — status atual permanece
+        // (pode continuar em 'loading' se essa foi a 1ª tentativa); o
+        // indicador nunca finge saber um estado que não foi confirmado.
+      })
+  }, [applyConnectionUpdate])
 
   const reconnect = useCallback(async (): Promise<void> => {
     setIsReconnecting(true)
@@ -57,30 +90,34 @@ export function useWhatsAppWebStatus(
       const snapshot = await reconnectWhatsAppWebRequest()
       applyConnectionUpdate(snapshot)
     } catch {
-      // Sem toast aqui de propósito — o indicador de status já reporta
-      // 'disconnected'/'auth_failure' (nada mudou), e o botão volta a ficar
-      // clicável no finally abaixo pro usuário tentar de novo.
+      // A chamada pode ter falhado antes mesmo de chegar no backend (CORS,
+      // rede) — o snapshot local não reflete isso sozinho, então força um
+      // refetch REST em vez de só ficar em silêncio (bug real: sem isso, o
+      // indicador ficava preso no último status conhecido mesmo quando a
+      // reconexão nem chegou a rodar no servidor).
+      refreshFromRest()
     } finally {
       setIsReconnecting(false)
     }
-  }, [applyConnectionUpdate])
+  }, [applyConnectionUpdate, refreshFromRest])
+
+  const disconnect = useCallback(async (): Promise<void> => {
+    setIsDisconnecting(true)
+    try {
+      const snapshot = await disconnectWhatsAppWebRequest()
+      applyConnectionUpdate(snapshot)
+    } catch {
+      // Mesmo racional de reconnect() acima.
+      refreshFromRest()
+    } finally {
+      setIsDisconnecting(false)
+    }
+  }, [applyConnectionUpdate, refreshFromRest])
 
   useEffect(() => {
     if (!enabled || !accessToken) return
 
-    let cancelled = false
-    const refreshFromRest = (): void => {
-      fetchWhatsAppWebStatusRequest()
-        .then((snapshot) => {
-          if (!cancelled) applyConnectionUpdate(snapshot)
-        })
-        .catch(() => {
-          // Sem sinal nenhum (nem WS, nem REST) — status atual permanece
-          // (pode continuar em 'loading' se essa foi a 1ª tentativa); o
-          // indicador nunca finge saber um estado que não foi confirmado.
-        })
-    }
-
+    cancelledRef.current = false
     refreshFromRest()
 
     // Sem reconexão automática do WS (ver specs/whatsapp-web-notificacao.md,
@@ -90,15 +127,32 @@ export function useWhatsAppWebStatus(
     // indicador travado no último status conhecido silenciosamente.
     socketRef.current = openWhatsAppWebStatusSocket(accessToken, {
       onStatus: applyConnectionUpdate,
+      onSendProgress: appendSendResult,
+      onSendCompleted: completeSendProgress,
       onSocketIssue: refreshFromRest,
     })
 
     return () => {
-      cancelled = true
+      cancelledRef.current = true
       socketRef.current?.close()
       socketRef.current = null
     }
-  }, [enabled, accessToken, applyConnectionUpdate])
+  }, [
+    enabled,
+    accessToken,
+    applyConnectionUpdate,
+    appendSendResult,
+    completeSendProgress,
+    refreshFromRest,
+  ])
 
-  return { status, qrCode, lastError, reconnect, isReconnecting }
+  return {
+    status,
+    qrCode,
+    lastError,
+    reconnect,
+    isReconnecting,
+    disconnect,
+    isDisconnecting,
+  }
 }

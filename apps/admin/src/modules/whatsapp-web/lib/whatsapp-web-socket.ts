@@ -1,4 +1,7 @@
-import type { WhatsAppWebConnectionStatus } from '@imw/shared'
+import type {
+  NotifyScheduleWhatsAppResult,
+  WhatsAppWebConnectionStatus,
+} from '@imw/shared'
 
 type WhatsAppWebSocketMessage =
   | {
@@ -6,6 +9,16 @@ type WhatsAppWebSocketMessage =
       status: WhatsAppWebConnectionStatus
       qr: string | null
       lastError: string | null
+    }
+  | {
+      type: 'send_progress'
+      sendId: string
+      result: NotifyScheduleWhatsAppResult
+    }
+  | {
+      type: 'send_completed'
+      sendId: string
+      results: NotifyScheduleWhatsAppResult[]
     }
   | { type: 'error'; message: string }
 
@@ -15,6 +28,19 @@ export interface WhatsAppWebSocketCallbacks {
     qr: string | null
     lastError: string | null
   }) => void
+  /** Progresso do envio pelo canal alternativo (ver
+   *  specs/whatsapp-web-notificacao.md, "Progresso em tempo real do
+   *  envio") — reaproveita esta MESMA conexão WS de status, nunca um
+   *  socket novo. Só o canal alternativo emite isso; o Twilio continua
+   *  100% síncrono, sem nenhuma dessas mensagens. */
+  onSendProgress?: (
+    sendId: string,
+    result: NotifyScheduleWhatsAppResult,
+  ) => void
+  onSendCompleted?: (
+    sendId: string,
+    results: NotifyScheduleWhatsAppResult[],
+  ) => void
   /** Socket caiu ou a inscrição falhou na autenticação — o chamador decide
    *  se cai pro fallback REST (GET /whatsapp-web/status). */
   onSocketIssue?: (message: string) => void
@@ -68,6 +94,12 @@ export function openWhatsAppWebStatusSocket(
           qr: message.qr,
           lastError: message.lastError,
         })
+        break
+      case 'send_progress':
+        callbacks.onSendProgress?.(message.sendId, message.result)
+        break
+      case 'send_completed':
+        callbacks.onSendCompleted?.(message.sendId, message.results)
         break
       case 'error':
         callbacks.onSocketIssue?.(message.message)

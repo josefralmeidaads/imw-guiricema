@@ -18,14 +18,14 @@ interface FakeEmitter {
   emit(event: string, ...args: unknown[]): void
 }
 
-const { destroyMock, initializeMock, rmMock, createdClients } = vi.hoisted(
-  () => ({
+const { destroyMock, initializeMock, rmMock, logoutMock, createdClients } =
+  vi.hoisted(() => ({
     destroyMock: vi.fn(),
     initializeMock: vi.fn(),
     rmMock: vi.fn(),
+    logoutMock: vi.fn(),
     createdClients: [] as unknown[],
-  }),
-)
+  }))
 
 interface FakeClientConfig {
   authStrategy: unknown
@@ -41,6 +41,7 @@ vi.mock('whatsapp-web.js', () => {
 
     destroy = destroyMock
     initialize = initializeMock
+    logout = logoutMock
     getNumberId = vi.fn()
     sendMessage = vi.fn()
 
@@ -95,6 +96,7 @@ describe('WhatsAppWebClientService.reconnect', () => {
     destroyMock.mockReset().mockResolvedValue(undefined)
     initializeMock.mockReset().mockResolvedValue(undefined)
     rmMock.mockReset().mockResolvedValue(undefined)
+    logoutMock.mockReset().mockResolvedValue(undefined)
   })
 
   it('destrói o client atual', async () => {
@@ -192,5 +194,83 @@ describe('WhatsAppWebClientService.reconnect', () => {
     // reconnect() já marca started = true — start() posterior é um no-op,
     // exatamente como seria depois de um start() normal no boot.
     expect(initializeMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('é tolerante a falha de rm() — bug real: sem isso o client ficava destruído sem substituto (lock de arquivo, comum no Windows em dev)', async () => {
+    rmMock.mockRejectedValueOnce(new Error('EBUSY: arquivo em uso'))
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+
+    await expect(service.reconnect()).resolves.toBeUndefined()
+
+    // Mesmo com rm() rejeitando, o resto do fluxo (criar client novo,
+    // reiniciar) precisa ter rodado — nunca fica preso no client destruído.
+    expect(createdClients).toHaveLength(2)
+    expect(initializeMock).toHaveBeenCalledTimes(1)
+    expect(service.getSnapshot()).toEqual({
+      status: 'disconnected',
+      qr: null,
+      lastError: null,
+    })
+  })
+})
+
+describe('WhatsAppWebClientService.disconnect', () => {
+  beforeEach(() => {
+    createdClients.length = 0
+    destroyMock.mockReset().mockResolvedValue(undefined)
+    initializeMock.mockReset().mockResolvedValue(undefined)
+    rmMock.mockReset().mockResolvedValue(undefined)
+    logoutMock.mockReset().mockResolvedValue(undefined)
+  })
+
+  it('chama client.logout() — logout de verdade, diferente do reset local de reconnect()', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+
+    await service.disconnect()
+
+    expect(logoutMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('é tolerante a falha de logout() — nunca lança pro chamador', async () => {
+    logoutMock.mockRejectedValueOnce(new Error('sessão já encerrada'))
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+
+    await expect(service.disconnect()).resolves.toBeUndefined()
+  })
+
+  it('nunca apaga a pasta de sessão nem recria o client — fica desconectado até reconnect() manual', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+    expect(createdClients).toHaveLength(1)
+
+    await service.disconnect()
+
+    expect(rmMock).not.toHaveBeenCalled()
+    expect(createdClients).toHaveLength(1)
+    // initialize() não é chamado de novo — disconnect() não reinicia sozinho.
+    expect(initializeMock).not.toHaveBeenCalled()
+  })
+
+  it('reseta status para disconnected, sem qr/erro', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+    requireClient(0).emit('qr', 'qr-pendente')
+    expect(service.getSnapshot().status).toBe('qr_pending')
+
+    await service.disconnect()
+
+    expect(service.getSnapshot()).toEqual({
+      status: 'disconnected',
+      qr: null,
+      lastError: null,
+    })
+  })
+
+  it('emite "disconnected" com motivo "manual" — broadcaster propaga o novo snapshot', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+    const listener = vi.fn()
+    service.on('disconnected', listener)
+
+    await service.disconnect()
+
+    expect(listener).toHaveBeenCalledWith('manual')
   })
 })

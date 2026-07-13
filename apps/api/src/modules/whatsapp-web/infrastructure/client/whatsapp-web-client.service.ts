@@ -31,10 +31,17 @@ export interface WhatsAppWebSenderClient {
  *  Chromium do Puppeteer pode travar sem nunca emitir `qr`/`ready`/
  *  `auth_failure` (a lib não tem timeout próprio), deixando o client preso
  *  em `disconnected` pra sempre — sem isso não existe NENHUM jeito de forçar
- *  uma reconexão além de reiniciar o processo inteiro da API. */
+ *  uma reconexão além de reiniciar o processo inteiro da API.
+ *
+ *  `disconnect()` é o par explícito de `reconnect()` (ver
+ *  specs/whatsapp-web-notificacao.md, "botão desconectar"): um logout de
+ *  verdade, que avisa o WhatsApp que o aparelho saiu — diferente de
+ *  `reconnect()`, não apaga a sessão nem reinicia sozinho, fica
+ *  `disconnected` até o usuário clicar em "Reconectar" de novo. */
 export interface WhatsAppWebStatusSource {
   getSnapshot(): WhatsAppWebStatusSnapshot
   reconnect(): Promise<void>
+  disconnect(): Promise<void>
 }
 
 /**
@@ -174,7 +181,19 @@ export class WhatsAppWebClientService
       // nunca impede o resto do fluxo de reconexão.
     }
 
-    await rm(this.sessionDataPath, { recursive: true, force: true })
+    try {
+      await rm(this.sessionDataPath, { recursive: true, force: true })
+    } catch {
+      // Tolerante a falha — bug real encontrado: `rm()` pode rejeitar (lock
+      // de arquivo, comum no Windows em dev; ou permissão em produção), e
+      // sem este try/catch o método inteiro rejeitava, deixando `this.client`
+      // apontando pro client já destruído acima, sem NUNCA chegar em
+      // `criarClient()`/`initializeClient()` abaixo. A pasta de sessão pode
+      // sobrar parcialmente no disco nesse caso — pior consequência é o
+      // próximo `initialize()` cair em `auth_failure`/gerar QR de novo (o
+      // LocalAuth não confia cegamente numa sessão parcial), nunca travar
+      // aqui sem recriar o client.
+    }
 
     this.client = this.criarClient()
     this.wireClientEvents()
@@ -185,6 +204,30 @@ export class WhatsAppWebClientService
 
     this.started = true
     this.initializeClient()
+  }
+
+  /**
+   * Desconexão explícita (ver `WhatsAppWebStatusSource`, "botão
+   * desconectar") — acionada por `POST /whatsapp-web/disconnect`. Diferente
+   * de `reconnect()`: `client.logout()` é um logout "de verdade" (avisa o
+   * WhatsApp que o aparelho saiu), NÃO apaga a pasta de sessão e NÃO
+   * reinicia sozinho — fica `disconnected` até o usuário clicar em
+   * "Reconectar" de novo (que aí sim apaga a sessão e gera QR novo).
+   * Tolerante a falha, mesmo racional de `reconnect()`: o client pode já
+   * estar num estado ruim, o objetivo é sempre terminar em `disconnected`,
+   * nunca lançar pro chamador.
+   */
+  async disconnect(): Promise<void> {
+    try {
+      await this.client.logout()
+    } catch {
+      // Tolerante a falha — ver comentário acima.
+    }
+
+    this.status = 'disconnected'
+    this.qr = null
+    this.lastError = null
+    this.emit('disconnected', 'manual')
   }
 
   getSnapshot(): WhatsAppWebStatusSnapshot {

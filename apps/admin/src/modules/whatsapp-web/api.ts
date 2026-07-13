@@ -24,3 +24,15 @@ export async function reconnectWhatsAppWebRequest(): Promise<WhatsAppWebStatusRe
   )
   return data
 }
+
+/** Desconexão explícita (ver specs/whatsapp-web-notificacao.md, "botão
+ * desconectar") — logout de verdade, diferente de `reconnectWhatsAppWebRequest`
+ * acima: NÃO apaga a sessão nem gera QR novo sozinho, fica `disconnected`
+ * até o usuário clicar em "Reconectar" de novo. `202` pelo mesmo motivo do
+ * reconnect: o snapshot devolvido já reflete o estado real do client. */
+export async function disconnectWhatsAppWebRequest(): Promise<WhatsAppWebStatusResponse> {
+  const { data } = await apiClient.post<WhatsAppWebStatusResponse>(
+    '/whatsapp-web/disconnect',
+  )
+  return data
+}
