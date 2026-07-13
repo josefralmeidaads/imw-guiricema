@@ -16,6 +16,15 @@ interface SidebarProps {
  * Header/nav/footer entram como `children` simples, compostos direto em
  * `dashboard-layout.tsx` (sem sub-componentes `SidebarHeader`/`SidebarFooter`
  * — escopo enxuto).
+ *
+ * Fase 3 do redesign (2026-07-13): (1) migrado de `bg-surface`/`border-border`
+ * + literais `dark:zinc-*` para os tokens dedicados `bg-sidebar-background`/
+ * `border-sidebar-border` (valores calibrados na Fase 2 para bater com o
+ * anterior — sem diff visual no light; no dark, alinha o chrome às demais
+ * superfícies slate, fechando o "seam" da Fase 2). (2) `hidden md:flex`: o
+ * sidebar fixo só aparece a partir de `md` (768px); abaixo disso a navegação
+ * vira o drawer de `mobile-nav.tsx`. As larguras `w-60`/`w-[68px]` (testadas em
+ * e2e/financeiro/theme-and-sidebar.spec.ts) NÃO mudaram.
  */
 export function Sidebar({ children }: SidebarProps) {
   const collapsed = useSidebarStore((state) => state.collapsed)
@@ -23,7 +32,7 @@ export function Sidebar({ children }: SidebarProps) {
   return (
     <aside
       className={
-        'flex flex-shrink-0 flex-col overflow-hidden border-r border-border bg-surface shadow-sm transition-[width] duration-300 ease-in-out motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900' +
+        'hidden flex-shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar-background shadow-sm transition-[width] duration-300 ease-in-out motion-reduce:transition-none md:flex' +
         (collapsed ? ' w-[68px]' : ' w-60')
       }
     >

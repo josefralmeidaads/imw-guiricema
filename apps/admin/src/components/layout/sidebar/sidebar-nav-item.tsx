@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
-import { useSidebarStore } from '../../../store/sidebar.store'
+import { useSidebarCollapsed } from './sidebar-context'
 
 interface SidebarNavItemProps {
   to: string
@@ -24,8 +24,15 @@ interface SidebarNavItemProps {
  * mesmo raio já usado nos botões da toolbar de Escalações —
  * `TOOLBAR_BUTTON_CLASS`), leve deslocamento no hover (`hover:translate-x-0.5`,
  * respeitando `prefers-reduced-motion` via `motion-reduce:*`) e uma barrinha
- * de acento (`bg-info`, token semântico) à esquerda do item ativo — nunca cor
- * literal fixa, ver apps/admin/CLAUDE.md ("Tema").
+ * de acento (`bg-sidebar-active`, token dedicado) à esquerda do item ativo —
+ * nunca cor literal fixa, ver apps/admin/CLAUDE.md ("Tema").
+ *
+ * Fase 3 do redesign (2026-07-13): migrado dos tokens genéricos
+ * `surface`/`subtle`/`info` + literais `dark:zinc-*` para os tokens dedicados
+ * `sidebar-*` (`sidebar-foreground` no texto ativo/hover, `sidebar-active` na
+ * barrinha) — os valores foram calibrados na Fase 2 para bater com o resultado
+ * anterior, então a migração é sem diff visual perceptível. O estado colapsado
+ * agora vem de `useSidebarCollapsed()` (respeita o override do drawer mobile).
  */
 export function SidebarNavItem({
   to,
@@ -33,7 +40,7 @@ export function SidebarNavItem({
   icon: Icon,
   label,
 }: SidebarNavItemProps) {
-  const collapsed = useSidebarStore((state) => state.collapsed)
+  const collapsed = useSidebarCollapsed()
 
   return (
     <NavLink
@@ -44,8 +51,8 @@ export function SidebarNavItem({
         const base =
           'relative flex items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out motion-reduce:transition-none motion-reduce:hover:translate-x-0'
         return isActive
-          ? `${base} bg-subtle text-ink shadow-sm dark:bg-zinc-800 dark:text-zinc-50`
-          : `${base} text-muted hover:translate-x-0.5 hover:bg-subtle hover:text-ink dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50`
+          ? `${base} bg-subtle text-sidebar-foreground shadow-sm`
+          : `${base} text-muted hover:translate-x-0.5 hover:bg-subtle hover:text-sidebar-foreground`
       }}
     >
       {({ isActive }) => (
@@ -53,7 +60,7 @@ export function SidebarNavItem({
           <span
             aria-hidden="true"
             className={
-              'absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-info transition-opacity duration-200' +
+              'absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-sidebar-active transition-opacity duration-200' +
               (isActive ? ' opacity-100' : ' opacity-0')
             }
           />

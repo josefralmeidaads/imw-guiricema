@@ -21,7 +21,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className="flex items-center justify-center rounded-md border border-border bg-surface p-1.5 text-ink transition-colors hover:bg-subtle dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:hover:bg-zinc-800"
+      className="flex items-center justify-center rounded-md border border-border bg-surface p-1.5 text-ink transition-colors hover:bg-subtle"
     >
       {isDark ? (
         <Sun size={18} strokeWidth={1.75} aria-hidden="true" />

@@ -58,10 +58,14 @@ test.describe('Financeiro — tema dark/light e sidebar', () => {
       .locator('header')
       .evaluate((el) => getComputedStyle(el).backgroundColor)
     const [r, g, b] = headerBg.match(/\d+/g)!.map(Number)
-    // dark:bg-zinc-900 — bem escuro.
+    // Fase 3 do redesign: o header migrou de `dark:bg-zinc-900` literal para o
+    // token `bg-surface`, que no dark resolve para slate-900 (15 23 42) — o
+    // valor recalibrado na Fase 2. Continua bem escuro; o canal azul (42) é
+    // ligeiramente mais alto que o do zinc-900 (27) porque slate é levemente
+    // azulado (daí o limite de 50 no B, ainda claramente escuro).
     expect(r).toBeLessThan(40)
     expect(g).toBeLessThan(40)
-    expect(b).toBeLessThan(40)
+    expect(b).toBeLessThan(50)
 
     // Nenhum card com fundo claro sobrando (bug já visto: bg-white sem dark:).
     const paleCards = await page.evaluate(() => {
