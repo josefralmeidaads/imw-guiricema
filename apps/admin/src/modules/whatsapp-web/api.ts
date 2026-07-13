@@ -1,4 +1,4 @@
-import type { WhatsAppWebStatusResponse } from '@imw/shared'
+import type { WhatsAppGroup, WhatsAppWebStatusResponse } from '@imw/shared'
 
 import { apiClient } from '../../lib/api-client'
 
@@ -22,5 +22,29 @@ export async function reconnectWhatsAppWebRequest(): Promise<WhatsAppWebStatusRe
   const { data } = await apiClient.post<WhatsAppWebStatusResponse>(
     '/whatsapp-web/reconnect',
   )
+  return data
+}
+
+/** Desconexão explícita (ver specs/whatsapp-web-notificacao.md, "botão
+ * desconectar") — logout de verdade, diferente de `reconnectWhatsAppWebRequest`
+ * acima: NÃO apaga a sessão nem gera QR novo sozinho, fica `disconnected`
+ * até o usuário clicar em "Reconectar" de novo. `202` pelo mesmo motivo do
+ * reconnect: o snapshot devolvido já reflete o estado real do client. */
+export async function disconnectWhatsAppWebRequest(): Promise<WhatsAppWebStatusResponse> {
+  const { data } = await apiClient.post<WhatsAppWebStatusResponse>(
+    '/whatsapp-web/disconnect',
+  )
+  return data
+}
+
+/** Grupos que a sessão conectada do canal alternativo participa (ver
+ * specs/whatsapp-web-notificacao.md, "Envio pra grupo do WhatsApp") —
+ * EXCLUSIVO deste canal, popula o Select do modo "Grupo" em
+ * `WhatsAppNotifyModeSelector` (só passado por
+ * `whatsapp-web-notify-dialog.tsx`, nunca pelo diálogo Twilio oculto). */
+export async function fetchWhatsAppWebGroupsRequest(): Promise<
+  WhatsAppGroup[]
+> {
+  const { data } = await apiClient.get<WhatsAppGroup[]>('/whatsapp-web/groups')
   return data
 }

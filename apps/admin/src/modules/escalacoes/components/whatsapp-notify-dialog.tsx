@@ -1,4 +1,7 @@
-import type { NotifyScheduleWhatsAppResult } from '@imw/shared'
+import type {
+  NotifyScheduleWhatsAppMode,
+  NotifyScheduleWhatsAppResult,
+} from '@imw/shared'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,6 +15,11 @@ import {
 } from '@imw/ui-kit'
 import { CheckCircle2, CircleAlert, CircleSlash } from 'lucide-react'
 import { useState } from 'react'
+
+import {
+  isValidNotifyPhone,
+  WhatsAppNotifyModeSelector,
+} from './whatsapp-notify-mode-selector'
 
 const STATUS_CONFIG: Record<
   NotifyScheduleWhatsAppResult['status'],
@@ -36,14 +44,51 @@ interface WhatsAppNotifyDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   periodLabel: string
-  notifyWhatsApp: () => Promise<NotifyScheduleWhatsAppResult[]>
+  /** Ver specs/escalacoes-whatsapp-notificacao.md, "3 modos de envio" —
+   *  `phone` só é repassado (E.164) quando `mode === 'full-to-number'`. */
+  notifyWhatsApp: (
+    mode: NotifyScheduleWhatsAppMode,
+    phone?: string,
+  ) => Promise<NotifyScheduleWhatsAppResult[]>
+}
+
+const CONFIRM_COPY: Record<
+  NotifyScheduleWhatsAppMode,
+  { title: string; description: string }
+> = {
+  individual: {
+    title: 'Enviar escala individual por WhatsApp?',
+    description:
+      'Cada pessoa distinta escalada neste período recebe uma mensagem com a escala dela em PDF. Pessoas sem telefone ou gênero cadastrado são puladas automaticamente — o resultado por pessoa aparece aqui depois do envio.',
+  },
+  'full-to-number': {
+    title: 'Enviar a escala completa pra este número?',
+    description:
+      'Um único PDF com a escala inteira do período (todo mundo, todas as datas) é enviado pro número informado.',
+  },
+  'full-to-all': {
+    title: 'Enviar a escala completa pra todos?',
+    description:
+      'O mesmo PDF com a escala inteira do período é enviado pra cada pessoa distinta escalada. Pessoas sem telefone ou gênero cadastrado são puladas automaticamente.',
+  },
+  // Inalcançável NESTE diálogo (Twilio) — `WhatsAppNotifyModeSelector` só
+  // renderiza o card "Grupo" quando `groups`/`onGroupIdChange` vêm
+  // preenchidos, e este diálogo nunca os passa (grupo é EXCLUSIVO do canal
+  // alternativo, a API oficial não suporta — ver skill
+  // whatsapp-schedule-notification). Entrada existe só pra satisfazer o
+  // tipo `Record<NotifyScheduleWhatsAppMode, ...>`.
+  'full-to-group': {
+    title: 'Enviar a escala completa pra um grupo?',
+    description: 'Grupo é exclusivo do canal alternativo (whatsapp-web.js).',
+  },
 }
 
 /**
- * Dois estágios num único diálogo: confirmação genérica (ver
- * specs/escalacoes-whatsapp-notificacao.md, "Fluxo de envio") e, depois do
- * envio, a lista de resultado por pessoa (enviado/pulado/erro) — o toast já
- * dá o resumo numérico, este diálogo dá o detalhe de quem especificamente.
+ * 3 estágios num único diálogo (ver
+ * specs/escalacoes-whatsapp-notificacao.md, "3 modos de envio"): seleção de
+ * modo, confirmação (texto ajustado ao modo escolhido) e, depois do envio, a
+ * lista de resultado por pessoa (enviado/pulado/erro) — o toast já dá o
+ * resumo numérico, este diálogo dá o detalhe de quem especificamente.
  */
 export function WhatsAppNotifyDialog({
   open,
@@ -51,21 +96,35 @@ export function WhatsAppNotifyDialog({
   periodLabel,
   notifyWhatsApp,
 }: WhatsAppNotifyDialogProps) {
+  const [stage, setStage] = useState<'mode' | 'confirm' | 'result'>('mode')
+  const [mode, setMode] = useState<NotifyScheduleWhatsAppMode>('individual')
+  const [phone, setPhone] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [results, setResults] = useState<NotifyScheduleWhatsAppResult[] | null>(
     null,
   )
 
+  const resetState = (): void => {
+    setStage('mode')
+    setMode('individual')
+    setPhone('')
+    setResults(null)
+  }
+
   const handleOpenChange = (nextOpen: boolean): void => {
-    if (!nextOpen) setResults(null)
+    if (!nextOpen) resetState()
     onOpenChange(nextOpen)
   }
 
   const handleConfirm = async (): Promise<void> => {
     setIsSending(true)
     try {
-      const outcome = await notifyWhatsApp()
+      const outcome = await notifyWhatsApp(
+        mode,
+        mode === 'full-to-number' ? phone : undefined,
+      )
       setResults(outcome)
+      setStage('result')
     } catch {
       // Erro já notificado via toast dentro do hook — fecha o diálogo.
       onOpenChange(false)
@@ -74,10 +133,13 @@ export function WhatsAppNotifyDialog({
     }
   }
 
+  const canContinueFromModeStage =
+    mode !== 'full-to-number' || isValidNotifyPhone(phone)
+
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent>
-        {results ? (
+        {stage === 'result' && results ? (
           <>
             <AlertDialogHeader>
               <AlertDialogTitle>Resultado do envio</AlertDialogTitle>
@@ -127,20 +189,23 @@ export function WhatsAppNotifyDialog({
               </AlertDialogAction>
             </AlertDialogFooter>
           </>
-        ) : (
+        ) : stage === 'confirm' ? (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>
-                Enviar escala de {periodLabel} por WhatsApp?
-              </AlertDialogTitle>
+              <AlertDialogTitle>{CONFIRM_COPY[mode].title}</AlertDialogTitle>
               <AlertDialogDescription>
-                Cada pessoa distinta escalada neste período recebe uma mensagem
-                com a escala dela em PDF. Pessoas sem telefone ou gênero
-                cadastrado são puladas automaticamente — o resultado por pessoa
-                aparece aqui depois do envio.
+                {CONFIRM_COPY[mode].description}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
+              <button
+                type="button"
+                disabled={isSending}
+                onClick={() => setStage('mode')}
+                className="mr-auto rounded-md px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle disabled:pointer-events-none disabled:opacity-50"
+              >
+                Voltar
+              </button>
               <AlertDialogCancel disabled={isSending}>
                 Cancelar
               </AlertDialogCancel>
@@ -156,6 +221,34 @@ export function WhatsAppNotifyDialog({
                 className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
               >
                 {isSending ? 'Enviando…' : 'Enviar'}
+              </button>
+            </AlertDialogFooter>
+          </>
+        ) : (
+          <>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Enviar escala de {periodLabel} por WhatsApp
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Escolha o que enviar antes de confirmar.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <WhatsAppNotifyModeSelector
+              mode={mode}
+              onModeChange={setMode}
+              phone={phone}
+              onPhoneChange={setPhone}
+            />
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <button
+                type="button"
+                disabled={!canContinueFromModeStage}
+                onClick={() => setStage('confirm')}
+                className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
+              >
+                Continuar
               </button>
             </AlertDialogFooter>
           </>

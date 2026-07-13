@@ -38,4 +38,23 @@ describe('countPossiblePairings', () => {
     // Pares válidos (proj≠stories): proj-stories, proj-both, both-stories = 3.
     expect(countPossiblePairings(candidates)).toBe(3)
   })
+
+  it('usedIds desconta quem já foi usado em outra dupla da lista — 3 pessoas (both), 1 já usada, resta só 2 pareamentos (A/B e B/A)', () => {
+    const candidates = [
+      { id: 'a', capability: 'both' as const },
+      { id: 'b', capability: 'both' as const },
+      { id: 'c', capability: 'both' as const },
+    ]
+    // Sem uso: 3×2 = 6. Com "c" já usado numa dupla anterior: sobra a=A, b=B
+    // trocando entre si, 2 pareamentos possíveis.
+    expect(countPossiblePairings(candidates, ['c'])).toBe(2)
+  })
+
+  it('usedIds esgotando todo mundo elegível para uma função zera a contagem', () => {
+    const candidates = [
+      { id: 'proj', capability: 'projection_only' as const },
+      { id: 'stories', capability: 'stories_only' as const },
+    ]
+    expect(countPossiblePairings(candidates, ['proj'])).toBe(0)
+  })
 })

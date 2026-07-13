@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { WhatsAppWebSenderClient } from './client/whatsapp-web-client.service'
-import { WhatsAppWebJsAdapter } from './whatsapp-web-sender.adapter'
+import type {
+  WhatsAppWebGroupClient,
+  WhatsAppWebSenderClient,
+} from './client/whatsapp-web-client.service'
+import {
+  WhatsAppWebGroupSenderAdapter,
+  WhatsAppWebJsAdapter,
+} from './whatsapp-web-sender.adapter'
 
 function buildFakeClient(
   overrides: Partial<WhatsAppWebSenderClient> = {},
@@ -9,6 +15,18 @@ function buildFakeClient(
   return {
     isReady: vi.fn().mockReturnValue(true),
     send: vi.fn().mockResolvedValue(undefined),
+    ...overrides,
+  }
+}
+
+function buildFakeGroupClient(
+  overrides: Partial<WhatsAppWebSenderClient & WhatsAppWebGroupClient> = {},
+): WhatsAppWebSenderClient & WhatsAppWebGroupClient {
+  return {
+    isReady: vi.fn().mockReturnValue(true),
+    send: vi.fn().mockResolvedValue(undefined),
+    listGroups: vi.fn().mockResolvedValue([]),
+    sendToGroupChat: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   }
 }
@@ -61,5 +79,59 @@ describe('WhatsAppWebJsAdapter', () => {
     await expect(
       adapter.sendMessage({ to: '+5532998509807', body: 'Olá' }),
     ).rejects.toThrow('sessão caiu no meio do envio')
+  })
+})
+
+describe('WhatsAppWebGroupSenderAdapter', () => {
+  it('listGroups delega ao client quando a sessão está pronta', async () => {
+    const client = buildFakeGroupClient({
+      listGroups: vi
+        .fn()
+        .mockResolvedValue([{ id: '123@g.us', name: 'Grupo A' }]),
+    })
+    const adapter = new WhatsAppWebGroupSenderAdapter(client)
+
+    const groups = await adapter.listGroups()
+
+    expect(groups).toEqual([{ id: '123@g.us', name: 'Grupo A' }])
+  })
+
+  it('listGroups rejeita com erro claro quando a sessão não está pronta, sem chamar client.listGroups', async () => {
+    const client = buildFakeGroupClient({
+      isReady: vi.fn().mockReturnValue(false),
+    })
+    const adapter = new WhatsAppWebGroupSenderAdapter(client)
+
+    await expect(adapter.listGroups()).rejects.toThrow(/não está conectada/)
+    expect(client.listGroups).not.toHaveBeenCalled()
+  })
+
+  it('sendToGroup delega ao client quando a sessão está pronta', async () => {
+    const client = buildFakeGroupClient()
+    const adapter = new WhatsAppWebGroupSenderAdapter(client)
+
+    await adapter.sendToGroup(
+      '123@g.us',
+      'Olá grupo',
+      'https://api.imwguiricema.com.br/uploads/escala.pdf',
+    )
+
+    expect(client.sendToGroupChat).toHaveBeenCalledWith(
+      '123@g.us',
+      'Olá grupo',
+      'https://api.imwguiricema.com.br/uploads/escala.pdf',
+    )
+  })
+
+  it('sendToGroup rejeita com erro claro quando a sessão não está pronta, sem chamar client.sendToGroupChat', async () => {
+    const client = buildFakeGroupClient({
+      isReady: vi.fn().mockReturnValue(false),
+    })
+    const adapter = new WhatsAppWebGroupSenderAdapter(client)
+
+    await expect(adapter.sendToGroup('123@g.us', 'Olá grupo')).rejects.toThrow(
+      /não está conectada/,
+    )
+    expect(client.sendToGroupChat).not.toHaveBeenCalled()
   })
 })

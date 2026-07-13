@@ -220,6 +220,18 @@ export class ScheduleAssignmentTypeOrmRepository implements ScheduleAssignmentRe
     await this.scheduleAssignments.softDelete(id)
   }
 
+  async softDeleteRound(
+    roundFridayDate: Date,
+    scheduleFunction: ScheduleFunction,
+    userId: string,
+  ): Promise<void> {
+    await this.scheduleAssignments.softDelete({
+      roundFridayDate: toDateOnlyString(roundFridayDate) as unknown as Date,
+      function: scheduleFunction,
+      userId,
+    })
+  }
+
   async findById(id: string): Promise<ScheduleAssignment | null> {
     const entity = await this.scheduleAssignments.findOne({ where: { id } })
     if (!entity) return null

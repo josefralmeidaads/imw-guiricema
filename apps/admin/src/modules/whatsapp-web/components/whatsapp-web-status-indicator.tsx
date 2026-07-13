@@ -1,12 +1,26 @@
-import { Badge, type BadgeProps, Skeleton } from '@imw/ui-kit'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Badge,
+  type BadgeProps,
+  Skeleton,
+} from '@imw/ui-kit'
 import {
   CircleAlert,
   CircleCheck,
   CircleDashed,
   CircleOff,
   Loader2,
+  LogOut,
   RefreshCw,
 } from 'lucide-react'
+import { useState } from 'react'
 
 import type { WhatsAppWebConnectionStatus } from '../store/whatsapp-web-connection.store'
 
@@ -47,6 +61,16 @@ interface WhatsAppWebStatusIndicatorProps {
    *  botão e troca o rótulo/ícone por feedback de carregamento (ver
    *  specs/whatsapp-web-notificacao.md, "reconexão manual"). */
   isReconnecting?: boolean
+  /** Aciona a desconexão explícita (`useWhatsAppWebStatus().disconnect`) —
+   *  quando omitido, nenhum botão "Desconectar" é renderizado (mesmo
+   *  princípio de `onReconnect` acima). Só aparece quando `status ===
+   *  'connected'` (ver specs/whatsapp-web-notificacao.md, "botão
+   *  desconectar") — passa por um `AlertDialog` de confirmação antes de
+   *  chamar, já que afeta o canal compartilhado por todo mundo que usa a
+   *  tela. */
+  onDisconnect?: () => void
+  /** `true` enquanto a chamada de desconexão está em andamento. */
+  isDisconnecting?: boolean
 }
 
 /** Badge de status do canal alternativo (whatsapp-web.js) — ver
@@ -64,7 +88,11 @@ export function WhatsAppWebStatusIndicator({
   status,
   onReconnect,
   isReconnecting = false,
+  onDisconnect,
+  isDisconnecting = false,
 }: WhatsAppWebStatusIndicatorProps) {
+  const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false)
+
   if (status === 'loading') {
     return (
       <Skeleton
@@ -79,6 +107,12 @@ export function WhatsAppWebStatusIndicator({
   const canReconnect =
     Boolean(onReconnect) &&
     (status === 'disconnected' || status === 'auth_failure')
+  const canDisconnect = Boolean(onDisconnect) && status === 'connected'
+
+  const handleConfirmDisconnect = (): void => {
+    setDisconnectDialogOpen(false)
+    onDisconnect?.()
+  }
 
   return (
     <div className="flex items-center gap-1.5">
@@ -106,6 +140,47 @@ export function WhatsAppWebStatusIndicator({
           />
           {isReconnecting ? 'Reconectando…' : 'Reconectar'}
         </button>
+      ) : null}
+      {canDisconnect ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setDisconnectDialogOpen(true)}
+            disabled={isDisconnecting}
+            className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle disabled:pointer-events-none disabled:opacity-60"
+          >
+            <LogOut
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className={isDisconnecting ? 'animate-spin' : undefined}
+            />
+            {isDisconnecting ? 'Desconectando…' : 'Desconectar'}
+          </button>
+          <AlertDialog
+            open={disconnectDialogOpen}
+            onOpenChange={setDisconnectDialogOpen}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Desconectar o canal alternativo?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta sessão do WhatsApp Web é compartilhada por todo mundo que
+                  usa esta tela — desconectar encerra o acesso pra todos, não só
+                  pra você. Será preciso escanear o QR de novo pra reconectar.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleConfirmDisconnect}>
+                  Desconectar
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </>
       ) : null}
     </div>
   )

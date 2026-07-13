@@ -47,5 +47,46 @@ export function registerWhatsAppWebRoutes(
     (request, reply) => statusController.reconnect(request, reply),
   )
 
+  // Desconexão explícita (ver specs/whatsapp-web-notificacao.md, "botão
+  // desconectar") — mesmo RBAC das rotas irmãs.
+  app.post(
+    '/whatsapp-web/disconnect',
+    {
+      preHandler: [
+        createAuthenticate(tokenService),
+        requireRole('content_admin', 'super_admin'),
+      ],
+    },
+    (request, reply) => statusController.disconnect(request, reply),
+  )
+
+  // Fallback REST do progresso do envio pelo canal alternativo (ver
+  // specs/whatsapp-web-notificacao.md, "Progresso em tempo real do envio") —
+  // mesmo RBAC das rotas irmãs.
+  app.get(
+    '/whatsapp-web/send-progress',
+    {
+      preHandler: [
+        createAuthenticate(tokenService),
+        requireRole('content_admin', 'super_admin'),
+      ],
+    },
+    (request, reply) => statusController.getSendProgress(request, reply),
+  )
+
+  // Grupos do canal alternativo (ver specs/whatsapp-web-notificacao.md,
+  // "Envio pra grupo do WhatsApp") — mesmo RBAC das rotas irmãs. EXCLUSIVO
+  // deste canal, nunca existe equivalente Twilio.
+  app.get(
+    '/whatsapp-web/groups',
+    {
+      preHandler: [
+        createAuthenticate(tokenService),
+        requireRole('content_admin', 'super_admin'),
+      ],
+    },
+    (request, reply) => statusController.listGroups(request, reply),
+  )
+
   registerWhatsAppWebStatusSocket(app, tokenService, client, broadcaster)
 }

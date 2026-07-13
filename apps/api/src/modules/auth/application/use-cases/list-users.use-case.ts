@@ -8,11 +8,16 @@ import type { UserRepository } from '../../domain/repositories/auth.repository'
  * quem garante que passwordHash nunca vaza pro HTTP é o mapper de
  * apresentação (ver presentation/mappers/to-http.ts, userToHttp), mesmo
  * padrão do posts-events.
+ *
+ * Nunca retorna usuário com exclusão COMPLETA (`deletedAt` preenchido, ver
+ * specs/exclusao-completa-usuario.md) — diferente do soft delete
+ * (`isActive: false`), que continua aparecendo com badge "Inativo".
  */
 export class ListUsersUseCase {
   constructor(private readonly users: UserRepository) {}
 
   async execute(): Promise<User[]> {
-    return this.users.findAll()
+    const users = await this.users.findAll()
+    return users.filter((user) => !user.deletedAt)
   }
 }

@@ -8,6 +8,7 @@ import {
 import type { User, UserRole } from '../../domain/entities/auth.entities'
 import type {
   CreateUserInput,
+  HardDeleteUserInput,
   UpdateUserProfileInput,
   UserRepository,
 } from '../../domain/repositories/auth.repository'
@@ -107,6 +108,33 @@ export class UserTypeOrmRepository implements UserRepository {
 
   async setActive(id: string, isActive: boolean): Promise<User> {
     await this.users.update(id, { isActive })
+    const updated = await this.users.findOne({ where: { id } })
+    if (!updated) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    return toDomainUser(updated)
+  }
+
+  async updatePassword(id: string, passwordHash: string): Promise<User> {
+    await this.users.update(id, { passwordHash })
+    const updated = await this.users.findOne({ where: { id } })
+    if (!updated) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    return toDomainUser(updated)
+  }
+
+  async hardDelete(id: string, input: HardDeleteUserInput): Promise<User> {
+    await this.users.update(id, {
+      name: input.name,
+      email: input.email,
+      phone: null,
+      googleId: null,
+      passwordHash: null,
+      gender: null,
+      isActive: false,
+      deletedAt: input.deletedAt,
+    })
     const updated = await this.users.findOne({ where: { id } })
     if (!updated) {
       throw new NotFoundError(`Usuário ${id} não encontrado`)

@@ -1,6 +1,8 @@
 import {
   type CreateUserDto,
   createUserSchema,
+  type UpdateUserPasswordDto,
+  updateUserPasswordSchema,
   type UpdateUserProfileDto,
   updateUserProfileSchema,
   type UpdateUserRoleDto,
@@ -18,15 +20,18 @@ const idParamSchema = z.object({ id: z.string().uuid() })
 
 /**
  * Gestão de usuários — GET/POST /admin/users, PATCH /admin/users/:id/role,
- * DELETE /admin/users/:id e PATCH /admin/users/:id/reactivate, todas
+ * PATCH /admin/users/:id/password, DELETE /admin/users/:id, PATCH
+ * /admin/users/:id/reactivate e POST /admin/users/:id/hard-delete, todas
  * requireRole('super_admin') exclusivamente (ver
- * specs/criacao-usuarios-admin.md e specs/exclusao-usuario-admin.md; nenhum
- * outro role passa aqui, diferente das rotas de content/financeiro que
- * aceitam mais de um role). POST cria um usuário já com o role do payload —
- * só super_admin chega aqui, então a restrição de "quem pode cadastrar
- * admin/tesoureiro" é o próprio guard da rota, não uma checagem extra no
- * domain. DELETE é sempre soft (isActive: false), nunca remove a linha — ver
- * specs/exclusao-usuario-admin.md.
+ * specs/criacao-usuarios-admin.md, specs/exclusao-usuario-admin.md e
+ * specs/exclusao-completa-usuario.md; nenhum outro role passa aqui,
+ * diferente das rotas de content/financeiro que aceitam mais de um role).
+ * POST cria um usuário já com o role do payload — só super_admin chega aqui,
+ * então a restrição de "quem pode cadastrar admin/tesoureiro" é o próprio
+ * guard da rota, não uma checagem extra no domain. DELETE é sempre soft
+ * (isActive: false), nunca remove a linha — ver
+ * specs/exclusao-usuario-admin.md. hard-delete é irreversível (apaga PII,
+ * marca deletedAt) — ver specs/exclusao-completa-usuario.md.
  */
 export function registerUserManagementRoutes(
   app: FastifyInstance,
@@ -78,5 +83,20 @@ export function registerUserManagementRoutes(
     '/admin/users/:id/reactivate',
     { preHandler: superAdminPreHandler, schema: { params: idParamSchema } },
     (request, reply) => controller.reactivate(request, reply),
+  )
+
+  app.patch<{ Params: { id: string }; Body: UpdateUserPasswordDto }>(
+    '/admin/users/:id/password',
+    {
+      preHandler: superAdminPreHandler,
+      schema: { params: idParamSchema, body: updateUserPasswordSchema },
+    },
+    (request, reply) => controller.updatePassword(request, reply),
+  )
+
+  app.post<{ Params: { id: string } }>(
+    '/admin/users/:id/hard-delete',
+    { preHandler: superAdminPreHandler, schema: { params: idParamSchema } },
+    (request, reply) => controller.hardDelete(request, reply),
   )
 }

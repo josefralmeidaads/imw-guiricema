@@ -31,10 +31,41 @@ export interface WhatsAppWebSenderClient {
  *  Chromium do Puppeteer pode travar sem nunca emitir `qr`/`ready`/
  *  `auth_failure` (a lib não tem timeout próprio), deixando o client preso
  *  em `disconnected` pra sempre — sem isso não existe NENHUM jeito de forçar
- *  uma reconexão além de reiniciar o processo inteiro da API. */
+ *  uma reconexão além de reiniciar o processo inteiro da API.
+ *
+ *  `disconnect()` é o par explícito de `reconnect()` (ver
+ *  specs/whatsapp-web-notificacao.md, "botão desconectar"): um logout de
+ *  verdade, que avisa o WhatsApp que o aparelho saiu — diferente de
+ *  `reconnect()`, não apaga a sessão nem reinicia sozinho, fica
+ *  `disconnected` até o usuário clicar em "Reconectar" de novo. */
 export interface WhatsAppWebStatusSource {
   getSnapshot(): WhatsAppWebStatusSnapshot
   reconnect(): Promise<void>
+  disconnect(): Promise<void>
+}
+
+export interface WhatsAppWebGroupInfo {
+  id: string
+  name: string
+}
+
+/** Interface enxuta pra listar/enviar a GRUPOS do WhatsApp — capacidade
+ *  EXCLUSIVA do canal alternativo (ver specs/whatsapp-web-notificacao.md,
+ *  "Envio pra grupo do WhatsApp"): a API oficial (Twilio) não suporta
+ *  mandar mensagem pra um grupo de terceiros, então nunca existe
+ *  implementação Twilio disso. Mesma razão das interfaces acima: permite
+ *  testar com um fake em memória, sem instanciar `Client`/puppeteer de
+ *  verdade. `isReady()` (herdado de `WhatsAppWebSenderClient`, já
+ *  implementado pela mesma classe) continua sendo checado por quem consome
+ *  (ver `WhatsAppWebGroupSenderAdapter`), nunca por estes dois métodos —
+ *  mesmo padrão de `send()` em `WhatsAppWebSenderClient`. */
+export interface WhatsAppWebGroupClient {
+  listGroups(): Promise<WhatsAppWebGroupInfo[]>
+  sendToGroupChat(
+    groupId: string,
+    body: string,
+    mediaUrl?: string,
+  ): Promise<void>
 }
 
 /**
@@ -57,7 +88,10 @@ export interface WhatsAppWebStatusSource {
  */
 export class WhatsAppWebClientService
   extends EventEmitter
-  implements WhatsAppWebSenderClient, WhatsAppWebStatusSource
+  implements
+    WhatsAppWebSenderClient,
+    WhatsAppWebStatusSource,
+    WhatsAppWebGroupClient
 {
   private client: Client
   private status: WhatsAppWebConnectionStatus = 'disconnected'
@@ -174,7 +208,19 @@ export class WhatsAppWebClientService
       // nunca impede o resto do fluxo de reconexão.
     }
 
-    await rm(this.sessionDataPath, { recursive: true, force: true })
+    try {
+      await rm(this.sessionDataPath, { recursive: true, force: true })
+    } catch {
+      // Tolerante a falha — bug real encontrado: `rm()` pode rejeitar (lock
+      // de arquivo, comum no Windows em dev; ou permissão em produção), e
+      // sem este try/catch o método inteiro rejeitava, deixando `this.client`
+      // apontando pro client já destruído acima, sem NUNCA chegar em
+      // `criarClient()`/`initializeClient()` abaixo. A pasta de sessão pode
+      // sobrar parcialmente no disco nesse caso — pior consequência é o
+      // próximo `initialize()` cair em `auth_failure`/gerar QR de novo (o
+      // LocalAuth não confia cegamente numa sessão parcial), nunca travar
+      // aqui sem recriar o client.
+    }
 
     this.client = this.criarClient()
     this.wireClientEvents()
@@ -185,6 +231,30 @@ export class WhatsAppWebClientService
 
     this.started = true
     this.initializeClient()
+  }
+
+  /**
+   * Desconexão explícita (ver `WhatsAppWebStatusSource`, "botão
+   * desconectar") — acionada por `POST /whatsapp-web/disconnect`. Diferente
+   * de `reconnect()`: `client.logout()` é um logout "de verdade" (avisa o
+   * WhatsApp que o aparelho saiu), NÃO apaga a pasta de sessão e NÃO
+   * reinicia sozinho — fica `disconnected` até o usuário clicar em
+   * "Reconectar" de novo (que aí sim apaga a sessão e gera QR novo).
+   * Tolerante a falha, mesmo racional de `reconnect()`: o client pode já
+   * estar num estado ruim, o objetivo é sempre terminar em `disconnected`,
+   * nunca lançar pro chamador.
+   */
+  async disconnect(): Promise<void> {
+    try {
+      await this.client.logout()
+    } catch {
+      // Tolerante a falha — ver comentário acima.
+    }
+
+    this.status = 'disconnected'
+    this.qr = null
+    this.lastError = null
+    this.emit('disconnected', 'manual')
   }
 
   getSnapshot(): WhatsAppWebStatusSnapshot {
@@ -225,5 +295,41 @@ export class WhatsAppWebClientService
       return
     }
     await this.client.sendMessage(chatId, body)
+  }
+
+  /**
+   * Lista os grupos que o número de contingência conectado participa (ver
+   * `GET /whatsapp-web/groups`, exclusivo do canal alternativo — grupos de
+   * terceiros não são suportados pela API oficial do WhatsApp/Twilio).
+   * Grupos têm JID próprio (`xxxxx@g.us`), obtido via `client.getChats()`
+   * filtrando `chat.isGroup` — diferente de `send()` acima, que resolve o
+   * JID de um CONTATO individual via `getNumberId` (nunca se aplica a
+   * grupo). Assume que o chamador já checou `isReady()` (mesmo padrão de
+   * `send()`).
+   */
+  async listGroups(): Promise<WhatsAppWebGroupInfo[]> {
+    const chats = await this.client.getChats()
+    return chats
+      .filter((chat) => chat.isGroup)
+      .map((chat) => ({ id: chat.id._serialized, name: chat.name }))
+  }
+
+  /**
+   * Envio direto pro grupo por JID (`groupId` já é o `id._serialized` de
+   * `listGroups()` acima) — bypassa `getNumberId()` de propósito, que só
+   * resolve contatos individuais, nunca grupos. Assume que o chamador já
+   * checou `isReady()` (mesmo padrão de `send()`).
+   */
+  async sendToGroupChat(
+    groupId: string,
+    body: string,
+    mediaUrl?: string,
+  ): Promise<void> {
+    if (mediaUrl) {
+      const media = await MessageMedia.fromUrl(mediaUrl, { unsafeMime: true })
+      await this.client.sendMessage(groupId, media, { caption: body })
+      return
+    }
+    await this.client.sendMessage(groupId, body)
   }
 }

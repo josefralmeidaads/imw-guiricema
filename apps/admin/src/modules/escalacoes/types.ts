@@ -20,6 +20,11 @@ export interface ScheduleAssignmentDto {
   createdById: string
   createdAt: string
   updatedAt: string
+  /** Ver specs/exclusao-completa-usuario.md — true quando o `userId` desta
+   *  linha tem exclusão COMPLETA/irreversível. `userName` continua correto
+   *  mesmo assim (snapshot histórico, não depende de join vivo) — este
+   *  campo só liga o selo "Usuário removido" na tabela. */
+  userRemoved: boolean
 }
 
 /** Formato de resposta de `GET /escalacoes/schedule-assignments/eligible-users`. */

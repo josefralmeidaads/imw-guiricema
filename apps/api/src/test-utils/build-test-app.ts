@@ -15,12 +15,14 @@ import { registerAnalyticsRoutes } from '../modules/analytics/presentation/route
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { DeleteUserUseCase } from '../modules/auth/application/use-cases/delete-user.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
+import { HardDeleteUserUseCase } from '../modules/auth/application/use-cases/hard-delete-user.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
 import { ReactivateUserUseCase } from '../modules/auth/application/use-cases/reactivate-user.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { UpdateUserPasswordUseCase } from '../modules/auth/application/use-cases/update-user-password.use-case'
 import { UpdateUserProfileUseCase } from '../modules/auth/application/use-cases/update-user-profile.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
 import type {
@@ -40,6 +42,7 @@ import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/applicatio
 import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { NotifyFullScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-schedule-whatsapp.use-case'
 import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
 import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
 import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
@@ -68,6 +71,9 @@ import { registerImportRoutes } from '../modules/financeiro/presentation/routes/
 import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
 import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
 import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
+import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
+import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
+import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
 import { globalErrorHandler } from '../shared-kernel/http/error-handler'
 import { WebSocketJobRegistry } from '../shared-kernel/websocket/websocket-job-registry'
 import {
@@ -96,6 +102,10 @@ import {
 } from './fakes/financeiro.fakes'
 import { FakeWhatsAppSenderPort } from './fakes/shared-kernel.fakes'
 import { FakeImageStorageAdapter } from './fakes/uploads.fakes'
+import {
+  FakeWhatsAppGroupSenderPort,
+  FakeWhatsAppWebStatusSource,
+} from './fakes/whatsapp-web.fakes'
 
 export interface BuildTestAppOptions {
   jwtSecret?: string
@@ -130,6 +140,21 @@ export interface TestApp {
    *  mesmo princípio de "dois canais independentes" do composition-root
    *  real. */
   whatsAppWebSender: FakeWhatsAppSenderPort
+  /** Fake da sessão whatsapp-web.js (ver
+   *  test-utils/fakes/whatsapp-web.fakes.ts) — nunca instancia
+   *  Client/puppeteer real. */
+  whatsAppWebStatusSource: FakeWhatsAppWebStatusSource
+  /** MESMA instância usada por `GET /whatsapp-web/status/ws` e pelo
+   *  progresso do envio pelo canal alternativo (ver
+   *  specs/whatsapp-web-notificacao.md, "Progresso em tempo real do
+   *  envio") — espelha a composição real (uma única instância
+   *  compartilhada, nunca uma por rota). */
+  whatsAppWebStatusBroadcaster: WhatsAppWebStatusBroadcaster
+  /** Grupos do canal alternativo (ver
+   *  specs/whatsapp-web-notificacao.md, "Envio pra grupo do WhatsApp") —
+   *  porta EXCLUSIVA deste canal, nunca injetada na instância Twilio de
+   *  `NotifyFullScheduleWhatsAppUseCase`. */
+  whatsAppWebGroupSender: FakeWhatsAppGroupSenderPort
 }
 
 /**
@@ -184,8 +209,10 @@ export async function buildTestApp(
     new UpdateUserRoleUseCase(userRepository),
     new CreateUserUseCase(userRepository, passwordHasher),
     new UpdateUserProfileUseCase(userRepository),
+    new UpdateUserPasswordUseCase(userRepository, passwordHasher),
     new DeleteUserUseCase(userRepository, refreshTokenRepository),
     new ReactivateUserUseCase(userRepository),
+    new HardDeleteUserUseCase(userRepository, refreshTokenRepository),
   )
 
   const worshipServiceRepository = new FakeWorshipServiceRepository()
@@ -251,11 +278,22 @@ export async function buildTestApp(
   const scheduleFileStorage = new FakeFileStoragePort()
   const whatsAppSender = new FakeWhatsAppSenderPort()
   const whatsAppWebSender = new FakeWhatsAppSenderPort()
+  const whatsAppWebStatusSource = new FakeWhatsAppWebStatusSource()
+  const whatsAppWebStatusBroadcaster = new WhatsAppWebStatusBroadcaster()
+  const whatsAppWebGroupSender = new FakeWhatsAppGroupSenderPort()
+  const whatsAppWebStatusController = new WhatsAppWebStatusController(
+    whatsAppWebStatusSource,
+    whatsAppWebStatusBroadcaster,
+    whatsAppWebGroupSender,
+  )
   const scheduleAssignmentController = new ScheduleAssignmentController(
     new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new DeleteScheduleAssignmentUseCase(scheduleAssignmentRepository),
-    new ListScheduleAssignmentsUseCase(scheduleAssignmentRepository),
+    new ListScheduleAssignmentsUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+    ),
     new GenerateMonthlyScheduleUseCase(
       scheduleAssignmentRepository,
       userDirectoryPort,
@@ -283,6 +321,22 @@ export async function buildTestApp(
       scheduleFileStorage,
       whatsAppWebSender,
     ),
+    new NotifyFullScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      schedulePdfRenderer,
+      scheduleFileStorage,
+      whatsAppSender,
+    ),
+    new NotifyFullScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      schedulePdfRenderer,
+      scheduleFileStorage,
+      whatsAppWebSender,
+      whatsAppWebGroupSender,
+    ),
+    whatsAppWebStatusBroadcaster,
   )
   const escalacoesExportController = new EscalacoesExportController(
     new ExportScheduleAssignmentsUseCase(scheduleAssignmentRepository),
@@ -332,6 +386,13 @@ export async function buildTestApp(
     scheduleAssignmentController,
     escalacoesExportController,
   )
+  registerWhatsAppWebRoutes(
+    app,
+    tokenService,
+    whatsAppWebStatusController,
+    whatsAppWebStatusSource,
+    whatsAppWebStatusBroadcaster,
+  )
 
   await app.ready()
 
@@ -358,5 +419,8 @@ export async function buildTestApp(
     scheduleFileStorage,
     whatsAppSender,
     whatsAppWebSender,
+    whatsAppWebStatusSource,
+    whatsAppWebStatusBroadcaster,
+    whatsAppWebGroupSender,
   }
 }

@@ -13,12 +13,14 @@ import { registerAnalyticsRoutes } from '../modules/analytics/presentation/route
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { DeleteUserUseCase } from '../modules/auth/application/use-cases/delete-user.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
+import { HardDeleteUserUseCase } from '../modules/auth/application/use-cases/hard-delete-user.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
 import { ReactivateUserUseCase } from '../modules/auth/application/use-cases/reactivate-user.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { UpdateUserPasswordUseCase } from '../modules/auth/application/use-cases/update-user-password.use-case'
 import { UpdateUserProfileUseCase } from '../modules/auth/application/use-cases/update-user-profile.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
 import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bcrypt-password-hasher'
@@ -43,6 +45,7 @@ import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/applicatio
 import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { NotifyFullScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-schedule-whatsapp.use-case'
 import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
 import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
 import { SchedulePdfRenderer } from '../modules/escalacoes/infrastructure/export/schedule-pdf-renderer'
@@ -113,7 +116,10 @@ import { LocalImageStorageAdapter } from '../modules/uploads/infrastructure/stor
 import { UploadController } from '../modules/uploads/presentation/controllers/upload.controller'
 import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upload.routes'
 import { WhatsAppWebClientService } from '../modules/whatsapp-web/infrastructure/client/whatsapp-web-client.service'
-import { WhatsAppWebJsAdapter } from '../modules/whatsapp-web/infrastructure/whatsapp-web-sender.adapter'
+import {
+  WhatsAppWebGroupSenderAdapter,
+  WhatsAppWebJsAdapter,
+} from '../modules/whatsapp-web/infrastructure/whatsapp-web-sender.adapter'
 import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
 import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
 import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
@@ -183,16 +189,20 @@ export function registerRoutes(
   registerAuthRoutes(app, authController)
 
   // gestão de usuários (GET/POST /admin/users, PATCH /admin/users/:id/role,
-  // DELETE /admin/users/:id, PATCH /admin/users/:id/reactivate) —
+  // PATCH /admin/users/:id/password, DELETE /admin/users/:id, PATCH
+  // /admin/users/:id/reactivate, POST /admin/users/:id/hard-delete) —
   // requireRole('super_admin') exclusivamente, ver
-  // specs/criacao-usuarios-admin.md e specs/exclusao-usuario-admin.md.
+  // specs/criacao-usuarios-admin.md, specs/exclusao-usuario-admin.md e
+  // specs/exclusao-completa-usuario.md.
   const userManagementController = new UserManagementController(
     new ListUsersUseCase(userRepository),
     new UpdateUserRoleUseCase(userRepository),
     new CreateUserUseCase(userRepository, passwordHasher),
     new UpdateUserProfileUseCase(userRepository),
+    new UpdateUserPasswordUseCase(userRepository, passwordHasher),
     new DeleteUserUseCase(userRepository, refreshTokenRepository),
     new ReactivateUserUseCase(userRepository),
+    new HardDeleteUserUseCase(userRepository, refreshTokenRepository),
   )
   registerUserManagementRoutes(app, tokenService, userManagementController)
 
@@ -413,15 +423,26 @@ export function registerRoutes(
   }
   whatsAppWebClient.start()
   const whatsAppWebSender = new WhatsAppWebJsAdapter(whatsAppWebClient)
+  // Grupos do WhatsApp (ver specs/whatsapp-web-notificacao.md, "Envio pra
+  // grupo do WhatsApp") — EXCLUSIVO do canal alternativo, nunca existe
+  // implementação Twilio (ver WhatsAppGroupSenderPort).
+  const whatsAppWebGroupSender = new WhatsAppWebGroupSenderAdapter(
+    whatsAppWebClient,
+  )
   const whatsAppWebStatusController = new WhatsAppWebStatusController(
     whatsAppWebClient,
+    whatsAppWebStatusBroadcaster,
+    whatsAppWebGroupSender,
   )
 
   const scheduleAssignmentController = new ScheduleAssignmentController(
     new CreateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new UpdateScheduleAssignmentUseCase(scheduleAssignmentRepository),
     new DeleteScheduleAssignmentUseCase(scheduleAssignmentRepository),
-    new ListScheduleAssignmentsUseCase(scheduleAssignmentRepository),
+    new ListScheduleAssignmentsUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+    ),
     new GenerateMonthlyScheduleUseCase(
       scheduleAssignmentRepository,
       userDirectoryPort,
@@ -451,6 +472,32 @@ export function registerRoutes(
       new LocalPdfStorageAdapter(),
       whatsAppWebSender,
     ),
+    // Modos "escala completa" (ver specs/escalacoes-whatsapp-notificacao.md,
+    // "3 modos de envio" + "Envio pra grupo do WhatsApp") — mesma composição
+    // em dobro (Twilio + canal alternativo) do use case individual acima.
+    // A instância Twilio NUNCA recebe groupSender (6º parâmetro, omitido —
+    // fica `undefined`) porque a API oficial não suporta grupo de
+    // terceiros; só a instância do canal alternativo, abaixo, recebe
+    // `whatsAppWebGroupSender`.
+    new NotifyFullScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      new SchedulePdfRenderer(),
+      new LocalPdfStorageAdapter(),
+      whatsAppSender,
+    ),
+    new NotifyFullScheduleWhatsAppUseCase(
+      scheduleAssignmentRepository,
+      userDirectoryPort,
+      new SchedulePdfRenderer(),
+      new LocalPdfStorageAdapter(),
+      whatsAppWebSender,
+      whatsAppWebGroupSender,
+    ),
+    // Progresso em tempo real do envio pelo canal alternativo (ver
+    // specs/whatsapp-web-notificacao.md) — MESMA instância do broadcaster
+    // usada pelo WS de status, nunca um socket/rota novos.
+    whatsAppWebStatusBroadcaster,
   )
   const escalacoesExportController = new EscalacoesExportController(
     new ExportScheduleAssignmentsUseCase(scheduleAssignmentRepository),

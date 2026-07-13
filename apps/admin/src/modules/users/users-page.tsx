@@ -35,12 +35,14 @@ import {
   Clock,
   FileText,
   HandCoins,
+  KeyRound,
   Pencil,
   RotateCcw,
   ShieldCheck,
   Trash2,
   UserCheck,
   UserPlus,
+  UserRoundX,
   Users,
   UserX,
 } from 'lucide-react'
@@ -48,8 +50,10 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 
 import { useAuth } from '../auth/auth-context'
+import { ChangePasswordSheet } from './components/change-password-sheet'
 import { CreateUserSheet } from './components/create-user-sheet'
 import { EditUserProfileSheet } from './components/edit-user-profile-sheet'
+import { HardDeleteUserDialog } from './components/hard-delete-user-dialog'
 import { useUsers } from './hooks/use-users'
 import { e164ToPhoneInput } from './lib/phone-mask'
 import type { AdminUserDto } from './types'
@@ -175,9 +179,10 @@ function UsersTableSkeleton() {
 /**
  * Só acessível a super_admin (RoleGuard allow={['super_admin']} em router.tsx
  * — super_admin sempre passa em qualquer RoleGuard mesmo assim). Aprova
- * cadastros pendentes (role: null), reatribui roles existentes e
- * exclui/reativa usuários (soft delete via isActive — ver
- * specs/exclusao-usuario-admin.md).
+ * cadastros pendentes (role: null), reatribui roles existentes, troca a
+ * senha de outro usuário e exclui/reativa usuários (soft delete via
+ * isActive — ver specs/exclusao-usuario-admin.md) ou remove por completo
+ * (irreversível — ver specs/exclusao-completa-usuario.md).
  */
 export function UsersPage() {
   const { user: loggedInUser } = useAuth()
@@ -190,10 +195,16 @@ export function UsersPage() {
     updateProfile,
     deleteUser,
     reactivateUser,
+    updatePassword,
+    hardDeleteUser,
   } = useUsers()
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<AdminUserDto | null>(null)
   const [userToDelete, setUserToDelete] = useState<AdminUserDto | null>(null)
+  const [passwordUser, setPasswordUser] = useState<AdminUserDto | null>(null)
+  const [userToHardDelete, setUserToHardDelete] = useState<AdminUserDto | null>(
+    null,
+  )
 
   const handleRoleChange = (id: string, role: UserRole): void => {
     void updateRole(id, role)
@@ -257,6 +268,22 @@ export function UsersPage() {
           if (!open) setEditingUser(null)
         }}
         updateProfile={updateProfile}
+      />
+
+      <ChangePasswordSheet
+        user={passwordUser}
+        onOpenChange={(open) => {
+          if (!open) setPasswordUser(null)
+        }}
+        updatePassword={updatePassword}
+      />
+
+      <HardDeleteUserDialog
+        user={userToHardDelete}
+        onOpenChange={(open) => {
+          if (!open) setUserToHardDelete(null)
+        }}
+        hardDeleteUser={hardDeleteUser}
       />
 
       <Card className="overflow-hidden rounded-xl border-border shadow-sm transition-shadow hover:shadow-md">
@@ -403,6 +430,19 @@ export function UsersPage() {
                                 aria-hidden="true"
                               />
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => setPasswordUser(user)}
+                              aria-label={`Trocar senha de ${user.name}`}
+                              disabled={user.id === loggedInUser?.id}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <KeyRound
+                                size={18}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                            </button>
                             {user.isActive ? (
                               <button
                                 type="button"
@@ -431,6 +471,20 @@ export function UsersPage() {
                                 />
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => setUserToHardDelete(user)}
+                              aria-label={`Remover ${user.name} por completo`}
+                              title="Remover por completo (irreversível)"
+                              disabled={user.id === loggedInUser?.id}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-danger/40 bg-danger/10 text-danger shadow-sm transition-all hover:bg-danger/20 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-danger/10"
+                            >
+                              <UserRoundX
+                                size={18}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                            </button>
                           </div>
                         </TableCell>
                       </TableRow>

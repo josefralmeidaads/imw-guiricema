@@ -47,6 +47,19 @@ export interface ScheduleAssignmentRepository {
     input: UpdateScheduleAssignmentInput,
   ): Promise<ScheduleAssignment>
   softDelete(id: string): Promise<void>
+  /** Exclui (soft delete) TODAS as linhas irmãs de uma rodada/pessoa/função
+   *  — mesma `roundFridayDate` + `function` + `userId`, ids diferentes (a
+   *  sexta, o domingo, e o sábado excepcional quando houver). Uma "linha" na
+   *  tela representa uma pessoa numa função numa rodada, mas fisicamente são
+   *  2-3 registros por `serviceDate` — excluir só um deles deixava as
+   *  irmãs órfãs (ver `DeleteScheduleAssignmentUseCase` e
+   *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Pegadinha real"). Nunca
+   *  bloqueia numa linha já com `deletedAt` preenchido (idempotente). */
+  softDeleteRound(
+    roundFridayDate: Date,
+    scheduleFunction: ScheduleFunction,
+    userId: string,
+  ): Promise<void>
   findById(id: string): Promise<ScheduleAssignment | null>
   /** Exclui (soft delete) TODAS as linhas — qualquer função, qualquer
    *  `source` — cuja rodada (`roundFridayDate`) pertence ao mês informado.

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { brazilianPhoneE164Schema } from './user'
+
 /** Ver specs/escalacoes-midia-rodizio.md — este schema valida tanto uma
  *  linha gerada automaticamente pelo rodízio quanto um lançamento manual;
  *  a única diferença observável entre as duas origens é o campo `source`,
@@ -54,23 +56,42 @@ export type ScheduleCapabilityAssignment = z.infer<
   typeof scheduleCapabilityAssignmentSchema
 >
 
-// Pareamento inicial opcional (ver spec, "Pareamento inicial"): o editor
-// escolhe quem faz Projeção e quem faz Stories em N rodadas do mês gerado
-// (`initialPairingRoundCount`), espalhadas uniformemente pelo mês — não um
-// bloco consecutivo a partir da 1ª. Nas rodadas de folga entre uma aparição
-// e outra da dupla, o rodízio automático decide normalmente (recência +
-// anti-repetição + PRNG seedado), sem mais nenhum caso especial. Nunca fixa
-// a pessoa na função o mês inteiro.
-export const scheduleInitialPairingSchema = z
+// Pareamento inicial opcional (ver spec, "Pareamento inicial — múltiplas
+// duplas"): o editor pode fixar VÁRIAS duplas simultâneas (ex.: "José sempre
+// com Larissa" e "Gabriel sempre com Camila"), cada uma com sua própria
+// contagem de rodadas (`roundCount`), espalhadas uniformemente pelo mês —
+// nunca um bloco consecutivo a partir da 1ª, e a MESMA dupla nunca aparece em
+// duas rodadas consecutivas. Nas rodadas de folga entre uma aparição e outra
+// de cada dupla, o rodízio automático decide normalmente (recência +
+// anti-repetição + PRNG seedado), sem mais nenhum caso especial. Substitui o
+// antigo pareamento único (`initialPairing`/`initialPairingRoundCount`).
+export const scheduleFixedPairingSchema = z
   .object({
-    media_projection: z.string().uuid(),
-    media_stories: z.string().uuid(),
+    projectionUserId: z.string().uuid(),
+    storiesUserId: z.string().uuid(),
+    roundCount: z.number().int().min(1).max(12).default(1),
   })
-  .refine((pairing) => pairing.media_projection !== pairing.media_stories, {
+  .refine((pairing) => pairing.projectionUserId !== pairing.storiesUserId, {
     message: 'Projeção e Stories precisam ser pessoas diferentes',
   })
-export type ScheduleInitialPairing = z.infer<
-  typeof scheduleInitialPairingSchema
+export type ScheduleFixedPairing = z.infer<typeof scheduleFixedPairingSchema>
+
+// Exclusão de pareamento (ver spec, "Exclusões de pareamento no rodízio
+// livre") — o OPOSTO semântico de `scheduleFixedPairingSchema`: em vez de
+// forçar duas pessoas sempre juntas, impede que duas pessoas específicas
+// apareçam juntas na mesma rodada pelo rodízio automático LIVRE (nunca afeta
+// duplas fixas). Par não-ordenado/simétrico — A exclui B tanto quanto B
+// exclui A. Múltiplas exclusões podem coexistir e compartilhar pessoas.
+export const schedulePairingExclusionSchema = z
+  .object({
+    userIdA: z.string().uuid(),
+    userIdB: z.string().uuid(),
+  })
+  .refine((exclusion) => exclusion.userIdA !== exclusion.userIdB, {
+    message: 'Uma exclusão de pareamento precisa ter duas pessoas diferentes',
+  })
+export type SchedulePairingExclusion = z.infer<
+  typeof schedulePairingExclusionSchema
 >
 
 export const generateMonthlyScheduleSchema = z.object({
@@ -89,15 +110,19 @@ export const generateMonthlyScheduleSchema = z.object({
   // (ver spec, "Regenerar sobrescrevendo"). Ação explícita e opt-in — nunca
   // o comportamento default.
   overwrite: z.boolean().default(false),
-  // Opcional — ver scheduleInitialPairingSchema acima.
-  initialPairing: scheduleInitialPairingSchema.optional(),
-  // Em quantas rodadas do mês a dupla de `initialPairing` aparece — default
-  // 1 (só a 1ª rodada, comportamento original). As rodadas ficam
-  // espalhadas uniformemente pelo mês (nunca um bloco consecutivo a partir
-  // da 1ª), com o rodízio automático cobrindo as rodadas de folga entre uma
-  // aparição e outra. Sem efeito se `initialPairing` não for informado. Ver
-  // spec, "Pareamento inicial".
-  initialPairingRoundCount: z.number().int().min(1).max(12).default(1),
+  // Lista de duplas fixas — ver scheduleFixedPairingSchema acima. Vazio por
+  // padrão (nenhum pareamento inicial, comportamento original).
+  pairings: z.array(scheduleFixedPairingSchema).default([]),
+  // Lista de exclusões de pareamento — ver schedulePairingExclusionSchema
+  // acima. Vazio por padrão (nenhuma exclusão, comportamento original).
+  // Ortogonal a `pairings`: não afeta duplas fixas, só a seleção livre.
+  pairingExclusions: z.array(schedulePairingExclusionSchema).default([]),
+  // true = calcula o mês inteiro em memória (preserva a matemática de
+  // anti-repetição, que depende do histórico completo) mas persiste só as
+  // linhas com `serviceDate >= hoje` (UTC, início do dia) — não afeta
+  // `existsAnyForMonth`/`overwrite`, que continuam olhando pro mês inteiro
+  // pra detectar conflito. Ver spec, "Gerar a partir de hoje".
+  fromToday: z.boolean().optional(),
 })
 export type GenerateMonthlyScheduleDto = z.infer<
   typeof generateMonthlyScheduleSchema
@@ -124,13 +149,78 @@ export type ScheduleMonthYearQuery = z.infer<
   typeof scheduleMonthYearQuerySchema
 >
 
+/** 4 modos de envio (ver specs/escalacoes-whatsapp-notificacao.md, "3 modos
+ *  de envio" + "Envio pra grupo do WhatsApp"):
+ *  - individual (default): cada pessoa escalada no mês recebe só o PDF da
+ *    escala DELA — comportamento original, sem mudança nenhuma.
+ *  - full-to-number: um único PDF consolidado (todo mundo, todas as datas)
+ *    pra um número avulso informado em `phone` — pode não pertencer a
+ *    nenhum usuário cadastrado no sistema.
+ *  - full-to-all: o MESMO PDF consolidado (renderizado uma única vez)
+ *    mandado pra cada pessoa que tem escala no mês (mesma população/regra de
+ *    skip do modo individual).
+ *  - full-to-group: o MESMO PDF/planilha consolidado mandado pra um GRUPO do
+ *    WhatsApp (`groupId`) — EXCLUSIVO do canal alternativo (whatsapp-web.js);
+ *    a API oficial (Twilio) não suporta enviar pra grupo de terceiros, então
+ *    este modo nunca aparece no diálogo Twilio nem é aceito pela rota
+ *    `.../notify-whatsapp` (só `.../notify-whatsapp-web`). */
+export const notifyScheduleWhatsAppModeSchema = z.enum([
+  'individual',
+  'full-to-number',
+  'full-to-all',
+  'full-to-group',
+])
+export type NotifyScheduleWhatsAppMode = z.infer<
+  typeof notifyScheduleWhatsAppModeSchema
+>
+
 /** POST .../notify-whatsapp — ver specs/escalacoes-whatsapp-notificacao.md.
- *  Mesmo formato de mês/ano da geração; sem payload adicional, o backend
- *  decide quem recebe a partir da escala já gerada daquele período. */
-export const notifyScheduleWhatsAppSchema = z.object({
-  month: z.number().int().min(1).max(12),
-  year: z.number().int().min(2000).max(2100),
-})
+ *  Mesmo formato de mês/ano da geração; o backend decide quem recebe a
+ *  partir da escala já gerada daquele período (exceto no modo
+ *  `full-to-number`, que manda pro `phone` informado, cadastrado ou não). */
+// Formato do anexo — EXCLUSIVO do modo 'full-to-number' (ver
+// NotifyFullScheduleWhatsAppUseCase.sendToNumber): 'pdf' (default, mesmo
+// comportamento de sempre, gerado por SchedulePdfRendererPort.renderFull) ou
+// 'xlsx' (reaproveita o MESMO gerador do botão "Baixar planilha" —
+// infrastructure/export/schedule-workbook-writer.ts — nunca duplica a lógica
+// de export). Ignorado pelos modos 'individual'/'full-to-all' (sempre PDF,
+// não foi pedido formato alternativo pra eles).
+export const notifyScheduleWhatsAppAttachmentFormatSchema = z.enum([
+  'pdf',
+  'xlsx',
+])
+export type NotifyScheduleWhatsAppAttachmentFormat = z.infer<
+  typeof notifyScheduleWhatsAppAttachmentFormatSchema
+>
+
+export const notifyScheduleWhatsAppSchema = z
+  .object({
+    month: z.number().int().min(1).max(12),
+    year: z.number().int().min(2000).max(2100),
+    mode: notifyScheduleWhatsAppModeSchema.default('individual'),
+    // Obrigatório só quando mode === 'full-to-number' (ver .refine abaixo) —
+    // mesmo formato E.164 BR de User.phone (reaproveitado de schemas/user.ts,
+    // não duplicado), mas aqui é um número AVULSO: pode não pertencer a
+    // nenhum usuário cadastrado.
+    phone: brazilianPhoneE164Schema.optional(),
+    // Obrigatório só quando mode === 'full-to-group' (ver .refine abaixo) —
+    // JID do grupo (ex.: '1203630...@g.us'), obtido via `GET
+    // /whatsapp-web/groups`. EXCLUSIVO do canal alternativo — nunca validado
+    // como E.164, é um identificador interno do whatsapp-web.js, não um
+    // telefone.
+    groupId: z.string().min(1).optional(),
+    attachmentFormat: notifyScheduleWhatsAppAttachmentFormatSchema
+      .optional()
+      .default('pdf'),
+  })
+  .refine((data) => data.mode !== 'full-to-number' || Boolean(data.phone), {
+    message: 'Informe o telefone para enviar a escala completa a um número',
+    path: ['phone'],
+  })
+  .refine((data) => data.mode !== 'full-to-group' || Boolean(data.groupId), {
+    message: 'Informe o grupo para enviar a escala completa a um grupo',
+    path: ['groupId'],
+  })
 export type NotifyScheduleWhatsAppDto = z.infer<
   typeof notifyScheduleWhatsAppSchema
 >

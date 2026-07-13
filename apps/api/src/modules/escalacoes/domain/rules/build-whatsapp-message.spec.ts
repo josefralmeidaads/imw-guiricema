@@ -52,4 +52,27 @@ describe('buildWhatsAppMessage', () => {
     })
     expect(message).toContain('Dezembro/2026')
   })
+
+  describe('variant "full" (modo "escala completa para todos")', () => {
+    it('mantém a saudação por hora/gênero, mas troca o corpo do texto', () => {
+      const message = buildWhatsAppMessage({
+        monthLabel: 'Julho/2026',
+        gender: 'feminino',
+        hour: 9,
+        variant: 'full',
+      })
+      expect(message.startsWith('Bom dia, minha querida!')).toBe(true)
+      expect(message).toContain('escala completa de Mídia')
+      expect(message).not.toContain('posso contar com você')
+    })
+
+    it('default (sem variant) continua o texto original', () => {
+      const message = buildWhatsAppMessage({
+        monthLabel: 'Julho/2026',
+        gender: 'masculino',
+        hour: 9,
+      })
+      expect(message).toContain('posso contar com você')
+    })
+  })
 })

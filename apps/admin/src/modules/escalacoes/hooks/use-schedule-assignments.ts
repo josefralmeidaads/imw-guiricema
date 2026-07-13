@@ -1,8 +1,12 @@
 import type {
   CreateScheduleAssignmentDto,
+  NotifyScheduleWhatsAppAttachmentFormat,
+  NotifyScheduleWhatsAppMode,
   NotifyScheduleWhatsAppResult,
+  NotifyScheduleWhatsAppWebStartResponse,
   ScheduleCapabilityAssignment,
-  ScheduleInitialPairing,
+  ScheduleFixedPairing,
+  SchedulePairingExclusion,
   UpdateScheduleAssignmentDto,
 } from '@imw/shared'
 import { toast } from '@imw/ui-kit'
@@ -41,20 +45,33 @@ export interface UseScheduleAssignmentsResult {
     capabilities: ScheduleCapabilityAssignment[],
     extraSaturdayDates: Date[],
     overwrite: boolean,
-    initialPairing: ScheduleInitialPairing | undefined,
-    initialPairingRoundCount: number,
+    pairings: ScheduleFixedPairing[],
+    pairingExclusions: SchedulePairingExclusion[],
+    fromToday: boolean,
   ) => Promise<void>
+  /** Ver specs/escalacoes-whatsapp-notificacao.md, "3 modos de envio" —
+   *  `phone` só é repassado (E.164) quando `mode === 'full-to-number'`. */
   notifyWhatsApp: (
     month: number,
     year: number,
+    mode: NotifyScheduleWhatsAppMode,
+    phone?: string,
   ) => Promise<NotifyScheduleWhatsAppResult[]>
   /** Canal alternativo whatsapp-web.js (ver
-   *  specs/whatsapp-web-notificacao.md) — mesmo contrato de resultado por
-   *  pessoa, endpoint diferente. */
+   *  specs/whatsapp-web-notificacao.md, "Progresso em tempo real do
+   *  envio") — diferente de `notifyWhatsApp` (Twilio) acima: só dispara o
+   *  envio e devolve o `sendId` imediatamente, o resultado por pessoa
+   *  chega ao vivo via WebSocket (ver
+   *  `useWhatsAppWebConnectionStore().sendProgress`), nunca pelo retorno
+   *  desta função. */
   notifyWhatsAppWeb: (
     month: number,
     year: number,
-  ) => Promise<NotifyScheduleWhatsAppResult[]>
+    mode: NotifyScheduleWhatsAppMode,
+    phone?: string,
+    attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+    groupId?: string,
+  ) => Promise<NotifyScheduleWhatsAppWebStartResponse>
 }
 
 /**
@@ -174,8 +191,9 @@ export function useScheduleAssignments(
       capabilities: ScheduleCapabilityAssignment[],
       extraSaturdayDates: Date[],
       overwrite: boolean,
-      initialPairing: ScheduleInitialPairing | undefined,
-      initialPairingRoundCount: number,
+      pairings: ScheduleFixedPairing[],
+      pairingExclusions: SchedulePairingExclusion[],
+      fromToday: boolean,
     ): Promise<void> => {
       try {
         await generateMonthlyScheduleRequest({
@@ -184,8 +202,9 @@ export function useScheduleAssignments(
           capabilities,
           extraSaturdayDates,
           overwrite,
-          initialPairing,
-          initialPairingRoundCount,
+          pairings,
+          pairingExclusions,
+          fromToday,
         })
         reload()
         toast({
@@ -208,6 +227,17 @@ export function useScheduleAssignments(
                 ? 'Nenhum usuário apto a essa função cadastrado ainda.'
                 : 'Não foi possível gerar a escala. Tente novamente.',
         })
+        // Bug real (2026-07-13): em `overwrite: false`, o 409 de
+        // ScheduleMonthAlreadyGeneratedError significa que o backend já tem
+        // linha(s) reais pro mês (via roundFridayDate) — mas, se a tabela
+        // não tiver sido recarregada desde a última mutação bem-sucedida
+        // (própria ou de outra aba), ela pode estar mostrando um snapshot
+        // stale (inclusive "vazio") que não reflete mais esse estado real,
+        // parecendo contraditório ("tabela vazia, mas já existe escala").
+        // Recarregar aqui (igual ao catch de `deleteManyAssignments`) faz a
+        // tabela mostrar as linhas que causaram o conflito, eliminando a
+        // aparência de bug sem mudar a regra de negócio do 409 em si.
+        reload()
         throw new Error('generate-monthly-schedule-failed')
       }
     },
@@ -241,11 +271,15 @@ export function useScheduleAssignments(
     async (
       targetMonth: number,
       targetYear: number,
+      mode: NotifyScheduleWhatsAppMode,
+      phone?: string,
     ): Promise<NotifyScheduleWhatsAppResult[]> => {
       try {
         const results = await notifyScheduleWhatsAppRequest(
           targetMonth,
           targetYear,
+          mode,
+          phone,
         )
         const sent = results.filter((r) => r.status === 'sent').length
         const skipped = results.filter((r) => r.status === 'skipped').length
@@ -271,20 +305,24 @@ export function useScheduleAssignments(
     async (
       targetMonth: number,
       targetYear: number,
-    ): Promise<NotifyScheduleWhatsAppResult[]> => {
+      mode: NotifyScheduleWhatsAppMode,
+      phone?: string,
+      attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+      groupId?: string,
+    ): Promise<NotifyScheduleWhatsAppWebStartResponse> => {
       try {
-        const results = await notifyScheduleWhatsAppWebRequest(
+        // Só dispara o envio — o resultado por pessoa chega ao vivo via
+        // WebSocket (ver WhatsAppWebNotifyDialog), nunca pelo retorno desta
+        // função. O toast de resumo (X enviada(s), Y pulada(s)...) também
+        // sai de lá, quando o envio de fato conclui (send_completed).
+        return await notifyScheduleWhatsAppWebRequest(
           targetMonth,
           targetYear,
+          mode,
+          phone,
+          attachmentFormat,
+          groupId,
         )
-        const sent = results.filter((r) => r.status === 'sent').length
-        const skipped = results.filter((r) => r.status === 'skipped').length
-        const errored = results.filter((r) => r.status === 'error').length
-        toast({
-          title: 'Envio pelo canal alternativo concluído',
-          description: `${sent} enviada(s), ${skipped} pulada(s), ${errored} com erro.`,
-        })
-        return results
       } catch {
         toast({
           variant: 'destructive',

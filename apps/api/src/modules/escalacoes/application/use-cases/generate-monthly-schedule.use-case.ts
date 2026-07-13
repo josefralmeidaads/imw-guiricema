@@ -10,8 +10,10 @@ import type {
   SchedulePersonCapabilityRepository,
 } from '../../domain/repositories/schedule-person-capability.repository'
 import {
+  type FixedPairing,
   gerarEscalaMensal,
   type LastAppearance,
+  type PairingExclusion,
 } from '../../domain/rules/gerar-escala-mensal'
 import type { UserDirectoryPort } from '../../domain/services/user-directory.port'
 
@@ -27,17 +29,39 @@ interface Input {
    *  gerar, em vez de bloquear com 409 (ver spec, "Regenerar
    *  sobrescrevendo"). Ação explícita e opt-in, nunca automática. */
   overwrite: boolean
-  /** Pareamento inicial opcional — ver
-   *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Pareamento inicial". */
-  initialPairing?: Partial<Record<ScheduleFunction, string>> | undefined
-  /** Quantas rodadas consecutivas repetem `initialPairing` — default 1. */
-  initialPairingRoundCount?: number | undefined
+  /** Pareamento inicial opcional — uma ou mais duplas fixas, cada uma com
+   *  sua própria contagem de rodadas — ver
+   *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Pareamento inicial —
+   *  múltiplas duplas". */
+  pairings?: FixedPairing[] | undefined
+  /** Exclusões de pareamento opcionais — ver
+   *  .claude/skills/escala-rodizio-mensal/SKILL.md, "Exclusões de
+   *  pareamento". Repassado direto pra `gerarEscalaMensal`, sem lógica
+   *  extra aqui (mesmo padrão de `pairings`/`fromToday`). */
+  pairingExclusions?: PairingExclusion[] | undefined
+  /** true = calcula o mês inteiro em memória (preserva a matemática de
+   *  anti-repetição) mas persiste só as linhas com `serviceDate >= hoje`
+   *  (UTC, início do dia) — nunca afeta a detecção de conflito
+   *  (`existsAnyForMonth`/`overwrite`), que continua olhando pro mês
+   *  inteiro. Ver spec, "Gerar a partir de hoje". */
+  fromToday?: boolean | undefined
 }
 
 const FUNCTIONS: readonly ScheduleFunction[] = [
   'media_projection',
   'media_stories',
 ]
+
+/** Início do dia corrente em UTC — mesma convenção de datas do resto do
+ *  arquivo/domínio (ver gerar-escala-mensal.ts). Usado só pra filtrar o que
+ *  é persistido quando `fromToday: true`; nunca afeta o cálculo do rodízio
+ *  em si (ver spec, "Gerar a partir de hoje"). */
+function startOfTodayUtc(): Date {
+  const now = new Date()
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  )
+}
 
 function buildLastAppearanceMap(
   rows: { userId: string; roundFridayDate: Date; function: ScheduleFunction }[],
@@ -78,8 +102,9 @@ export class GenerateMonthlyScheduleUseCase {
     capabilities,
     extraSaturdayDates,
     overwrite,
-    initialPairing,
-    initialPairingRoundCount,
+    pairings,
+    pairingExclusions,
+    fromToday,
   }: Input): Promise<ScheduleAssignment[]> {
     if (overwrite) {
       // Limpa por roundFridayDate, não serviceDate — remove inclusive a
@@ -132,12 +157,30 @@ export class GenerateMonthlyScheduleUseCase {
       pool,
       lastAppearanceBefore,
       extraSaturdayDates,
-      initialPairing,
-      initialPairingRoundCount,
+      pairings,
+      pairingExclusions,
+      // Mesmo cutoff usado abaixo pra filtrar o que é persistido — sem isso,
+      // uma dupla fixa podia ser alocada inteiramente numa rodada que
+      // `fromToday` descarta na hora de persistir, sumindo da escala
+      // visível mesmo o algoritmo tendo "reservado" o índice certo (bug
+      // real, ver specs/escalacoes-midia-rodizio.md, "Validação v9").
+      pairingsNotBefore: fromToday ? startOfTodayUtc() : undefined,
     })
 
+    // O algoritmo sempre calcula o mês inteiro em memória (preserva a
+    // matemática de anti-repetição, que depende do histórico completo) —
+    // `fromToday` só filtra o que é PERSISTIDO, nunca o que é gerado. Nunca
+    // afeta existsAnyForMonth/overwrite acima, que continuam vendo o mês
+    // inteiro pra detectar conflito (ver spec, "Gerar a partir de hoje").
+    const assignmentsToPersist = fromToday
+      ? assignments.filter(
+          (assignment) =>
+            assignment.serviceDate.getTime() >= startOfTodayUtc().getTime(),
+        )
+      : assignments
+
     return this.repository.createMany(
-      assignments.map((assignment) => ({
+      assignmentsToPersist.map((assignment) => ({
         serviceDate: assignment.serviceDate,
         roundFridayDate: assignment.roundFridayDate,
         function: assignment.function,
