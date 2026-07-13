@@ -1,5 +1,6 @@
 import type {
-  NotifyScheduleWhatsAppResult,
+  NotifyScheduleWhatsAppAttachmentFormat,
+  NotifyScheduleWhatsAppMode,
   ScheduleFunction,
 } from '@imw/shared'
 import {
@@ -31,16 +32,16 @@ import {
   CalendarPlus,
   Camera,
   Download,
-  MessageCircle,
   MessageCircleMore,
   Pencil,
   Projector,
   Trash2,
   Upload,
+  UserRoundX,
   Users,
   Wand2,
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useAuth } from '../../auth/auth-context'
 import { WhatsAppQrCode } from '../../whatsapp-web/components/whatsapp-qr-code'
@@ -56,7 +57,7 @@ import { MONTHS } from '../lib/months'
 import { useEscalacoesUiStore } from '../store'
 import type { ScheduleAssignmentDto } from '../types'
 import { SectionCardHeader } from './section-card-header'
-import { WhatsAppNotifyDialog } from './whatsapp-notify-dialog'
+import { WhatsAppWebNotifyDialog } from './whatsapp-web-notify-dialog'
 
 const FUNCTION_LABELS: Record<ScheduleFunction, string> = {
   media_projection: 'Mídia (Projeção)',
@@ -91,6 +92,15 @@ function downloadBlob(blob: Blob, fileName: string): void {
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
 }
+
+/** Classe compartilhada por todos os botões "de ação" da toolbar (Baixar
+ * planilha, Importar planilha, Gerar escala do mês, Enviar por WhatsApp
+ * (canal alternativo)) — mesma altura (`h-10`) em todos, largura livre por
+ * conteúdo (nunca `w-*` fixo). "Adicionar escalação" usa o `Button` do
+ * ui-kit em vez desta classe (é a ação primária/destacada), mas recebe
+ * `h-10` via className pra bater com a mesma altura. */
+const TOOLBAR_BUTTON_CLASS =
+  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/)
@@ -154,11 +164,19 @@ export interface MidiaScheduleTableProps {
   status: 'loading' | 'success' | 'error'
   reload: () => void
   deleteManyAssignments: (ids: string[]) => Promise<void>
-  notifyWhatsApp: () => Promise<NotifyScheduleWhatsAppResult[]>
   /** Canal alternativo whatsapp-web.js (ver
-   *  specs/whatsapp-web-notificacao.md) — coexiste com `notifyWhatsApp`
-   *  (Twilio) acima, nunca o substitui. */
-  notifyWhatsAppWeb: () => Promise<NotifyScheduleWhatsAppResult[]>
+   *  specs/whatsapp-web-notificacao.md, "Progresso em tempo real do
+   *  envio") — coexiste com `notifyWhatsApp` (Twilio) acima, nunca o
+   *  substitui. Diferente do Twilio (síncrono, devolve o array completo),
+   *  aqui a resposta é imediata (`202 { sendId }`) — o resultado por
+   *  pessoa chega ao vivo via WebSocket (ver
+   *  `useWhatsAppWebConnectionStore().sendProgress`), nunca pelo retorno
+   *  desta função. */
+  notifyWhatsAppWeb: (
+    mode: NotifyScheduleWhatsAppMode,
+    phone?: string,
+    attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+  ) => Promise<{ sendId: string }>
   month: number
   year: number
 }
@@ -176,14 +194,12 @@ export function MidiaScheduleTable({
   status,
   reload,
   deleteManyAssignments,
-  notifyWhatsApp,
   notifyWhatsAppWeb,
   month,
   year,
 }: MidiaScheduleTableProps) {
   const { user } = useAuth()
   const canEdit = user?.role === 'content_admin' || user?.role === 'super_admin'
-  const [whatsAppDialogOpen, setWhatsAppDialogOpen] = useState(false)
   const [whatsAppWebDialogOpen, setWhatsAppWebDialogOpen] = useState(false)
 
   // Só abre o WS de status pra quem de fato pode acionar o canal
@@ -194,22 +210,43 @@ export function MidiaScheduleTable({
     qrCode: whatsAppWebQrCode,
     reconnect: reconnectWhatsAppWeb,
     isReconnecting: isReconnectingWhatsAppWeb,
+    disconnect: disconnectWhatsAppWeb,
+    isDisconnecting: isDisconnectingWhatsAppWeb,
   } = useWhatsAppWebStatus(canEdit)
+  const sendProgress = useWhatsAppWebConnectionStore(
+    (state) => state.sendProgress,
+  )
+  const startSendProgress = useWhatsAppWebConnectionStore(
+    (state) => state.startSendProgress,
+  )
   const startWhatsAppWebSending = useWhatsAppWebConnectionStore(
     (state) => state.startSending,
   )
   const finishWhatsAppWebSending = useWhatsAppWebConnectionStore(
     (state) => state.finishSending,
   )
-  const handleNotifyWhatsAppWeb = async (): Promise<
-    NotifyScheduleWhatsAppResult[]
-  > => {
-    startWhatsAppWebSending()
-    try {
-      return await notifyWhatsAppWeb()
-    } finally {
+  // Reflete no badge de status ("Enviando…") enquanto o envio pelo canal
+  // alternativo está em andamento — antes isso era feito só em volta do
+  // await síncrono (ver comentário antigo removido); agora o envio de fato
+  // roda em background (ver specs/whatsapp-web-notificacao.md, "Progresso
+  // em tempo real do envio"), então o sinal certo é `sendProgress` do
+  // store, populado pelas mensagens `send_progress`/`send_completed` do WS.
+  useEffect(() => {
+    if (sendProgress && !sendProgress.done) {
+      startWhatsAppWebSending()
+    } else {
       finishWhatsAppWebSending()
     }
+  }, [sendProgress, startWhatsAppWebSending, finishWhatsAppWebSending])
+
+  const handleStartNotifyWhatsAppWeb = async (
+    mode: NotifyScheduleWhatsAppMode,
+    phone?: string,
+    attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+  ): Promise<{ sendId: string }> => {
+    const { sendId } = await notifyWhatsAppWeb(mode, phone, attachmentFormat)
+    startSendProgress(sendId)
+    return { sendId }
   }
 
   const openCreate = useEscalacoesUiStore((state) => state.openCreate)
@@ -339,7 +376,7 @@ export function MidiaScheduleTable({
             type="button"
             onClick={() => void handleExport()}
             disabled={isExporting}
-            className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
+            className={TOOLBAR_BUTTON_CLASS}
           >
             <Download size={18} strokeWidth={1.75} aria-hidden="true" />
             Baixar planilha
@@ -357,7 +394,7 @@ export function MidiaScheduleTable({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isImporting}
-                className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
+                className={TOOLBAR_BUTTON_CLASS}
               >
                 <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
                 {isImporting ? 'Importando…' : 'Importar planilha'}
@@ -365,25 +402,20 @@ export function MidiaScheduleTable({
               <button
                 type="button"
                 onClick={openGenerateSheet}
-                className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md"
+                className={TOOLBAR_BUTTON_CLASS}
               >
                 <Wand2 size={18} strokeWidth={1.75} aria-hidden="true" />
                 Gerar escala do mês
               </button>
-              <button
-                type="button"
-                onClick={() => setWhatsAppDialogOpen(true)}
-                disabled={assignments.length === 0}
-                className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
-              >
-                <MessageCircle
-                  size={18}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-                Enviar por WhatsApp
-              </button>
-              <div className="flex items-center gap-1.5">
+              {/* Botão "Enviar por WhatsApp" (canal Twilio síncrono) ocultado
+                  a pedido do usuário (2026-07-13) — o canal alternativo
+                  abaixo agora cobre os 3 modos de envio com progresso em
+                  tempo real, então o Twilio síncrono ficou sem UI própria
+                  por ora. Backend/rota/use case (`NotifyScheduleWhatsAppUseCase`)
+                  continuam existindo intactos — só este ponto de entrada e o
+                  `WhatsAppNotifyDialog` deixaram de ser renderizados. Ver
+                  apps/admin/src/modules/escalacoes/CLAUDE.md. */}
+              <div className="flex h-10 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setWhatsAppWebDialogOpen(true)}
@@ -396,7 +428,7 @@ export function MidiaScheduleTable({
                       ? 'Conecte a sessão do canal alternativo (escaneie o QR) antes de enviar'
                       : undefined
                   }
-                  className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
+                  className={TOOLBAR_BUTTON_CLASS}
                 >
                   <MessageCircleMore
                     size={18}
@@ -409,12 +441,14 @@ export function MidiaScheduleTable({
                   status={whatsAppWebStatus}
                   onReconnect={() => void reconnectWhatsAppWeb()}
                   isReconnecting={isReconnectingWhatsAppWeb}
+                  onDisconnect={() => void disconnectWhatsAppWeb()}
+                  isDisconnecting={isDisconnectingWhatsAppWeb}
                 />
               </div>
               <Button
                 type="button"
                 onClick={openCreate}
-                className="rounded-lg shadow-sm"
+                className="h-10 rounded-lg px-4 py-0 shadow-sm"
               >
                 <CalendarPlus size={18} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar escalação
@@ -531,6 +565,19 @@ export function MidiaScheduleTable({
                                 <span className="font-medium text-ink">
                                   {assignment.userName}
                                 </span>
+                                {assignment.userRemoved ? (
+                                  <span
+                                    title="Usuário removido — o nome exibido é um registro histórico da escala"
+                                    className="flex shrink-0 items-center"
+                                  >
+                                    <UserRoundX
+                                      size={16}
+                                      strokeWidth={1.75}
+                                      className="text-muted"
+                                      aria-hidden="true"
+                                    />
+                                  </span>
+                                ) : null}
                                 <Badge
                                   className="rounded-full"
                                   style={{
@@ -655,22 +702,17 @@ export function MidiaScheduleTable({
         </AlertDialogContent>
       </AlertDialog>
 
-      <WhatsAppNotifyDialog
-        open={whatsAppDialogOpen}
-        onOpenChange={setWhatsAppDialogOpen}
-        periodLabel={periodLabel}
-        notifyWhatsApp={notifyWhatsApp}
-      />
-
-      {/* Mesmo componente de diálogo do canal Twilio acima — genérico o
-          suficiente (só recebe qual função disparar), sem nenhum texto
-          acoplado ao Twilio, então reaproveitado tal como está (ver
-          specs/whatsapp-web-notificacao.md). */}
-      <WhatsAppNotifyDialog
+      {/* Diálogo dedicado do canal alternativo — diferente do Twilio acima
+          (síncrono, resultado só no final), este acompanha cada pessoa ao
+          vivo conforme os eventos `send_progress`/`send_completed` chegam
+          pelo WS (ver specs/whatsapp-web-notificacao.md, "Progresso em
+          tempo real do envio"). */}
+      <WhatsAppWebNotifyDialog
         open={whatsAppWebDialogOpen}
         onOpenChange={setWhatsAppWebDialogOpen}
         periodLabel={periodLabel}
-        notifyWhatsApp={handleNotifyWhatsAppWeb}
+        expectedCount={distinctPeopleCount}
+        startSend={handleStartNotifyWhatsAppWeb}
       />
     </section>
   )

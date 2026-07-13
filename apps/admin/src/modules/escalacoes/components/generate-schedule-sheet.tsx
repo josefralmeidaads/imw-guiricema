@@ -1,7 +1,8 @@
 import type {
   ScheduleCapabilityAssignment,
+  ScheduleFixedPairing,
   ScheduleFunctionCapability,
-  ScheduleInitialPairing,
+  SchedulePairingExclusion,
 } from '@imw/shared'
 import {
   Button,
@@ -20,7 +21,7 @@ import {
   SheetTitle,
   toast,
 } from '@imw/ui-kit'
-import { Plus, Shuffle, Trash2 } from 'lucide-react'
+import { Ban, Plus, Shuffle, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { MONTHS } from '../lib/months'
@@ -39,6 +40,44 @@ const CAPABILITY_OPTIONS: {
 /** Sentinela pro Select — Radix não aceita `value=""` num SelectItem. */
 const AUTO_PAIRING_VALUE = '__auto__'
 
+/** Uma linha da lista de duplas fixas no Sheet — estado local do form, com
+ *  `key` estável pra `React.key` e sentinelas `AUTO_PAIRING_VALUE` até a
+ *  dupla ser completada (ver "Pareamento inicial — múltiplas duplas"). */
+interface PairingRow {
+  key: string
+  projectionUserId: string
+  storiesUserId: string
+  roundCount: number
+}
+
+function createEmptyPairingRow(): PairingRow {
+  return {
+    key: crypto.randomUUID(),
+    projectionUserId: AUTO_PAIRING_VALUE,
+    storiesUserId: AUTO_PAIRING_VALUE,
+    roundCount: 1,
+  }
+}
+
+/** Uma linha da lista de exclusões de pareamento — o OPOSTO semântico de
+ *  `PairingRow`: em vez de fixar quem faz cada função, só marca duas
+ *  pessoas que nunca podem aparecer juntas na mesma rodada pelo rodízio
+ *  livre (ver "Exclusões de pareamento" abaixo). Sem função associada —
+ *  exclusão é sobre a PESSOA, não sobre Projeção/Stories. */
+interface ExclusionRow {
+  key: string
+  userIdA: string
+  userIdB: string
+}
+
+function createEmptyExclusionRow(): ExclusionRow {
+  return {
+    key: crypto.randomUUID(),
+    userIdA: AUTO_PAIRING_VALUE,
+    userIdB: AUTO_PAIRING_VALUE,
+  }
+}
+
 interface GenerateScheduleSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -49,8 +88,9 @@ interface GenerateScheduleSheetProps {
     capabilities: ScheduleCapabilityAssignment[],
     extraSaturdayDates: Date[],
     overwrite: boolean,
-    initialPairing: ScheduleInitialPairing | undefined,
-    initialPairingRoundCount: number,
+    pairings: ScheduleFixedPairing[],
+    pairingExclusions: SchedulePairingExclusion[],
+    fromToday: boolean,
   ) => Promise<void>
 }
 
@@ -74,12 +114,15 @@ export function GenerateScheduleSheet({
   >({})
   const [saturdayDates, setSaturdayDates] = useState<string[]>([])
   const [overwrite, setOverwrite] = useState(false)
-  const [pairingProjectionUserId, setPairingProjectionUserId] =
-    useState(AUTO_PAIRING_VALUE)
-  const [pairingStoriesUserId, setPairingStoriesUserId] =
-    useState(AUTO_PAIRING_VALUE)
-  const [pairingRoundCount, setPairingRoundCount] = useState(1)
+  const [pairingRows, setPairingRows] = useState<PairingRow[]>([])
+  const [exclusionRows, setExclusionRows] = useState<ExclusionRow[]>([])
+  const [fromToday, setFromToday] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const isCurrentMonth = useMemo(() => {
+    const now = new Date()
+    return month === now.getMonth() + 1 && year === now.getFullYear()
+  }, [month, year])
 
   useEffect(() => {
     if (!open) return
@@ -90,33 +133,53 @@ export function GenerateScheduleSheet({
     )
     setSaturdayDates([])
     setOverwrite(false)
-    setPairingProjectionUserId(AUTO_PAIRING_VALUE)
-    setPairingStoriesUserId(AUTO_PAIRING_VALUE)
-    setPairingRoundCount(1)
+    setPairingRows([])
+    setExclusionRows([])
+    setFromToday(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só precisa re-sincronizar quando o Sheet abre
   }, [open])
 
-  const hasProjectionPick = pairingProjectionUserId !== AUTO_PAIRING_VALUE
-  const hasStoriesPick = pairingStoriesUserId !== AUTO_PAIRING_VALUE
-  const hasPairingSelected = hasProjectionPick && hasStoriesPick
+  // Todo mundo já escolhido (Projeção ou Stories) em QUALQUER outra linha da
+  // lista — cada Select de uma linha exclui essas pessoas, generalizando a
+  // antiga exclusão "só da outra metade da mesma dupla" (ver spec,
+  // "Pareamento inicial — múltiplas duplas").
+  function usedElsewhere(rowKey: string): Set<string> {
+    const used = new Set<string>()
+    for (const row of pairingRows) {
+      if (row.key === rowKey) continue
+      if (row.projectionUserId !== AUTO_PAIRING_VALUE)
+        used.add(row.projectionUserId)
+      if (row.storiesUserId !== AUTO_PAIRING_VALUE) used.add(row.storiesUserId)
+    }
+    return used
+  }
 
-  // Cada Select só oferece quem tem capacidade pra aquela função e ainda não
-  // foi escolhido no outro Select — evita a mesma pessoa nas duas funções
-  // sem precisar validar isso depois (ver spec, "Pareamento inicial").
-  const projectionCandidates = eligibleUsers.filter(
-    (user) =>
-      (capabilityByUser[user.id] ?? user.capability) !== 'stories_only' &&
-      user.id !== pairingStoriesUserId,
-  )
-  const storiesCandidates = eligibleUsers.filter(
-    (user) =>
-      (capabilityByUser[user.id] ?? user.capability) !== 'projection_only' &&
-      user.id !== pairingProjectionUserId,
-  )
+  function updatePairingRow(rowKey: string, patch: Partial<PairingRow>): void {
+    setPairingRows((prev) =>
+      prev.map((row) => (row.key === rowKey ? { ...row, ...patch } : row)),
+    )
+  }
 
-  // Quantas combinações (Projeção, Stories) são possíveis com a capacidade
-  // atual — independe de qual já foi escolhida em cada Select (ver
-  // lib/pairing-count.ts).
+  function updateExclusionRow(
+    rowKey: string,
+    patch: Partial<ExclusionRow>,
+  ): void {
+    setExclusionRows((prev) =>
+      prev.map((row) => (row.key === rowKey ? { ...row, ...patch } : row)),
+    )
+  }
+
+  // Contador global de quantas duplas AINDA são possíveis, descontando quem
+  // já foi usado em qualquer linha já adicionada (ver lib/pairing-count.ts).
+  const allUsedIds = useMemo(
+    () =>
+      pairingRows.flatMap((row) =>
+        [row.projectionUserId, row.storiesUserId].filter(
+          (id) => id !== AUTO_PAIRING_VALUE,
+        ),
+      ),
+    [pairingRows],
+  )
   const possiblePairingsCount = useMemo(
     () =>
       countPossiblePairings(
@@ -124,20 +187,61 @@ export function GenerateScheduleSheet({
           id: user.id,
           capability: capabilityByUser[user.id] ?? user.capability,
         })),
+        allUsedIds,
       ),
-    [eligibleUsers, capabilityByUser],
+    [eligibleUsers, capabilityByUser, allUsedIds],
   )
 
   const handleConfirm = async (): Promise<void> => {
-    if (hasProjectionPick !== hasStoriesPick) {
+    const incompleteRow = pairingRows.some((row) => {
+      const hasProjection = row.projectionUserId !== AUTO_PAIRING_VALUE
+      const hasStories = row.storiesUserId !== AUTO_PAIRING_VALUE
+      return hasProjection !== hasStories
+    })
+    if (incompleteRow) {
       toast({
         variant: 'destructive',
         title: 'Pareamento inicial incompleto',
         description:
-          'Escolha as duas pessoas (Projeção e Stories), ou deixe as duas em "Automático".',
+          'Escolha as duas pessoas (Projeção e Stories) de cada dupla adicionada, ou remova a linha.',
       })
       return
     }
+
+    const incompleteExclusionRow = exclusionRows.some((row) => {
+      const hasA = row.userIdA !== AUTO_PAIRING_VALUE
+      const hasB = row.userIdB !== AUTO_PAIRING_VALUE
+      return hasA !== hasB
+    })
+    if (incompleteExclusionRow) {
+      toast({
+        variant: 'destructive',
+        title: 'Exclusão de pareamento incompleta',
+        description:
+          'Escolha as duas pessoas de cada exclusão adicionada, ou remova a linha.',
+      })
+      return
+    }
+
+    const pairings: ScheduleFixedPairing[] = pairingRows
+      .filter(
+        (row) =>
+          row.projectionUserId !== AUTO_PAIRING_VALUE &&
+          row.storiesUserId !== AUTO_PAIRING_VALUE,
+      )
+      .map((row) => ({
+        projectionUserId: row.projectionUserId,
+        storiesUserId: row.storiesUserId,
+        roundCount: row.roundCount,
+      }))
+
+    const pairingExclusions: SchedulePairingExclusion[] = exclusionRows
+      .filter(
+        (row) =>
+          row.userIdA !== AUTO_PAIRING_VALUE &&
+          row.userIdB !== AUTO_PAIRING_VALUE,
+      )
+      .map((row) => ({ userIdA: row.userIdA, userIdB: row.userIdB }))
 
     setIsSubmitting(true)
     try {
@@ -148,13 +252,9 @@ export function GenerateScheduleSheet({
         })),
         saturdayDates.filter(Boolean).map((date) => new Date(date)),
         overwrite,
-        hasPairingSelected
-          ? {
-              media_projection: pairingProjectionUserId,
-              media_stories: pairingStoriesUserId,
-            }
-          : undefined,
-        pairingRoundCount,
+        pairings,
+        pairingExclusions,
+        isCurrentMonth && fromToday,
       )
       onOpenChange(false)
     } catch {
@@ -236,86 +336,282 @@ export function GenerateScheduleSheet({
                 <Label>Pareamento inicial (opcional)</Label>
               </div>
               <p className="text-sm text-muted">
-                Escolha quem faz Projeção e quem faz Stories nas primeiras
-                rodadas do mês — depois disso o rodízio automático decide
-                sozinho, alternando normalmente.
+                Fixe uma ou mais duplas (quem faz Projeção e quem faz Stories)
+                em N rodadas do mês, espalhadas ao longo dele (não em sequência)
+                — nas rodadas entre uma aparição e outra da mesma dupla, o
+                rodízio automático escala as demais pessoas do pool normalmente.
+                A mesma dupla nunca aparece em duas rodadas seguidas.
               </p>
               <p className="text-xs font-medium text-ink">
-                {possiblePairingsCount} pareamento(s) possíve(is) com a
-                capacidade atual.
+                {possiblePairingsCount} pareamento(s) ainda possíve(is) com a
+                capacidade atual e as duplas já adicionadas.
               </p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs text-muted">Projeção</Label>
-                  <Select
-                    value={pairingProjectionUserId}
-                    onValueChange={setPairingProjectionUserId}
+
+              {pairingRows.map((row, index) => {
+                const used = usedElsewhere(row.key)
+                const projectionCandidates = eligibleUsers.filter(
+                  (user) =>
+                    (capabilityByUser[user.id] ?? user.capability) !==
+                      'stories_only' &&
+                    user.id !== row.storiesUserId &&
+                    !used.has(user.id),
+                )
+                const storiesCandidates = eligibleUsers.filter(
+                  (user) =>
+                    (capabilityByUser[user.id] ?? user.capability) !==
+                      'projection_only' &&
+                    user.id !== row.projectionUserId &&
+                    !used.has(user.id),
+                )
+                const hasBothPicked =
+                  row.projectionUserId !== AUTO_PAIRING_VALUE &&
+                  row.storiesUserId !== AUTO_PAIRING_VALUE
+
+                return (
+                  <div
+                    key={row.key}
+                    className="flex flex-col gap-2 rounded-md border border-border p-3"
                   >
-                    <SelectTrigger aria-label="Quem começa na Projeção">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={AUTO_PAIRING_VALUE}>
-                        Automático
-                      </SelectItem>
-                      {projectionCandidates.map((user) => (
-                        <SelectItem key={user.id} value={user.id}>
-                          {user.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs text-muted">Stories</Label>
-                  <Select
-                    value={pairingStoriesUserId}
-                    onValueChange={setPairingStoriesUserId}
-                  >
-                    <SelectTrigger aria-label="Quem começa nos Stories">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={AUTO_PAIRING_VALUE}>
-                        Automático
-                      </SelectItem>
-                      {storiesCandidates.map((user) => (
-                        <SelectItem key={user.id} value={user.id}>
-                          {user.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-muted">
+                        Dupla {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPairingRows((prev) =>
+                            prev.filter((r) => r.key !== row.key),
+                          )
+                        }
+                        aria-label={`Remover dupla ${index + 1}`}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md"
+                      >
+                        <Trash2
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs text-muted">Projeção</Label>
+                        <Select
+                          value={row.projectionUserId}
+                          onValueChange={(value) =>
+                            updatePairingRow(row.key, {
+                              projectionUserId: value,
+                            })
+                          }
+                        >
+                          <SelectTrigger
+                            aria-label={`Quem faz Projeção na dupla ${index + 1}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={AUTO_PAIRING_VALUE}>
+                              Automático
+                            </SelectItem>
+                            {projectionCandidates.map((user) => (
+                              <SelectItem key={user.id} value={user.id}>
+                                {user.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs text-muted">Stories</Label>
+                        <Select
+                          value={row.storiesUserId}
+                          onValueChange={(value) =>
+                            updatePairingRow(row.key, {
+                              storiesUserId: value,
+                            })
+                          }
+                        >
+                          <SelectTrigger
+                            aria-label={`Quem faz Stories na dupla ${index + 1}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={AUTO_PAIRING_VALUE}>
+                              Automático
+                            </SelectItem>
+                            {storiesCandidates.map((user) => (
+                              <SelectItem key={user.id} value={user.id}>
+                                {user.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    {hasBothPicked ? (
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs text-muted">
+                          Em quantas rodadas do mês essa dupla aparece?
+                        </Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={12}
+                          className="w-24"
+                          value={row.roundCount}
+                          onChange={(event) => {
+                            const parsed = Number(event.target.value)
+                            updatePairingRow(row.key, {
+                              roundCount: Number.isFinite(parsed)
+                                ? Math.min(12, Math.max(1, Math.trunc(parsed)))
+                                : 1,
+                            })
+                          }}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setPairingRows((prev) => [...prev, createEmptyPairingRow()])
+                }
+                className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md"
+              >
+                <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                Adicionar dupla
+              </button>
+            </div>
+          ) : null}
+
+          {eligibleUsers.length >= 2 ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-1.5">
+                <Ban
+                  size={15}
+                  strokeWidth={1.75}
+                  className="text-muted"
+                  aria-hidden="true"
+                />
+                <Label>Exclusões de pareamento (opcional)</Label>
               </div>
-              {hasPairingSelected ? (
-                <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs text-muted">
-                    Em quantas rodadas do mês essa dupla aparece?
-                  </Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={12}
-                    className="w-24"
-                    value={pairingRoundCount}
-                    onChange={(event) => {
-                      const parsed = Number(event.target.value)
-                      setPairingRoundCount(
-                        Number.isFinite(parsed)
-                          ? Math.min(12, Math.max(1, Math.trunc(parsed)))
-                          : 1,
-                      )
-                    }}
-                  />
-                  <p className="text-xs text-muted">
-                    Essa dupla aparece em {pairingRoundCount} rodada(s),
-                    espalhadas ao longo do mês (não em sequência) — nas rodadas
-                    entre uma aparição e outra, o rodízio automático escala as
-                    demais pessoas do pool normalmente.
-                  </p>
-                </div>
-              ) : null}
+              <p className="text-sm text-muted">
+                Impede que duas pessoas específicas apareçam juntas na mesma
+                rodada pelo rodízio automático livre — não afeta as duplas fixas
+                acima, só as rodadas em que o rodízio decide sozinho.
+              </p>
+
+              {exclusionRows.map((row, index) => {
+                // Cada Select só exclui quem já foi escolhido no OUTRO
+                // Select DA MESMA linha — múltiplas exclusões podem
+                // compartilhar pessoas (ex.: José exclui Otávio E Larissa
+                // exclui Otávio), então nunca filtra contra outras linhas.
+                const candidatesForA = eligibleUsers.filter(
+                  (user) => user.id !== row.userIdB,
+                )
+                const candidatesForB = eligibleUsers.filter(
+                  (user) => user.id !== row.userIdA,
+                )
+
+                return (
+                  <div
+                    key={row.key}
+                    className="flex flex-col gap-2 rounded-md border border-border p-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-muted">
+                        Exclusão {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExclusionRows((prev) =>
+                            prev.filter((r) => r.key !== row.key),
+                          )
+                        }
+                        aria-label={`Remover exclusão ${index + 1}`}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md"
+                      >
+                        <Trash2
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs text-muted">Pessoa 1</Label>
+                        <Select
+                          value={row.userIdA}
+                          onValueChange={(value) =>
+                            updateExclusionRow(row.key, { userIdA: value })
+                          }
+                        >
+                          <SelectTrigger
+                            aria-label={`Pessoa 1 da exclusão ${index + 1}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={AUTO_PAIRING_VALUE}>
+                              Selecione
+                            </SelectItem>
+                            {candidatesForA.map((user) => (
+                              <SelectItem key={user.id} value={user.id}>
+                                {user.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs text-muted">Pessoa 2</Label>
+                        <Select
+                          value={row.userIdB}
+                          onValueChange={(value) =>
+                            updateExclusionRow(row.key, { userIdB: value })
+                          }
+                        >
+                          <SelectTrigger
+                            aria-label={`Pessoa 2 da exclusão ${index + 1}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={AUTO_PAIRING_VALUE}>
+                              Selecione
+                            </SelectItem>
+                            {candidatesForB.map((user) => (
+                              <SelectItem key={user.id} value={user.id}>
+                                {user.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setExclusionRows((prev) => [
+                    ...prev,
+                    createEmptyExclusionRow(),
+                  ])
+                }
+                className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md"
+              >
+                <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                Adicionar exclusão
+              </button>
             </div>
           ) : null}
 
@@ -362,6 +658,34 @@ export function GenerateScheduleSheet({
               Adicionar sábado
             </button>
           </div>
+
+          {isCurrentMonth ? (
+            <label
+              className={
+                'flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm shadow-sm transition-all' +
+                (fromToday
+                  ? ' border-border bg-subtle'
+                  : ' border-border bg-surface hover:bg-subtle hover:shadow-md')
+              }
+            >
+              <input
+                type="checkbox"
+                checked={fromToday}
+                onChange={(event) => setFromToday(event.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-ink"
+              />
+              <span>
+                <span className="block font-medium text-ink">
+                  Gerar a partir de hoje
+                </span>
+                <span className="block text-muted">
+                  Não cria linhas para dias de {MONTHS[month - 1]}/{year} que já
+                  passaram — o rodízio continua calculado com base no mês
+                  inteiro, só o que já passou não é salvo.
+                </span>
+              </span>
+            </label>
+          ) : null}
 
           <label
             className={

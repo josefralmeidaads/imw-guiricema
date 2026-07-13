@@ -75,3 +75,85 @@ Regra pura, testável sem I/O — `apps/api/src/modules/escalacoes/domain/rules/
 
 ## Validação (auditoria)
 Preenchida após a implementação e teste real de envio.
+
+## Validação (auditoria — 2026-07-13) — 3 modos de envio
+
+### Objetivo do incremento
+Além do modo original (individual, um PDF por pessoa), o editor agora escolhe entre 3 modos antes
+de confirmar o envio, nos dois botões (Twilio e canal alternativo — ver
+`specs/whatsapp-web-notificacao.md` pro lado do canal alternativo):
+1. **Individual** — comportamento original, zero mudança.
+2. **Escala completa para um número** — um único PDF consolidado (todo mundo, todas as datas do
+   mês) mandado pra um número avulso digitado num modal (pode não pertencer a nenhum usuário
+   cadastrado no sistema).
+3. **Escala completa para todos** — o MESMO PDF consolidado (renderizado uma única vez, nunca por
+   pessoa) mandado pra cada pessoa que tem escala no mês — mesma população/regra de skip do modo
+   individual (sem `phone`/`gender` → `skipped`).
+
+### Schema (sem rota nova)
+`notifyScheduleWhatsAppSchema` (`packages/shared/schemas/escalacoes.ts`) ganhou `mode: z.enum(['individual',
+'full-to-number', 'full-to-all']).default('individual')` + `phone` opcional (E.164 BR, reaproveitado de
+`brazilianPhoneE164Schema` de `schemas/user.ts`), validado como obrigatório só quando `mode ===
+'full-to-number'` via `.refine`. As rotas `POST .../notify-whatsapp` e `POST
+.../notify-whatsapp-web` continuam as mesmas — o controller decide qual use case/método chamar a
+partir de `mode`, nunca uma rota nova por modo.
+
+### PDF consolidado
+`SchedulePdfRendererPort` ganhou `renderFull(input: RenderFullSchedulePdfInput): Promise<Buffer>` —
+método aditivo, `render()` (PDF individual) não mudou nem de assinatura nem de comportamento.
+`RenderFullSchedulePdfInput` é `{ monthLabel, rows: { personName, serviceDate, weekdayLabel,
+functionLabel }[] }`, já ordenado por data por quem monta o input. A implementação real
+(`SchedulePdfRenderer`, `pdfkit`) desenha uma tabela de 4 colunas (Data | Dia | Função | Pessoa) com
+paginação manual (`doc.addPage()` quando o cursor `y` se aproxima do rodapé da página) — diferente
+do PDF individual, que nunca precisou de paginação porque a escala de UMA pessoa sempre cabe numa
+página só.
+
+### Novo use case: `NotifyFullScheduleWhatsAppUseCase`
+Reaproveita as MESMAS portas de `NotifyScheduleWhatsAppUseCase` (injeção idêntica:
+`ScheduleAssignmentRepository`, `UserDirectoryPort`, `SchedulePdfRendererPort`, `FileStoragePort`,
+`WhatsAppSenderPort`), com dois métodos:
+- `sendToNumber({ month, year, phone, baseUrl })` — renderiza o PDF consolidado, monta a mensagem
+  SEM gênero (`buildFullScheduleWhatsAppMessage`, nova regra pura em
+  `domain/rules/build-full-schedule-whatsapp-message.ts`, reaproveitando `greetingForHour` exportado
+  de `build-whatsapp-message.ts`), manda pro `phone` informado. Devolve um array de 1 resultado
+  (`userId`/`userName` = o próprio `phone`), pro front reaproveitar o mesmo componente de exibição
+  do modo individual.
+- `sendToAll({ month, year, baseUrl, onPersonResult? })` — renderiza o PDF consolidado **uma única
+  vez, fora do loop**, itera as mesmas pessoas que o modo individual itera (mesma regra de skip),
+  manda a MESMA mídia (mesma `mediaUrl`) pra cada uma. A mensagem usa `buildWhatsAppMessage(...,
+  variant: 'full')` — mesma saudação por hora/gênero do modo individual (a pessoa é conhecida), só o
+  corpo do texto muda pra falar da escala completa anexada.
+
+`buildWhatsAppMessage` (`build-whatsapp-message.ts`) ganhou um parâmetro opcional `variant:
+'individual' | 'full'` (default `'individual'`, retrocompatível — nenhum teste/chamador existente
+precisou mudar). `greetingForHour` (antes privada) passou a ser exportada, reaproveitada tanto por
+`buildFullScheduleWhatsAppMessage` (modo sem gênero) quanto potencialmente por outras regras
+futuras — nunca duplicar a lógica de saudação por horário.
+
+### Controller
+`notifyWhatsApp` (Twilio, síncrono nos 3 modos) e `notifyWhatsAppWeb` (canal alternativo,
+assíncrono nos 3 modos) ganharam um `if`/`switch` sobre `mode` decidindo qual use case/método
+chamar — nenhuma mudança no fluxo de resposta de cada canal (Twilio continua devolvendo o array
+completo direto; canal alternativo continua `202 { sendId }` + progresso via WS).
+
+### Front
+`WhatsAppNotifyModeSelector` (`apps/admin/src/modules/escalacoes/components/whatsapp-notify-mode-selector.tsx`)
+é um componente novo, compartilhado pelos dois diálogos (`WhatsAppNotifyDialog` e
+`WhatsAppWebNotifyDialog`) — 3 botões (Individual/Completa p/ um número/Completa p/ todos) + campo
+de telefone condicional quando "Completa p/ um número" é escolhido, reaproveitando
+`e164ToPhoneInput`/`phoneInputToE164` de `modules/users/lib/phone-mask.ts` (mesmo padrão de máscara
+do cadastro de usuário — função pura de formatação, seguro importar de outro módulo). Cada diálogo
+ganhou um estágio novo antes da confirmação (`mode` → `confirm` → `result`), com texto de
+confirmação ajustado ao modo escolhido (`CONFIRM_COPY`) — o estágio de resultado (lista por
+pessoa/status) não mudou.
+
+### Critérios de aceite (incremento)
+- [x] `mode: 'individual'` (ou omitido) preserva 100% o comportamento anterior — testes existentes
+      de `notify-whatsapp`/`notify-whatsapp-web` continuam passando sem alteração.
+- [x] `mode: 'full-to-number'` sem `phone` é rejeitado com `400` pelo Zod.
+- [x] `mode: 'full-to-number'`/`full-to-all` renderizam o PDF consolidado **uma única vez** —
+      coberto por teste (`pdfRenderer.renderedFull` tem length 1 mesmo com N pessoas).
+- [x] `full-to-all` manda a MESMA `mediaUrl` pra todas as pessoas (mesmo arquivo, não um por
+      pessoa).
+- [x] Mensagem do modo `full-to-number` nunca menciona gênero.
+- [x] `user_music` continua recebendo `403` nas duas rotas de escrita, independente do `mode`.

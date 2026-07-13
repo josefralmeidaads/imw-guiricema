@@ -32,4 +32,13 @@ export interface UserDirectoryPort {
    *  precisa alcançar essa pessoa. Ver
    *  specs/escalacoes-whatsapp-notificacao.md. */
   findContactsByIds(userIds: string[]): Promise<UserContact[]>
+  /**
+   * Ver specs/exclusao-completa-usuario.md — quais desses ids têm exclusão
+   * COMPLETA/irreversível (`deletedAt` preenchido). Usado só para exibir o
+   * selo "Usuário removido" na tabela de Escalações (`content_admin` não tem
+   * RBAC pra `/admin/users`, então precisa desse boolean sem a rota
+   * administrativa inteira). Nunca expõe PII — o `userName` já mostrado na
+   * tabela vem do snapshot em `ScheduleAssignment`, não deste método.
+   */
+  findRemovedUserIds(userIds: string[]): Promise<Set<string>>
 }

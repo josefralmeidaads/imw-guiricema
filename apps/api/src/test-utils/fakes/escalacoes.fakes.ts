@@ -19,6 +19,7 @@ import type {
   StoredFile,
 } from '../../modules/escalacoes/domain/services/file-storage.port'
 import type {
+  RenderFullSchedulePdfInput,
   RenderSchedulePdfInput,
   SchedulePdfRendererPort,
 } from '../../modules/escalacoes/domain/services/schedule-pdf-renderer.port'
@@ -199,6 +200,23 @@ export class FakeScheduleAssignmentRepository implements ScheduleAssignmentRepos
     }
   }
 
+  async softDeleteRound(
+    roundFridayDate: Date,
+    scheduleFunction: ScheduleFunction,
+    userId: string,
+  ): Promise<void> {
+    for (const [id, assignment] of this.assignments) {
+      if (
+        !assignment.deletedAt &&
+        isoDate(assignment.roundFridayDate) === isoDate(roundFridayDate) &&
+        assignment.function === scheduleFunction &&
+        assignment.userId === userId
+      ) {
+        this.assignments.set(id, { ...assignment, deletedAt: new Date() })
+      }
+    }
+  }
+
   async softDeleteAllForRoundMonth(month: number, year: number): Promise<void> {
     for (const [id, assignment] of this.assignments) {
       if (
@@ -212,7 +230,16 @@ export class FakeScheduleAssignmentRepository implements ScheduleAssignmentRepos
   }
 
   async findById(id: string): Promise<ScheduleAssignment | null> {
-    return this.assignments.get(id) ?? null
+    // Espelha o comportamento padrão do TypeORM pra entidades com
+    // @DeleteDateColumn: find/findOne filtram `deleted_at IS NULL`
+    // automaticamente (sem `withDeleted: true`) — ScheduleAssignmentTypeOrmRepository.findById
+    // não passa essa flag, então uma linha já soft-deletada (por exemplo,
+    // pela linha irmã da mesma rodada já ter cascatea do via softDeleteRound)
+    // também "some" aqui, exatamente como em produção. Ver
+    // DeleteScheduleAssignmentUseCase, que depende disso pra idempotência.
+    const found = this.assignments.get(id)
+    if (!found || found.deletedAt) return null
+    return found
   }
 
   seed(assignment: ScheduleAssignment): void {
@@ -225,6 +252,7 @@ export class FakeScheduleAssignmentRepository implements ScheduleAssignmentRepos
 export class FakeUserDirectoryPort implements UserDirectoryPort {
   private pool: ActiveUserMusic[] = []
   private readonly contacts = new Map<string, UserContact>()
+  private readonly removedIds = new Set<string>()
 
   async listActiveUserMusic(): Promise<ActiveUserMusic[]> {
     return this.pool
@@ -234,6 +262,14 @@ export class FakeUserDirectoryPort implements UserDirectoryPort {
     return userIds
       .map((id) => this.contacts.get(id))
       .filter((contact): contact is UserContact => contact !== undefined)
+  }
+
+  async findRemovedUserIds(userIds: string[]): Promise<Set<string>> {
+    return new Set(userIds.filter((id) => this.removedIds.has(id)))
+  }
+
+  seedRemoved(userId: string): void {
+    this.removedIds.add(userId)
   }
 
   seed(pool: ActiveUserMusic[]): void {
@@ -279,10 +315,16 @@ export class FakeSchedulePersonCapabilityRepository implements SchedulePersonCap
  *  nunca renderiza PDF de verdade (ver NotifyScheduleWhatsAppUseCase). */
 export class FakeSchedulePdfRenderer implements SchedulePdfRendererPort {
   readonly rendered: RenderSchedulePdfInput[] = []
+  readonly renderedFull: RenderFullSchedulePdfInput[] = []
 
   async render(input: RenderSchedulePdfInput): Promise<Buffer> {
     this.rendered.push(input)
     return Buffer.from(`fake-pdf:${input.personName}`)
+  }
+
+  async renderFull(input: RenderFullSchedulePdfInput): Promise<Buffer> {
+    this.renderedFull.push(input)
+    return Buffer.from(`fake-pdf-full:${input.monthLabel}:${input.rows.length}`)
   }
 }
 

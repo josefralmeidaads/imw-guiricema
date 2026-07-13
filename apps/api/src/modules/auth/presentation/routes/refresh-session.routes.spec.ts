@@ -23,6 +23,7 @@ function buildUser(overrides: Partial<User> = {}): User {
     lastLoginAt: null,
     phone: null,
     gender: null,
+    deletedAt: null,
     ...overrides,
   }
 }

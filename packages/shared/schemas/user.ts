@@ -84,3 +84,11 @@ export const updateUserRoleSchema = z.object({
   role: userRoleSchema,
 })
 export type UpdateUserRoleDto = z.infer<typeof updateUserRoleSchema>
+
+// PATCH /admin/users/:id/password (ver specs/exclusao-completa-usuario.md) —
+// super_admin define a senha nova de OUTRO usuário. Mesma regra de força de
+// createUserSchema/registerUserSchema — nunca duplicar/reinventar aqui.
+export const updateUserPasswordSchema = z.object({
+  password: z.string().min(8, 'Senha deve ter no mínimo 8 caracteres'),
+})
+export type UpdateUserPasswordDto = z.infer<typeof updateUserPasswordSchema>
