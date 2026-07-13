@@ -1,7 +1,10 @@
 import type {
   CreateScheduleAssignmentDto,
   GenerateMonthlyScheduleDto,
+  NotifyScheduleWhatsAppAttachmentFormat,
+  NotifyScheduleWhatsAppMode,
   NotifyScheduleWhatsAppResult,
+  NotifyScheduleWhatsAppWebStartResponse,
   UpdateScheduleAssignmentDto,
 } from '@imw/shared'
 
@@ -106,30 +109,46 @@ export async function exportScheduleAssignmentsRequest(
   return data
 }
 
-/** Gera o PDF por pessoa e dispara o envio via Twilio (ver
- * specs/escalacoes-whatsapp-notificacao.md) — resultado é sempre por pessoa
- * (enviado/pulado/erro), nunca um erro genérico que esconde quem falhou. */
+/** Gera o PDF (por pessoa no modo individual, consolidado nos modos "escala
+ * completa" — ver specs/escalacoes-whatsapp-notificacao.md, "3 modos de
+ * envio") e dispara o envio via Twilio — resultado é sempre por
+ * pessoa/número (enviado/pulado/erro), nunca um erro genérico que esconde
+ * quem falhou. `phone` só é enviado quando `mode === 'full-to-number'`. */
 export async function notifyScheduleWhatsAppRequest(
   month: number,
   year: number,
+  mode: NotifyScheduleWhatsAppMode,
+  phone?: string,
 ): Promise<NotifyScheduleWhatsAppResult[]> {
   const { data } = await apiClient.post<NotifyScheduleWhatsAppResult[]>(
     '/escalacoes/schedule-assignments/notify-whatsapp',
-    { month, year },
+    { month, year, mode, phone },
   )
   return data
 }
 
-/** Mesmo fluxo de `notifyScheduleWhatsAppRequest`, mas pelo canal
- * alternativo whatsapp-web.js (ver specs/whatsapp-web-notificacao.md) — só
- * funciona com a sessão `connected` (ver `useWhatsAppWebStatus`). */
+/** Canal alternativo whatsapp-web.js (ver
+ * specs/whatsapp-web-notificacao.md, "Progresso em tempo real do envio") —
+ * só funciona com a sessão `connected` (ver `useWhatsAppWebStatus`).
+ * Diferente de `notifyScheduleWhatsAppRequest` (Twilio, síncrono, devolve o
+ * array completo), este endpoint responde `202` IMEDIATAMENTE com o
+ * `sendId` — o envio de fato roda em background no backend, e o resultado
+ * por pessoa chega ao vivo pelo WebSocket de status já aberto pela tela
+ * (ver `useWhatsAppWebConnectionStore().sendProgress`), nunca pelo retorno
+ * desta função. */
 export async function notifyScheduleWhatsAppWebRequest(
   month: number,
   year: number,
-): Promise<NotifyScheduleWhatsAppResult[]> {
-  const { data } = await apiClient.post<NotifyScheduleWhatsAppResult[]>(
+  mode: NotifyScheduleWhatsAppMode,
+  phone?: string,
+  // EXCLUSIVO de mode === 'full-to-number' — 'pdf' (default) ou 'xlsx' (ver
+  // notifyScheduleWhatsAppAttachmentFormatSchema); ignorado pelos outros
+  // modos.
+  attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
+): Promise<NotifyScheduleWhatsAppWebStartResponse> {
+  const { data } = await apiClient.post<NotifyScheduleWhatsAppWebStartResponse>(
     '/escalacoes/schedule-assignments/notify-whatsapp-web',
-    { month, year },
+    { month, year, mode, phone, attachmentFormat },
   )
   return data
 }

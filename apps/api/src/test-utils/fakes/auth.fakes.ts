@@ -8,6 +8,7 @@ import type {
 import type {
   CreateRefreshTokenInput,
   CreateUserInput,
+  HardDeleteUserInput,
   RefreshTokenRepository,
   UpdateUserProfileInput,
   UserRepository,
@@ -82,6 +83,7 @@ export class FakeUserRepository implements UserRepository {
       lastLoginAt: null,
       phone: input.phone ?? null,
       gender: input.gender ?? null,
+      deletedAt: null,
     }
     this.users.set(user.id, user)
     return user
@@ -126,6 +128,36 @@ export class FakeUserRepository implements UserRepository {
       throw new NotFoundError(`Usuário ${id} não encontrado`)
     }
     const updated = { ...user, isActive }
+    this.users.set(id, updated)
+    return updated
+  }
+
+  async updatePassword(id: string, passwordHash: string): Promise<User> {
+    const user = this.users.get(id)
+    if (!user) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    const updated = { ...user, passwordHash }
+    this.users.set(id, updated)
+    return updated
+  }
+
+  async hardDelete(id: string, input: HardDeleteUserInput): Promise<User> {
+    const user = this.users.get(id)
+    if (!user) {
+      throw new NotFoundError(`Usuário ${id} não encontrado`)
+    }
+    const updated: User = {
+      ...user,
+      name: input.name,
+      email: input.email,
+      phone: null,
+      googleId: null,
+      passwordHash: null,
+      gender: null,
+      isActive: false,
+      deletedAt: input.deletedAt,
+    }
     this.users.set(id, updated)
     return updated
   }

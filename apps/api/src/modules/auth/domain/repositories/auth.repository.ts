@@ -32,6 +32,19 @@ export interface UpdateUserProfileInput {
   gender: UserGender | null
 }
 
+/**
+ * HardDeleteUserUseCase (ver specs/exclusao-completa-usuario.md) — `name`/
+ * `email` já vêm calculados pelo use case (regra do nome preservado só para
+ * quem tinha acesso ao financeiro); o repositório só aplica, nunca decide.
+ * `phone`/`googleId`/`passwordHash`/`gender` são sempre nulados, `isActive`
+ * sempre `false` — por isso não fazem parte deste input, o método já sabe.
+ */
+export interface HardDeleteUserInput {
+  name: string
+  email: string
+  deletedAt: Date
+}
+
 export interface UserRepository {
   findByEmail(email: string): Promise<User | null>
   findById(id: string): Promise<User | null>
@@ -61,6 +74,16 @@ export interface UserRepository {
    * super_admin ativo, idempotência) vivem nos use cases, nunca aqui.
    */
   setActive(id: string, isActive: boolean): Promise<User>
+  /** UpdateUserPasswordUseCase (ver specs/exclusao-completa-usuario.md) — só
+   *  para a conta de OUTRO usuário, o guard de auto-alteração vive no use
+   *  case, nunca aqui. `passwordHash` já vem hasheado (PasswordHasher). */
+  updatePassword(id: string, passwordHash: string): Promise<User>
+  /**
+   * HardDeleteUserUseCase (ver specs/exclusao-completa-usuario.md) —
+   * exclusão COMPLETA/irreversível: apaga PII (nunca a linha), marca
+   * `deletedAt`. Distinto de `setActive` (soft delete reversível).
+   */
+  hardDelete(id: string, input: HardDeleteUserInput): Promise<User>
   touchLastLogin(id: string): Promise<void>
 }
 

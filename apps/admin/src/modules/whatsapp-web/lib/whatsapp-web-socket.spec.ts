@@ -129,4 +129,46 @@ describe('openWhatsAppWebStatusSocket', () => {
 
     expect(onSocketIssue).toHaveBeenCalled()
   })
+
+  it('mensagem "send_progress" repassa sendId + resultado da pessoa pro callback onSendProgress', () => {
+    const onSendProgress = vi.fn()
+    openWhatsAppWebStatusSocket('token', {
+      onStatus: vi.fn(),
+      onSendProgress,
+    })
+    const socket = FakeWebSocket.instances[0]!
+    socket.emitOpen()
+
+    socket.emitMessage({
+      type: 'send_progress',
+      sendId: 'send-1',
+      result: { userId: 'user-a', userName: 'Ana', status: 'sent' },
+    })
+
+    expect(onSendProgress).toHaveBeenCalledWith('send-1', {
+      userId: 'user-a',
+      userName: 'Ana',
+      status: 'sent',
+    })
+  })
+
+  it('mensagem "send_completed" repassa sendId + array completo pro callback onSendCompleted', () => {
+    const onSendCompleted = vi.fn()
+    openWhatsAppWebStatusSocket('token', {
+      onStatus: vi.fn(),
+      onSendCompleted,
+    })
+    const socket = FakeWebSocket.instances[0]!
+    socket.emitOpen()
+
+    socket.emitMessage({
+      type: 'send_completed',
+      sendId: 'send-1',
+      results: [{ userId: 'user-a', userName: 'Ana', status: 'sent' }],
+    })
+
+    expect(onSendCompleted).toHaveBeenCalledWith('send-1', [
+      { userId: 'user-a', userName: 'Ana', status: 'sent' },
+    ])
+  })
 })

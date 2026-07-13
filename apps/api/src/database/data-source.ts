@@ -30,6 +30,7 @@ import { AddOfferingsBreakdownToMonthlyReport1700000000006 } from './migrations/
 import { CreateScheduleAssignmentTable1700000000007 } from './migrations/1700000000007-CreateScheduleAssignmentTable'
 import { CreateSchedulePersonCapabilityTable1700000000008 } from './migrations/1700000000008-CreateSchedulePersonCapabilityTable'
 import { AddPhoneAndGenderToUser1700000000009 } from './migrations/1700000000009-AddPhoneAndGenderToUser'
+import { AddDeletedAtToUser1700000000010 } from './migrations/1700000000010-AddDeletedAtToUser'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -82,5 +83,6 @@ export const AppDataSource = new DataSource({
     CreateScheduleAssignmentTable1700000000007,
     CreateSchedulePersonCapabilityTable1700000000008,
     AddPhoneAndGenderToUser1700000000009,
+    AddDeletedAtToUser1700000000010,
   ],
 })

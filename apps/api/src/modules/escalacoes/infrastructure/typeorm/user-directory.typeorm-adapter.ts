@@ -1,4 +1,4 @@
-import { type DataSource, In } from 'typeorm'
+import { type DataSource, In, IsNull, Not } from 'typeorm'
 
 import { UserEntity } from '../../../../database/entities/user.entity'
 import type {
@@ -36,5 +36,13 @@ export class UserDirectoryTypeOrmAdapter implements UserDirectoryPort {
       phone: user.phone,
       gender: user.gender,
     }))
+  }
+
+  async findRemovedUserIds(userIds: string[]): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set()
+    const users = await this.dataSource.getRepository(UserEntity).find({
+      where: { id: In(userIds), deletedAt: Not(IsNull()) },
+    })
+    return new Set(users.map((user) => user.id))
   }
 }

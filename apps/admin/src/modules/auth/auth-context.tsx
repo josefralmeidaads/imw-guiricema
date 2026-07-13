@@ -1,4 +1,5 @@
 import type { LoginDto, RegisterUserDto, UserRole } from '@imw/shared'
+import { toast } from '@imw/ui-kit'
 import {
   createContext,
   type ReactNode,
@@ -10,7 +11,11 @@ import {
   useState,
 } from 'react'
 
-import { apiClient, setAccessTokenGetter } from '../../lib/api-client'
+import {
+  apiClient,
+  setAccessTokenGetter,
+  setSessionHandlers,
+} from '../../lib/api-client'
 
 export interface AuthUser {
   id: string
@@ -55,6 +60,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setAccessTokenGetter(() => accessTokenRef.current)
+  }, [])
+
+  // Refresh automático em 401 (ver api-client.ts, "single-flight") — sem
+  // isso, um access token vencido no MEIO de uma sessão (não só no boot)
+  // deixava toda chamada subsequente falhando pra sempre, sem nunca
+  // redirecionar pro login. `onSessionExpired` só limpa o estado local;
+  // quem redireciona de fato é o `RoleGuard` já existente, reagindo a
+  // `status === 'unauthenticated'` (ver role-guard.tsx).
+  useEffect(() => {
+    setSessionHandlers({
+      onTokenRefreshed: (token) => setAccessToken(token),
+      onSessionExpired: () => {
+        setUser(null)
+        setAccessToken(null)
+        setStatus('unauthenticated')
+        toast({
+          variant: 'destructive',
+          title: 'Sessão expirada',
+          description: 'Faça login novamente para continuar.',
+        })
+      },
+    })
   }, [])
 
   // No mount: tenta restaurar a sessão a partir do refresh token (cookie

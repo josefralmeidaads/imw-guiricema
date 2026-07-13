@@ -2,39 +2,14 @@ import type { WhatsAppSenderPort } from '../../../../shared-kernel/services/what
 import type { ScheduleAssignment } from '../../domain/entities/escalacoes.entities'
 import type { ScheduleAssignmentRepository } from '../../domain/repositories/schedule-assignment.repository'
 import { buildWhatsAppMessage } from '../../domain/rules/build-whatsapp-message'
+import {
+  FUNCTION_LABELS,
+  MONTH_LABELS,
+  WEEKDAY_LABELS,
+} from '../../domain/rules/schedule-labels'
 import type { FileStoragePort } from '../../domain/services/file-storage.port'
 import type { SchedulePdfRendererPort } from '../../domain/services/schedule-pdf-renderer.port'
 import type { UserDirectoryPort } from '../../domain/services/user-directory.port'
-
-const FUNCTION_LABELS: Record<ScheduleAssignment['function'], string> = {
-  media_projection: 'Mídia (Projeção)',
-  media_stories: 'Mídia (Stories)',
-}
-
-const WEEKDAY_LABELS: Record<number, string> = {
-  0: 'Domingo',
-  1: 'Segunda',
-  2: 'Terça',
-  3: 'Quarta',
-  4: 'Quinta',
-  5: 'Sexta',
-  6: 'Sábado',
-}
-
-const MONTH_LABELS = [
-  'Janeiro',
-  'Fevereiro',
-  'Março',
-  'Abril',
-  'Maio',
-  'Junho',
-  'Julho',
-  'Agosto',
-  'Setembro',
-  'Outubro',
-  'Novembro',
-  'Dezembro',
-]
 
 export type NotifyResultStatus = 'sent' | 'skipped' | 'error'
 
@@ -54,6 +29,13 @@ interface Input {
    *  dev local (localhost/IP de LAN) o Twilio não alcança essa URL — envio
    *  de mídia só funciona com o backend publicamente acessível. */
   baseUrl: string
+  /** Opcional — chamado logo após CADA pessoa ser resolvida (sent/skipped/
+   *  error), antes de seguir pra próxima. Só o canal alternativo
+   *  (whatsapp-web.js) passa isso, pra alimentar o progresso em tempo real
+   *  via WebSocket (ver specs/whatsapp-web-notificacao.md, "Progresso em
+   *  tempo real do envio"); o canal Twilio nunca passa esse parâmetro — 0
+   *  mudança de comportamento pra quem não passa. */
+  onPersonResult?: (result: NotifyScheduleWhatsAppResult) => void
 }
 
 /**
@@ -76,6 +58,7 @@ export class NotifyScheduleWhatsAppUseCase {
     month,
     year,
     baseUrl,
+    onPersonResult,
   }: Input): Promise<NotifyScheduleWhatsAppResult[]> {
     const assignments = await this.scheduleRepository.listByMonth(month, year)
 
@@ -100,12 +83,14 @@ export class NotifyScheduleWhatsAppUseCase {
       const contact = contactById.get(userId)
 
       if (!contact?.phone || !contact.gender) {
-        results.push({
+        const result: NotifyScheduleWhatsAppResult = {
           userId,
           userName,
           status: 'skipped',
           reason: 'Sem telefone ou gênero cadastrado',
-        })
+        }
+        results.push(result)
+        onPersonResult?.(result)
         continue
       }
 
@@ -138,14 +123,22 @@ export class NotifyScheduleWhatsAppUseCase {
           mediaUrl,
         })
 
-        results.push({ userId, userName, status: 'sent' })
+        const result: NotifyScheduleWhatsAppResult = {
+          userId,
+          userName,
+          status: 'sent',
+        }
+        results.push(result)
+        onPersonResult?.(result)
       } catch (error) {
-        results.push({
+        const result: NotifyScheduleWhatsAppResult = {
           userId,
           userName,
           status: 'error',
           reason: error instanceof Error ? error.message : 'Erro desconhecido',
-        })
+        }
+        results.push(result)
+        onPersonResult?.(result)
       }
     }
 

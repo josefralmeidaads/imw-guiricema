@@ -163,3 +163,107 @@ canal) — ação explícita, nunca automática. Front mostra botão "Reconectar
 
 Ver seção "Backend" acima para o desenho original do módulo — esta reconexão reaproveita a mesma
 infraestrutura (`WhatsAppWebStatusBroadcaster`, WS de status), sem endpoint novo de WS.
+
+## Validação (auditoria — 2026-07-13, v3) — desconectar, robustez de reconexão, progresso em tempo real
+
+### Bug real corrigido: `reconnect()` podia ficar preso no client já destruído
+`WhatsAppWebClientService.reconnect()` já envolvia `client.destroy()` num try/catch tolerante,
+mas o passo seguinte — `await rm(this.sessionDataPath, ...)` — **não** estava protegido. Se `rm()`
+rejeitasse (lock de arquivo, gotcha conhecido no Windows em dev, ver memória do projeto; ou
+permissão em produção), o método inteiro rejeitava e `this.client` ficava apontando pro client já
+destruído no passo anterior, sem NUNCA chegar em `criarClient()`/`initializeClient()` — a mesma
+classe de bug que motivou a própria existência de `reconnect()` (client preso, sem `qr`/`ready`/
+`auth_failure`, único jeito de sair era reiniciar o processo inteiro da API). Corrigido envolvendo
+o `rm()` no mesmo padrão tolerante: `reconnect()` agora **sempre** termina criando um client novo
+e chamando `initializeClient()`, não importa o que aconteça nos passos anteriores. Pior consequência
+residual se `rm()` falhar: a pasta de sessão pode sobrar parcialmente no disco, e o próximo
+`initialize()` do `LocalAuth` pode não confiar nela e cair em `auth_failure`/gerar QR de novo — nunca
+mais travar sem gerar nada.
+
+### Botão "Desconectar" — par explícito de "Reconectar"
+Até aqui só existia "Reconectar", que é **destrutivo por natureza** (sempre apaga a sessão e gera
+QR novo) — não havia um jeito de simplesmente encerrar a sessão sem forçar um re-pareamento
+imediato. Novo método `WhatsAppWebClientService.disconnect()`: chama `client.logout()` (logout "de
+verdade", avisa o WhatsApp que o aparelho saiu — diferente do reset local de `reconnect()`),
+tolerante a falha (mesmo racional), seta `status: 'disconnected'`/`qr: null` e emite
+`disconnected('manual')` pro broadcaster propagar — **não** apaga a pasta de sessão nem reinicia
+sozinho, fica desconectado até o usuário clicar em "Reconectar" de novo. Novo endpoint `POST
+/whatsapp-web/disconnect` (mesmo RBAC `content_admin`/`super_admin` das rotas irmãs). No front, o
+indicador (`WhatsAppWebStatusIndicator`) ganha um botão "Desconectar" (ícone `LogOut`, mesmo estilo
+visual do "Reconectar") quando `status === 'connected'`, atrás de um `AlertDialog` de confirmação —
+avisa que a sessão é compartilhada por todo mundo que usa a tela, não uma sessão pessoal de quem
+clicou.
+
+### Robustez do `reconnect` do controller — nunca 500 cru
+`WhatsAppWebStatusController.reconnect`/`disconnect` envolvem a chamada ao client em try/catch —
+mesmo que algo inesperado escape da tolerância interna do `WhatsAppWebClientService`, a resposta
+HTTP sempre sai `202` com `client.getSnapshot()` (que reflete o estado real, inclusive
+`auth_failure`/`lastError` preenchido quando algo deu errado). Resolve o pedido original: "se der
+erro de CORS/500 ao reconectar, só gere um QR novo, não trave" — o snapshot é sempre um estado
+válido pro front continuar tentando, nunca uma resposta quebrada. No front, `useWhatsAppWebStatus`
+teve a lógica de `refreshFromRest` extraída do `useEffect` pra ser reaproveitável — agora, se a
+própria chamada de `reconnect()`/`disconnect()` falhar antes de chegar no backend (CORS, rede), o
+hook dispara um refetch REST do status em vez de só silenciar o erro; sem isso, o indicador ficava
+preso no último snapshot conhecido mesmo quando a reconexão nem chegou a rodar no servidor.
+
+### Progresso em tempo real do envio (só canal alternativo — Twilio 100% inalterado)
+O envio pelo canal alternativo deixou de ser síncrono. `POST
+.../notify-whatsapp-web` agora gera um `sendId` (`randomUUID()`), responde **imediatamente**
+`202 { sendId }`, e roda `NotifyScheduleWhatsAppUseCase.execute(...)` em background — o use case
+ganhou um parâmetro opcional `onPersonResult?: (result) => void`, chamado logo após cada pessoa ser
+resolvida (sent/skipped/error), com **0 mudança de comportamento** pra quem não passa esse
+parâmetro (o canal Twilio nunca passa, continua síncrono e devolvendo o array completo como
+sempre).
+
+Cada resultado por pessoa é repassado ao `WhatsAppWebStatusBroadcaster`, que reaproveita a MESMA
+conexão WS de status já aberta pela tela (nenhum socket/rota novos) com dois tipos de mensagem
+novos: `send_progress` (`{ sendId, result }`, uma por pessoa) e `send_completed` (`{ sendId,
+results }`, ao final). O broadcaster também guarda o progresso do envio mais recente em memória
+(`getSendProgressSnapshot()`), exposto via `GET /whatsapp-web/send-progress` (mesmo RBAC das rotas
+irmãs) — fallback REST exigido pela skill `websocket-progress-pattern` caso o WS caia no meio de um
+envio.
+
+**Desvio deliberado da skill `websocket-progress-pattern`**: a regra "nunca por unidade, sempre por
+lote" existe para evitar inundar o socket num import de milhares de linhas (ver import de planilha
+financeira, que emite a cada ~50 linhas). Aqui o "lote" típico é de poucas pessoas — uma escala
+mensal tem tipicamente menos de 10 pessoas distintas — então granularidade por PESSOA é a
+granularidade correta neste caso específico; não inunda nada e dá o feedback mais fino possível
+justamente onde o volume é pequeno o bastante pra isso ser sempre barato.
+
+No front, `lib/whatsapp-web-socket.ts` ganhou os callbacks `onSendProgress`/`onSendCompleted`
+(mesma conexão, nunca um segundo `WebSocket`), despachados por `useWhatsAppWebStatus` direto pras
+novas ações do `whatsapp-web-connection.store.ts` (`startSendProgress`/`appendSendResult`/
+`completeSendProgress`, estado `sendProgress: { sendId, results, done } | null`). Novo componente
+`WhatsAppWebNotifyDialog` (`apps/admin/src/modules/escalacoes/components/`, variante irmã de
+`WhatsAppNotifyDialog` do Twilio, que continua 100% intocado) mostra cada pessoa
+aparecendo/atualizando ao vivo conforme os eventos chegam, com contador "X de Y processados" (Y é o
+total de pessoas distintas escaladas no período, já calculado pela própria tabela — o backend nunca
+informa esse total antecipadamente). O botão "Enviar por WhatsApp (canal alternativo)" na tabela
+passou a usar esse fluxo assíncrono; o botão "Enviar por WhatsApp" (Twilio) e seu diálogo continuam
+exatamente como estavam.
+
+### 3 modos de envio também disponíveis no canal alternativo
+Ver `specs/escalacoes-whatsapp-notificacao.md`, "3 modos de envio" (2026-07-13), pra descrição
+completa. Aqui só o que é específico do canal alternativo: `notify-whatsapp-web` reaproveita o
+MESMO fluxo assíncrono já existente (`202 { sendId }` + progresso via WS) pro modo `individual` —
+`full-to-all` segue exatamente o mesmo padrão (progresso por pessoa via `onPersonResult`, reportado
+ao `WhatsAppWebStatusBroadcaster`); `full-to-number` também roda em background e conclui o tracker
+com um único resultado (sem progresso intermediário, já que é um envio só). Nenhuma rota nova —
+`POST /whatsapp-web/... ` não existe; o disparo continua sendo
+`POST /escalacoes/schedule-assignments/notify-whatsapp-web`, com `mode` no corpo decidindo o
+caminho. `NotifyFullScheduleWhatsAppUseCase` é instanciado duas vezes no `composition-root.ts`
+(Twilio + canal alternativo), mesmo padrão de composição em dobro já usado por
+`NotifyScheduleWhatsAppUseCase`.
+
+`WhatsAppWebNotifyDialog` ganhou o mesmo estágio de seleção de modo do diálogo Twilio (reaproveita
+o componente compartilhado `WhatsAppNotifyModeSelector`) — o contador "X de Y processados" mostra
+`Y = 1` quando o modo é `full-to-number` (só uma pessoa/número processado), em vez do total de
+pessoas distintas da escala.
+
+### Extra: selo "Usuário removido" na tabela de Escalações
+Consumido `UserDirectoryPort.findRemovedUserIds` (ver `specs/exclusao-completa-usuario.md`) em
+`ListScheduleAssignmentsUseCase` — `GET /escalacoes/schedule-assignments` agora devolve
+`userRemoved: boolean` por linha. A tabela (`midia-schedule-table.tsx`) mostra um ícone `UserRoundX`
+cinza ao lado do nome quando `userRemoved` é `true`, com um `title` explicando que o nome exibido é
+um registro histórico — `ScheduleAssignment.userName` já é um snapshot feito no momento da escala,
+nunca um join vivo, então o nome continua correto mesmo com o usuário excluído por completo.

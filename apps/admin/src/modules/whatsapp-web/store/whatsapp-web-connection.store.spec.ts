@@ -73,4 +73,88 @@ describe('useWhatsAppWebConnectionStore', () => {
     useWhatsAppWebConnectionStore.getState().finishSending()
     expect(useWhatsAppWebConnectionStore.getState().status).toBe('disconnected')
   })
+
+  it('sendProgress começa null (nenhum envio pelo canal alternativo rodou ainda)', () => {
+    expect(useWhatsAppWebConnectionStore.getState().sendProgress).toBeNull()
+  })
+
+  it('startSendProgress reseta o progresso pro novo sendId, results vazio, done false', () => {
+    useWhatsAppWebConnectionStore.getState().startSendProgress('send-1')
+
+    expect(useWhatsAppWebConnectionStore.getState().sendProgress).toEqual({
+      sendId: 'send-1',
+      results: [],
+      done: false,
+    })
+  })
+
+  it('appendSendResult acumula resultados na ordem em que chegam', () => {
+    useWhatsAppWebConnectionStore.getState().startSendProgress('send-2')
+
+    useWhatsAppWebConnectionStore.getState().appendSendResult('send-2', {
+      userId: 'user-a',
+      userName: 'Ana',
+      status: 'sent',
+    })
+    useWhatsAppWebConnectionStore.getState().appendSendResult('send-2', {
+      userId: 'user-b',
+      userName: 'Bruno',
+      status: 'skipped',
+      reason: 'Sem telefone cadastrado',
+    })
+
+    expect(useWhatsAppWebConnectionStore.getState().sendProgress).toEqual({
+      sendId: 'send-2',
+      done: false,
+      results: [
+        { userId: 'user-a', userName: 'Ana', status: 'sent' },
+        {
+          userId: 'user-b',
+          userName: 'Bruno',
+          status: 'skipped',
+          reason: 'Sem telefone cadastrado',
+        },
+      ],
+    })
+  })
+
+  it('appendSendResult ignora resultado de um sendId que não é mais o envio atual', () => {
+    useWhatsAppWebConnectionStore.getState().startSendProgress('send-3')
+    useWhatsAppWebConnectionStore.getState().startSendProgress('send-4')
+
+    useWhatsAppWebConnectionStore.getState().appendSendResult('send-3', {
+      userId: 'user-a',
+      userName: 'Ana',
+      status: 'sent',
+    })
+
+    expect(useWhatsAppWebConnectionStore.getState().sendProgress).toEqual({
+      sendId: 'send-4',
+      results: [],
+      done: false,
+    })
+  })
+
+  it('completeSendProgress marca done e substitui results pelo array final', () => {
+    useWhatsAppWebConnectionStore.getState().startSendProgress('send-5')
+    useWhatsAppWebConnectionStore.getState().appendSendResult('send-5', {
+      userId: 'user-a',
+      userName: 'Ana',
+      status: 'sent',
+    })
+
+    useWhatsAppWebConnectionStore.getState().completeSendProgress('send-5', [
+      { userId: 'user-a', userName: 'Ana', status: 'sent' },
+      { userId: 'user-b', userName: 'Bruno', status: 'skipped' },
+    ])
+
+    expect(useWhatsAppWebConnectionStore.getState().sendProgress).toEqual({
+      sendId: 'send-5',
+      done: true,
+      results: [
+        { userId: 'user-a', userName: 'Ana', status: 'sent' },
+        { userId: 'user-b', userName: 'Bruno', status: 'skipped' },
+      ],
+    })
+  })
 })

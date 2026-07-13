@@ -185,4 +185,54 @@ describe('NotifyScheduleWhatsAppUseCase', () => {
     expect(errored?.reason).toContain('Twilio')
     expect(sent).toBeDefined()
   })
+
+  it('chama onPersonResult logo após cada pessoa ser resolvida — 0 mudança de comportamento pra quem não passa o callback', async () => {
+    const { scheduleRepository, userDirectory, useCase } = buildDeps()
+    scheduleRepository.seedUserName('user-a', 'Ana')
+    scheduleRepository.seedUserName('user-b', 'Bruno')
+    userDirectory.seedContacts([
+      {
+        id: 'user-a',
+        name: 'Ana',
+        phone: '+5532998509807',
+        gender: 'feminino',
+      },
+      { id: 'user-b', name: 'Bruno', phone: null, gender: null },
+    ])
+    await scheduleRepository.createMany([
+      {
+        serviceDate: new Date(Date.UTC(2026, 10, 6)),
+        roundFridayDate: new Date(Date.UTC(2026, 10, 6)),
+        function: 'media_projection',
+        userId: 'user-a',
+        source: 'generated',
+        createdById: 'admin',
+      },
+      {
+        serviceDate: new Date(Date.UTC(2026, 10, 6)),
+        roundFridayDate: new Date(Date.UTC(2026, 10, 6)),
+        function: 'media_stories',
+        userId: 'user-b',
+        source: 'generated',
+        createdById: 'admin',
+      },
+    ])
+
+    const seenResults: { userId: string; status: string }[] = []
+    const results = await useCase.execute({
+      month: 11,
+      year: 2026,
+      baseUrl: 'https://api.imwguiricema.com.br',
+      onPersonResult: (result) =>
+        seenResults.push({ userId: result.userId, status: result.status }),
+    })
+
+    // Mesma quantidade e mesmo conteúdo do array final devolvido —
+    // onPersonResult é chamado exatamente uma vez por pessoa, na mesma
+    // ordem em que os resultados finais aparecem.
+    expect(seenResults).toHaveLength(results.length)
+    expect(seenResults).toEqual(
+      results.map((r) => ({ userId: r.userId, status: r.status })),
+    )
+  })
 })

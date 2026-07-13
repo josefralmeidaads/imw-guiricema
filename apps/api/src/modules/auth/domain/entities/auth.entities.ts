@@ -18,6 +18,9 @@ export interface User {
   // specs/escalacoes-whatsapp-notificacao.md, "Campos novos em User".
   phone: string | null
   gender: UserGender | null
+  // Exclusão COMPLETA/irreversível (ver specs/exclusao-completa-usuario.md) —
+  // distinto de `isActive` (soft delete reversível, specs/exclusao-usuario-admin.md).
+  deletedAt: Date | null
 }
 
 export interface RefreshToken {
