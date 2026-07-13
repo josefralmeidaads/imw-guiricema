@@ -21,6 +21,7 @@ export {
   CardHeader,
   CardTitle,
 } from './components/card'
+export { Checkbox, type CheckboxProps } from './components/checkbox'
 export { Dropzone, type DropzoneProps } from './components/dropzone'
 export { EmptyState, type EmptyStateProps } from './components/empty-state'
 export {

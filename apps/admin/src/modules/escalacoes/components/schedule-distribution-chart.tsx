@@ -64,7 +64,7 @@ export function ScheduleDistributionChart({
 
   return (
     <Card
-      className="overflow-hidden rounded-xl border-t-[3px] border-border shadow-sm transition-shadow hover:shadow-md"
+      className="group overflow-hidden rounded-xl border-t-[3px] border-border shadow-sm transition-shadow hover:shadow-md"
       style={{ borderTopColor: MODULE_ACCENT_COLOR }}
     >
       <SectionCardHeader

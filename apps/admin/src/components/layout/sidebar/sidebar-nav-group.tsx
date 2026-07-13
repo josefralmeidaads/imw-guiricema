@@ -54,12 +54,19 @@ export function SidebarNavGroup({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           className={
-            'flex items-center gap-2.5 overflow-hidden rounded-md px-3 py-2 text-sm font-medium transition-colors' +
+            'relative flex items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out motion-reduce:transition-none motion-reduce:hover:translate-x-0' +
             (isActiveGroup
-              ? ' bg-subtle text-ink dark:bg-zinc-800 dark:text-zinc-50'
-              : ' text-muted hover:bg-subtle hover:text-ink dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50')
+              ? ' bg-subtle text-ink shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
+              : ' text-muted hover:translate-x-0.5 hover:bg-subtle hover:text-ink dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50')
           }
         >
+          <span
+            aria-hidden="true"
+            className={
+              'absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-info transition-opacity duration-200' +
+              (isActiveGroup ? ' opacity-100' : ' opacity-0')
+            }
+          />
           <Icon
             size={20}
             strokeWidth={1.75}

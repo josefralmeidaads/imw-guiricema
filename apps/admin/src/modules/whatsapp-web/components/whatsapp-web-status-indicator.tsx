@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
   Badge,
   type BadgeProps,
+  cn,
   Skeleton,
 } from '@imw/ui-kit'
 import {
@@ -96,7 +97,7 @@ export function WhatsAppWebStatusIndicator({
   if (status === 'loading') {
     return (
       <Skeleton
-        className="h-[22px] w-[168px] rounded-full"
+        className="h-10 w-[180px] rounded-lg"
         aria-label="Carregando status do canal alternativo…"
       />
     )
@@ -115,12 +116,18 @@ export function WhatsAppWebStatusIndicator({
   }
 
   return (
-    <div className="flex items-center gap-1.5">
-      <Badge variant={config.variant} className={config.className}>
+    <div className="flex h-10 items-center gap-1.5">
+      <Badge
+        variant={config.variant}
+        className={cn(
+          'h-10 items-center gap-1 rounded-lg px-3 shadow-sm',
+          config.className,
+        )}
+      >
         <StatusIcon
           size={14}
           strokeWidth={1.75}
-          className={`mr-1 inline-block ${config.spin ? 'animate-spin' : ''}`}
+          className={`inline-block ${config.spin ? 'animate-spin' : ''}`}
           aria-hidden="true"
         />
         {config.label}
@@ -130,7 +137,7 @@ export function WhatsAppWebStatusIndicator({
           type="button"
           onClick={onReconnect}
           disabled={isReconnecting}
-          className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle disabled:pointer-events-none disabled:opacity-60"
+          className="flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
         >
           <RefreshCw
             size={16}
@@ -147,7 +154,7 @@ export function WhatsAppWebStatusIndicator({
             type="button"
             onClick={() => setDisconnectDialogOpen(true)}
             disabled={isDisconnecting}
-            className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle disabled:pointer-events-none disabled:opacity-60"
+            className="flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
           >
             <LogOut
               size={16}

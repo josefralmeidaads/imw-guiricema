@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   CardFooter,
+  Checkbox,
   EmptyState,
   ErrorFallback,
   Skeleton,
@@ -274,6 +275,7 @@ export function MidiaScheduleTable({
   const groups = useMemo(() => groupByServiceDate(assignments), [assignments])
   const allIds = useMemo(() => assignments.map((a) => a.id), [assignments])
   const allSelected = allIds.length > 0 && selectedIds.size === allIds.length
+  const someSelected = selectedIds.size > 0 && !allSelected
 
   const periodLabel = `${MONTHS[month - 1]}/${year}`
   const headerDescription =
@@ -494,7 +496,7 @@ export function MidiaScheduleTable({
         </div>
       ) : null}
 
-      <Card className="overflow-hidden rounded-xl border-border shadow-sm transition-shadow hover:shadow-md">
+      <Card className="group overflow-hidden rounded-xl border-border shadow-sm transition-shadow hover:shadow-md">
         <SectionCardHeader
           icon={CalendarDays}
           accentColor={MODULE_ACCENT_COLOR}
@@ -532,14 +534,31 @@ export function MidiaScheduleTable({
                   <TableHead className="w-48">Culto Data</TableHead>
                   <TableHead>Escalação</TableHead>
                   {canEdit ? (
-                    <TableHead className="w-24 text-right">
-                      <button
-                        type="button"
-                        onClick={toggleSelectAll}
-                        className="text-xs font-medium text-muted underline-offset-2 hover:text-ink hover:underline"
-                      >
-                        {allSelected ? 'Limpar' : 'Selecionar tudo'}
-                      </button>
+                    <TableHead className="w-32 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Checkbox
+                          checked={
+                            allSelected
+                              ? true
+                              : someSelected
+                                ? 'indeterminate'
+                                : false
+                          }
+                          onCheckedChange={toggleSelectAll}
+                          aria-label={
+                            allSelected
+                              ? 'Limpar seleção'
+                              : 'Selecionar todas as escalações'
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={toggleSelectAll}
+                          className="text-xs font-medium text-muted underline-offset-2 transition-colors hover:text-ink hover:underline"
+                        >
+                          {allSelected ? 'Limpar' : 'Selecionar tudo'}
+                        </button>
+                      </div>
                     </TableHead>
                   ) : null}
                 </TableRow>
@@ -548,8 +567,15 @@ export function MidiaScheduleTable({
                 <ScheduleTableSkeleton />
               ) : (
                 <TableBody>
-                  {groups.map((group) => (
-                    <TableRow key={group.serviceDate}>
+                  {groups.map((group, groupIndex) => (
+                    <TableRow
+                      key={group.serviceDate}
+                      className={
+                        groupIndex % 2 === 1
+                          ? 'bg-subtle/50 hover:bg-subtle'
+                          : undefined
+                      }
+                    >
                       <TableCell className="align-top font-medium text-ink">
                         {formatServiceDate(group.serviceDate)}
                       </TableCell>
@@ -575,7 +601,7 @@ export function MidiaScheduleTable({
                                 {assignment.userRemoved ? (
                                   <span
                                     title="Usuário removido — o nome exibido é um registro histórico da escala"
-                                    className="flex shrink-0 items-center"
+                                    className="flex shrink-0 cursor-help items-center"
                                   >
                                     <UserRoundX
                                       size={16}
@@ -586,7 +612,7 @@ export function MidiaScheduleTable({
                                   </span>
                                 ) : null}
                                 <Badge
-                                  className="rounded-full"
+                                  className="rounded-full shadow-sm transition-colors"
                                   style={{
                                     backgroundColor: `${FUNCTION_ACCENT_COLORS[assignment.function]}1F`,
                                     color:
@@ -604,7 +630,7 @@ export function MidiaScheduleTable({
                                   {FUNCTION_LABELS[assignment.function]}
                                 </Badge>
                                 <Badge
-                                  className="rounded-full"
+                                  className="rounded-full shadow-sm transition-colors"
                                   variant={
                                     assignment.source === 'generated'
                                       ? 'info'
@@ -632,12 +658,12 @@ export function MidiaScheduleTable({
                                 key={assignment.id}
                                 className="flex h-7 items-center gap-1.5"
                               >
-                                <input
-                                  type="checkbox"
+                                <Checkbox
                                   checked={selectedIds.has(assignment.id)}
-                                  onChange={() => toggleSelected(assignment.id)}
+                                  onCheckedChange={() =>
+                                    toggleSelected(assignment.id)
+                                  }
                                   aria-label={`Selecionar escalação de ${assignment.userName}`}
-                                  className="h-4 w-4 accent-danger"
                                 />
                                 <button
                                   type="button"
@@ -674,7 +700,7 @@ export function MidiaScheduleTable({
               )}
             </Table>
             {status === 'success' && assignments.length > 0 ? (
-              <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink">
+              <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3.5 text-sm font-medium text-ink">
                 <Users size={14} strokeWidth={1.75} aria-hidden="true" />
                 {distinctPeopleCount} pessoa(s) distintas escaladas em{' '}
                 {periodLabel}.

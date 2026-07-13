@@ -23,7 +23,7 @@ export function Sidebar({ children }: SidebarProps) {
   return (
     <aside
       className={
-        'flex flex-shrink-0 flex-col overflow-hidden border-r border-border bg-surface transition-[width] duration-300 ease-in-out dark:border-zinc-800 dark:bg-zinc-900' +
+        'flex flex-shrink-0 flex-col overflow-hidden border-r border-border bg-surface shadow-sm transition-[width] duration-300 ease-in-out motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900' +
         (collapsed ? ' w-[68px]' : ' w-60')
       }
     >
