@@ -1,6 +1,11 @@
 import type { RefreshTokenEntity } from '../../../../database/entities/refresh-token.entity'
 import type { UserEntity } from '../../../../database/entities/user.entity'
-import type { RefreshToken, User } from '../../domain/entities/auth.entities'
+import type { WebauthnCredentialEntity } from '../../../../database/entities/webauthn-credential.entity'
+import type {
+  RefreshToken,
+  User,
+  WebauthnCredential,
+} from '../../domain/entities/auth.entities'
 
 export function toDomainUser(entity: UserEntity): User {
   return {
@@ -25,5 +30,21 @@ export function toDomainRefreshToken(entity: RefreshTokenEntity): RefreshToken {
     tokenHash: entity.tokenHash,
     expiresAt: entity.expiresAt,
     revoked: entity.revoked,
+  }
+}
+
+export function toDomainWebauthnCredential(
+  entity: WebauthnCredentialEntity,
+): WebauthnCredential {
+  return {
+    id: entity.id,
+    userId: entity.userId,
+    credentialId: entity.credentialId,
+    publicKey: entity.publicKey,
+    signCount: entity.signCount,
+    transports: entity.transports,
+    label: entity.label,
+    createdAt: entity.createdAt,
+    lastUsedAt: entity.lastUsedAt,
   }
 }

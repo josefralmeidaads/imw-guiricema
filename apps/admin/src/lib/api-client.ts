@@ -44,6 +44,15 @@ const AUTH_ROUTES_WITHOUT_RETRY = [
   '/auth/register',
   '/auth/google',
   '/auth/logout',
+  // Login biométrico (ver specs/webauthn-biometric-login.md) — rotas
+  // PÚBLICAS chamadas antes de existir sessão; um 401 aqui (nenhuma
+  // credencial cadastrada, challenge expirado, assinatura inválida) é o
+  // resultado final da tentativa, nunca um access token vencido no meio de
+  // uma sessão já autenticada (diferente de registration-options/
+  // registration-verify, que exigem sessão e por isso NÃO entram nesta
+  // lista — um 401 ali deve, sim, disparar o refresh automático).
+  '/auth/webauthn/authentication-options',
+  '/auth/webauthn/authentication-verify',
 ]
 
 interface RetryableRequestConfig extends AxiosRequestConfig {

@@ -7,6 +7,7 @@ import { LoginPage } from './modules/auth/login-page'
 import { PendingApprovalPage } from './modules/auth/pending-approval-page'
 import { RegisterPage } from './modules/auth/register-page'
 import { RoleGuard } from './modules/auth/role-guard'
+import { SecurityPage } from './modules/auth/security-page'
 import { ContentPage } from './modules/content/content-page'
 import { UsersPage } from './modules/users/users-page'
 import { DashboardHomePage } from './pages/dashboard-home-page'
@@ -60,6 +61,12 @@ export function AppRouter() {
         }
       >
         <Route path="/" element={<DashboardHomePage />} />
+
+        {/* Segurança (login biométrico/Passkeys) — acessível a QUALQUER role
+            autenticado, sem RoleGuard extra (mesmo espírito de "/", cada
+            pessoa só mexe nas próprias credenciais, ver
+            specs/webauthn-biometric-login.md). */}
+        <Route path="/seguranca" element={<SecurityPage />} />
 
         <Route
           path="/conteudo"

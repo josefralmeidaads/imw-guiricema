@@ -1,8 +1,11 @@
 # apps/api/src/modules/auth — Autenticação + gestão de usuários (backend)
 
-Duas responsabilidades distintas dentro do mesmo módulo:
+Três responsabilidades distintas dentro do mesmo módulo:
 - **Sessão/login**: `login`, `google-login`, `refresh-session`, `logout`, `register-user` — RBAC não se
   aplica aqui (rotas públicas ou de sessão), quem mexe é qualquer agente geral.
+- **Login biométrico (WebAuthn/Passkeys)**: `webauthn/*` — mais um método de login, coexiste com os
+  dois acima, nunca os substitui. Escopo do subagent `webauthn-specialist` — ver
+  `specs/webauthn-biometric-login.md` e a skill `webauthn-passkeys`.
 - **Gestão de usuários (admin)**: `create-user`, `update-user-role`, `update-user-profile`,
   `update-user-password`, `delete-user` (soft), `hard-delete-user` (completo), `reactivate-user`,
   `list-users` — todas atrás de `requireRole('super_admin')` exclusivamente

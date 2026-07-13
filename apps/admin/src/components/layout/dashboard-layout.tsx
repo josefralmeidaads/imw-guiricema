@@ -6,6 +6,7 @@ import {
   LogOut,
   Mic2,
   Projector,
+  ShieldCheck,
   Users,
   Wallet,
 } from 'lucide-react'
@@ -40,6 +41,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/usuarios': 'Usuários',
   '/escalacoes/midia': 'Escalações — Mídia',
   '/escalacoes/louvor': 'Escalações — Louvor',
+  '/seguranca': 'Segurança',
 }
 
 /**
@@ -137,6 +139,15 @@ export function DashboardLayout() {
                 />
               </SidebarNavGroup>
             ) : null}
+
+            {/* Segurança (login biométrico/Passkeys) — visível a QUALQUER
+                role autenticado, sem checagem extra (cada pessoa só mexe nas
+                próprias credenciais, ver specs/webauthn-biometric-login.md). */}
+            <SidebarNavItem
+              to="/seguranca"
+              icon={ShieldCheck}
+              label="Segurança"
+            />
           </nav>
 
           {/* `user.role` é tipado como `UserRole | null` (ver auth-context.tsx),

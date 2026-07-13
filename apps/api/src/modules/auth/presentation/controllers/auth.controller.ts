@@ -7,33 +7,11 @@ import type { LoginUseCase } from '../../application/use-cases/login.use-case'
 import type { LogoutUseCase } from '../../application/use-cases/logout.use-case'
 import type { RefreshSessionUseCase } from '../../application/use-cases/refresh-session.use-case'
 import type { RegisterUserUseCase } from '../../application/use-cases/register-user.use-case'
-import type { User } from '../../domain/entities/auth.entities'
-
-const REFRESH_COOKIE_NAME = 'refresh_token'
-// Precisa bater com o path real das rotas de auth (ver auth.routes.ts) —
-// as rotas são montadas em /auth, sem prefixo /api.
-const REFRESH_COOKIE_PATH = '/auth'
-
-interface AuthSessionResult {
-  user: User
-  accessToken: string
-  refreshToken: string
-  refreshTokenExpiresAt: Date
-}
-
-function setRefreshCookie(
-  reply: FastifyReply,
-  value: string,
-  expiresAt: Date,
-): void {
-  reply.setCookie(REFRESH_COOKIE_NAME, value, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: REFRESH_COOKIE_PATH,
-    expires: expiresAt,
-  })
-}
+import {
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_PATH,
+  sendSessionResponse,
+} from '../http/session-response'
 
 export class AuthController {
   constructor(
@@ -44,31 +22,12 @@ export class AuthController {
     private readonly googleLoginUseCase: GoogleLoginUseCase,
   ) {}
 
-  // login/register/google/refresh devolvem o mesmo shape (accessToken +
-  // refresh cookie httpOnly + user) — fatorado aqui pra não repetir a lógica
-  // de cookie/response quatro vezes.
-  private respondWithSession(
-    reply: FastifyReply,
-    result: AuthSessionResult,
-  ): void {
-    setRefreshCookie(reply, result.refreshToken, result.refreshTokenExpiresAt)
-    reply.send({
-      accessToken: result.accessToken,
-      user: {
-        id: result.user.id,
-        name: result.user.name,
-        email: result.user.email,
-        role: result.user.role,
-      },
-    })
-  }
-
   login = async (
     request: FastifyRequest<{ Body: LoginDto }>,
     reply: FastifyReply,
   ): Promise<void> => {
     const result = await this.loginUseCase.execute(request.body)
-    this.respondWithSession(reply, result)
+    sendSessionResponse(reply, result)
   }
 
   register = async (
@@ -77,7 +36,7 @@ export class AuthController {
   ): Promise<void> => {
     const result = await this.registerUserUseCase.execute(request.body)
     reply.status(201)
-    this.respondWithSession(reply, result)
+    sendSessionResponse(reply, result)
   }
 
   google = async (
@@ -85,7 +44,7 @@ export class AuthController {
     reply: FastifyReply,
   ): Promise<void> => {
     const result = await this.googleLoginUseCase.execute(request.body)
-    this.respondWithSession(reply, result)
+    sendSessionResponse(reply, result)
   }
 
   refresh = async (
@@ -100,7 +59,7 @@ export class AuthController {
     const result = await this.refreshSessionUseCase.execute({
       refreshTokenValue,
     })
-    this.respondWithSession(reply, result)
+    sendSessionResponse(reply, result)
   }
 
   logout = async (

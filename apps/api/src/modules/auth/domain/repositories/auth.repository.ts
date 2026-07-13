@@ -3,6 +3,7 @@ import type {
   User,
   UserGender,
   UserRole,
+  WebauthnCredential,
 } from '../entities/auth.entities'
 
 export interface CreateUserInput {
@@ -110,4 +111,39 @@ export interface RefreshTokenRepository {
   revokeIfActive(id: string): Promise<boolean>
   /** Usado quando um refresh token já revogado é reapresentado — indício de token roubado (ver RefreshSessionUseCase). */
   revokeAllForUser(userId: string): Promise<void>
+}
+
+export interface CreateWebauthnCredentialInput {
+  userId: string
+  credentialId: string
+  publicKey: string
+  signCount: number
+  transports: string[] | null
+  label: string
+}
+
+/**
+ * Login biométrico (WebAuthn/Passkeys) — ver specs/webauthn-biometric-login.md
+ * e a skill webauthn-passkeys.
+ */
+export interface WebauthnCredentialRepository {
+  create(input: CreateWebauthnCredentialInput): Promise<WebauthnCredential>
+  findByCredentialId(credentialId: string): Promise<WebauthnCredential | null>
+  /** Usado por ListWebauthnCredentialsUseCase e pelas telas de "Segurança" — sem paginação, mesmo espírito de `UserRepository.findAll`. */
+  findByUserId(userId: string): Promise<WebauthnCredential[]>
+  /** Chamado após toda autenticação bem-sucedida (ver VerifyWebauthnAuthenticationUseCase) — persiste o novo `signCount` e `lastUsedAt`. */
+  updateSignCount(
+    id: string,
+    signCount: number,
+    lastUsedAt: Date,
+  ): Promise<WebauthnCredential>
+  /**
+   * DeleteWebauthnCredentialUseCase — a query já filtra por `id` E `userId`
+   * (nunca só `id`) pra garantir, no próprio banco, que um usuário nunca
+   * remove a credencial de outra pessoa (nem super_admin faz isso por outra
+   * conta, ver a skill webauthn-passkeys). Devolve `false` se nada foi
+   * encontrado pra essa combinação — mesmo padrão de
+   * `RefreshTokenRepository.revokeIfActive`.
+   */
+  delete(id: string, userId: string): Promise<boolean>
 }

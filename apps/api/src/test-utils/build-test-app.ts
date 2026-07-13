@@ -14,17 +14,23 @@ import { AnalyticsController } from '../modules/analytics/presentation/controlle
 import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { DeleteUserUseCase } from '../modules/auth/application/use-cases/delete-user.use-case'
+import { DeleteWebauthnCredentialUseCase } from '../modules/auth/application/use-cases/delete-webauthn-credential.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { HardDeleteUserUseCase } from '../modules/auth/application/use-cases/hard-delete-user.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
+import { ListWebauthnCredentialsUseCase } from '../modules/auth/application/use-cases/list-webauthn-credentials.use-case'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
 import { ReactivateUserUseCase } from '../modules/auth/application/use-cases/reactivate-user.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { StartWebauthnAuthenticationUseCase } from '../modules/auth/application/use-cases/start-webauthn-authentication.use-case'
+import { StartWebauthnRegistrationUseCase } from '../modules/auth/application/use-cases/start-webauthn-registration.use-case'
 import { UpdateUserPasswordUseCase } from '../modules/auth/application/use-cases/update-user-password.use-case'
 import { UpdateUserProfileUseCase } from '../modules/auth/application/use-cases/update-user-profile.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
+import { VerifyWebauthnAuthenticationUseCase } from '../modules/auth/application/use-cases/verify-webauthn-authentication.use-case'
+import { VerifyWebauthnRegistrationUseCase } from '../modules/auth/application/use-cases/verify-webauthn-registration.use-case'
 import type {
   RefreshToken,
   User,
@@ -33,8 +39,10 @@ import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bc
 import { JwtTokenService } from '../modules/auth/infrastructure/security/jwt-token.service'
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
 import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
+import { WebauthnController } from '../modules/auth/presentation/controllers/webauthn.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
+import { registerWebauthnRoutes } from '../modules/auth/presentation/routes/webauthn.routes'
 import { CreateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-schedule-assignment.use-case'
 import { DeleteScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-schedule-assignment.use-case'
 import { ExportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-schedule-assignments.use-case'
@@ -84,6 +92,8 @@ import {
   FakeGoogleIdTokenVerifier,
   FakeRefreshTokenRepository,
   FakeUserRepository,
+  FakeWebauthnChallengeStore,
+  FakeWebauthnCredentialRepository,
 } from './fakes/auth.fakes'
 import {
   FakeFileStoragePort,
@@ -111,6 +121,10 @@ export interface BuildTestAppOptions {
   jwtSecret?: string
   users?: User[]
   refreshTokens?: RefreshToken[]
+  /** Default 'localhost' — mesmo valor de dev real (ver apps/api/.env.example). */
+  webauthnRpId?: string
+  /** Default 'http://localhost:5174' — mesmo valor de dev real. */
+  webauthnOrigin?: string
 }
 
 export interface TestApp {
@@ -119,6 +133,9 @@ export interface TestApp {
   userRepository: FakeUserRepository
   refreshTokenRepository: FakeRefreshTokenRepository
   googleIdTokenVerifier: FakeGoogleIdTokenVerifier
+  /** Login biométrico (ver specs/webauthn-biometric-login.md) — testes semeiam credenciais direto aqui via `.add(...)`. */
+  webauthnCredentialRepository: FakeWebauthnCredentialRepository
+  webauthnChallengeStore: FakeWebauthnChallengeStore
   worshipServiceRepository: FakeWorshipServiceRepository
   monthlyReportRepository: FakeMonthlyReportRepository
   auditLogRepository: FakeFinancialAuditLogRepository
@@ -213,6 +230,45 @@ export async function buildTestApp(
     new DeleteUserUseCase(userRepository, refreshTokenRepository),
     new ReactivateUserUseCase(userRepository),
     new HardDeleteUserUseCase(userRepository, refreshTokenRepository),
+  )
+
+  // Login biométrico (WebAuthn/Passkeys) — ver
+  // specs/webauthn-biometric-login.md e a skill webauthn-passkeys.
+  const webauthnRpId = options.webauthnRpId ?? 'localhost'
+  const webauthnOrigin = options.webauthnOrigin ?? 'http://localhost:5174'
+  const webauthnCredentialRepository = new FakeWebauthnCredentialRepository()
+  const webauthnChallengeStore = new FakeWebauthnChallengeStore()
+  const webauthnController = new WebauthnController(
+    new StartWebauthnRegistrationUseCase(
+      userRepository,
+      webauthnCredentialRepository,
+      webauthnChallengeStore,
+      webauthnRpId,
+      'IMW Guiricema',
+    ),
+    new VerifyWebauthnRegistrationUseCase(
+      webauthnCredentialRepository,
+      webauthnChallengeStore,
+      webauthnRpId,
+      webauthnOrigin,
+    ),
+    new StartWebauthnAuthenticationUseCase(
+      userRepository,
+      webauthnCredentialRepository,
+      webauthnChallengeStore,
+      webauthnRpId,
+    ),
+    new VerifyWebauthnAuthenticationUseCase(
+      userRepository,
+      webauthnCredentialRepository,
+      refreshTokenRepository,
+      tokenService,
+      webauthnChallengeStore,
+      webauthnRpId,
+      webauthnOrigin,
+    ),
+    new ListWebauthnCredentialsUseCase(webauthnCredentialRepository),
+    new DeleteWebauthnCredentialUseCase(webauthnCredentialRepository),
   )
 
   const worshipServiceRepository = new FakeWorshipServiceRepository()
@@ -364,6 +420,7 @@ export async function buildTestApp(
 
   registerAuthRoutes(app, authController)
   registerUserManagementRoutes(app, tokenService, userManagementController)
+  registerWebauthnRoutes(app, tokenService, webauthnController)
   registerFinanceiroRoutes(
     app,
     tokenService,
@@ -402,6 +459,8 @@ export async function buildTestApp(
     userRepository,
     refreshTokenRepository,
     googleIdTokenVerifier,
+    webauthnCredentialRepository,
+    webauthnChallengeStore,
     worshipServiceRepository,
     monthlyReportRepository,
     auditLogRepository,

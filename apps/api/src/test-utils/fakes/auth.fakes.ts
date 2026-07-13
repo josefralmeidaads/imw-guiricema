@@ -4,19 +4,23 @@ import type {
   RefreshToken,
   User,
   UserRole,
+  WebauthnCredential,
 } from '../../modules/auth/domain/entities/auth.entities'
 import type {
   CreateRefreshTokenInput,
   CreateUserInput,
+  CreateWebauthnCredentialInput,
   HardDeleteUserInput,
   RefreshTokenRepository,
   UpdateUserProfileInput,
   UserRepository,
+  WebauthnCredentialRepository,
 } from '../../modules/auth/domain/repositories/auth.repository'
 import type {
   GoogleIdTokenPayload,
   GoogleIdTokenVerifier,
 } from '../../modules/auth/domain/services/google-id-token-verifier'
+import type { WebauthnChallengeStore } from '../../modules/auth/domain/services/webauthn-challenge-store'
 import {
   ConflictError,
   NotFoundError,
@@ -258,5 +262,98 @@ export class FakeGoogleIdTokenVerifier implements GoogleIdTokenVerifier {
       throw new UnauthorizedError('Token do Google inválido ou expirado')
     }
     return this.nextPayload
+  }
+}
+
+/**
+ * Implementação em memória de WebauthnCredentialRepository — mesmo espírito
+ * de FakeUserRepository acima (ver test-utils/build-test-app.ts). `delete`
+ * replica a mesma garantia da versão TypeORM real: só remove quando `id` E
+ * `userId` batem (ver webauthn-credential.typeorm-repository.ts).
+ */
+export class FakeWebauthnCredentialRepository implements WebauthnCredentialRepository {
+  private readonly credentials: Map<string, WebauthnCredential>
+
+  constructor(seed: WebauthnCredential[] = []) {
+    this.credentials = new Map(
+      seed.map((credential) => [credential.id, credential]),
+    )
+  }
+
+  async create(
+    input: CreateWebauthnCredentialInput,
+  ): Promise<WebauthnCredential> {
+    const credential: WebauthnCredential = {
+      id: randomUUID(),
+      userId: input.userId,
+      credentialId: input.credentialId,
+      publicKey: input.publicKey,
+      signCount: input.signCount,
+      transports: input.transports,
+      label: input.label,
+      createdAt: new Date(),
+      lastUsedAt: null,
+    }
+    this.credentials.set(credential.id, credential)
+    return credential
+  }
+
+  async findByCredentialId(
+    credentialId: string,
+  ): Promise<WebauthnCredential | null> {
+    for (const credential of this.credentials.values()) {
+      if (credential.credentialId === credentialId) return credential
+    }
+    return null
+  }
+
+  async findByUserId(userId: string): Promise<WebauthnCredential[]> {
+    return Array.from(this.credentials.values()).filter(
+      (credential) => credential.userId === userId,
+    )
+  }
+
+  async updateSignCount(
+    id: string,
+    signCount: number,
+    lastUsedAt: Date,
+  ): Promise<WebauthnCredential> {
+    const credential = this.credentials.get(id)
+    if (!credential) {
+      throw new NotFoundError(`Credencial ${id} não encontrada`)
+    }
+    const updated = { ...credential, signCount, lastUsedAt }
+    this.credentials.set(id, updated)
+    return updated
+  }
+
+  async delete(id: string, userId: string): Promise<boolean> {
+    const credential = this.credentials.get(id)
+    if (!credential || credential.userId !== userId) return false
+    this.credentials.delete(id)
+    return true
+  }
+
+  add(credential: WebauthnCredential): void {
+    this.credentials.set(credential.id, credential)
+  }
+}
+
+/**
+ * Implementação em memória de WebauthnChallengeStore — evita depender de
+ * Redis real nos testes (ver RedisWebauthnChallengeStore, único autorizado a
+ * importar ioredis pra este port).
+ */
+export class FakeWebauthnChallengeStore implements WebauthnChallengeStore {
+  private readonly challenges = new Map<string, string>()
+
+  async save(key: string, challenge: string): Promise<void> {
+    this.challenges.set(key, challenge)
+  }
+
+  async consume(key: string): Promise<string | null> {
+    const challenge = this.challenges.get(key) ?? null
+    this.challenges.delete(key)
+    return challenge
   }
 }

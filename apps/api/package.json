@@ -25,6 +25,7 @@
     "@fastify/swagger-ui": "^4.0.0",
     "@fastify/websocket": "^10.0.0",
     "@imw/shared": "workspace:*",
+    "@simplewebauthn/server": "^13.3.2",
     "axios": "^1.7.0",
     "bcrypt": "^5.1.1",
     "bullmq": "^5.12.0",

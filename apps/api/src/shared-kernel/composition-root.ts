@@ -12,28 +12,38 @@ import { AnalyticsController } from '../modules/analytics/presentation/controlle
 import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { DeleteUserUseCase } from '../modules/auth/application/use-cases/delete-user.use-case'
+import { DeleteWebauthnCredentialUseCase } from '../modules/auth/application/use-cases/delete-webauthn-credential.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { HardDeleteUserUseCase } from '../modules/auth/application/use-cases/hard-delete-user.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
+import { ListWebauthnCredentialsUseCase } from '../modules/auth/application/use-cases/list-webauthn-credentials.use-case'
 import { LoginUseCase } from '../modules/auth/application/use-cases/login.use-case'
 import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-case'
 import { ReactivateUserUseCase } from '../modules/auth/application/use-cases/reactivate-user.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { StartWebauthnAuthenticationUseCase } from '../modules/auth/application/use-cases/start-webauthn-authentication.use-case'
+import { StartWebauthnRegistrationUseCase } from '../modules/auth/application/use-cases/start-webauthn-registration.use-case'
 import { UpdateUserPasswordUseCase } from '../modules/auth/application/use-cases/update-user-password.use-case'
 import { UpdateUserProfileUseCase } from '../modules/auth/application/use-cases/update-user-profile.use-case'
 import { UpdateUserRoleUseCase } from '../modules/auth/application/use-cases/update-user-role.use-case'
+import { VerifyWebauthnAuthenticationUseCase } from '../modules/auth/application/use-cases/verify-webauthn-authentication.use-case'
+import { VerifyWebauthnRegistrationUseCase } from '../modules/auth/application/use-cases/verify-webauthn-registration.use-case'
+import { RedisWebauthnChallengeStore } from '../modules/auth/infrastructure/redis/redis-webauthn-challenge-store'
 import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bcrypt-password-hasher'
 import { GoogleOAuth2IdTokenVerifier } from '../modules/auth/infrastructure/security/google-oauth2-id-token-verifier'
 import { JwtTokenService } from '../modules/auth/infrastructure/security/jwt-token.service'
 import {
   RefreshTokenTypeOrmRepository,
   UserTypeOrmRepository,
+  WebauthnCredentialTypeOrmRepository,
 } from '../modules/auth/infrastructure/typeorm'
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
 import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
+import { WebauthnController } from '../modules/auth/presentation/controllers/webauthn.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
+import { registerWebauthnRoutes } from '../modules/auth/presentation/routes/webauthn.routes'
 import { GetContentFreshnessUseCase } from '../modules/content-freshness/application/use-cases/get-content-freshness.use-case'
 import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
 import { ContentFreshnessController } from '../modules/content-freshness/presentation/controllers/content-freshness.controller'
@@ -205,6 +215,61 @@ export function registerRoutes(
     new HardDeleteUserUseCase(userRepository, refreshTokenRepository),
   )
   registerUserManagementRoutes(app, tokenService, userManagementController)
+
+  // Login biométrico (WebAuthn/Passkeys) — ver
+  // specs/webauthn-biometric-login.md e a skill webauthn-passkeys. `rpID`/
+  // `origin` SEMPRE via env var (nunca hardcoded, ver não-negociável da
+  // spec) — dev (`localhost`/`http://localhost:5174`) e produção
+  // (`admin.imwguiricema.com.br`/`https://admin.imwguiricema.com.br`) são
+  // diferentes. `rpID` é sempre o domínio do ADMIN, nunca da API.
+  const webauthnRpId = process.env.WEBAUTHN_RP_ID
+  if (!webauthnRpId) {
+    throw new Error('WEBAUTHN_RP_ID não definida')
+  }
+  const webauthnOrigin = process.env.WEBAUTHN_ORIGIN
+  if (!webauthnOrigin) {
+    throw new Error('WEBAUTHN_ORIGIN não definida')
+  }
+  const webauthnRpName = 'IMW Guiricema'
+
+  const webauthnCredentialRepository = new WebauthnCredentialTypeOrmRepository(
+    dataSource,
+  )
+  const webauthnChallengeStore = new RedisWebauthnChallengeStore(redis)
+
+  const webauthnController = new WebauthnController(
+    new StartWebauthnRegistrationUseCase(
+      userRepository,
+      webauthnCredentialRepository,
+      webauthnChallengeStore,
+      webauthnRpId,
+      webauthnRpName,
+    ),
+    new VerifyWebauthnRegistrationUseCase(
+      webauthnCredentialRepository,
+      webauthnChallengeStore,
+      webauthnRpId,
+      webauthnOrigin,
+    ),
+    new StartWebauthnAuthenticationUseCase(
+      userRepository,
+      webauthnCredentialRepository,
+      webauthnChallengeStore,
+      webauthnRpId,
+    ),
+    new VerifyWebauthnAuthenticationUseCase(
+      userRepository,
+      webauthnCredentialRepository,
+      refreshTokenRepository,
+      tokenService,
+      webauthnChallengeStore,
+      webauthnRpId,
+      webauthnOrigin,
+    ),
+    new ListWebauthnCredentialsUseCase(webauthnCredentialRepository),
+    new DeleteWebauthnCredentialUseCase(webauthnCredentialRepository),
+  )
+  registerWebauthnRoutes(app, tokenService, webauthnController)
 
   // posts-events — rotas públicas de leitura (sem auth, consumidas por
   // apps/site) + rotas de admin protegidas por requireRole('content_admin',
