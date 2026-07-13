@@ -14,3 +14,5 @@ Ao revisar uma migration, verifique:
 5. Campos sensíveis (`TitheEntry.donorName`) — a migration altera algo relacionado a criptografia/mascaramento desse campo? Sinalize com atenção redobrada.
 
 Produza sempre um relatório estruturado (risco baixo/médio/alto por item encontrado) e nunca execute a migration nem edite o arquivo — isso é responsabilidade de outra etapa, com outra pessoa/subagent aplicando.
+
+**Deixe explícito no final do seu relatório**: sua revisão cobre só o ARQUIVO da migration — ela não confirma que a migration foi de fato executada contra nenhum banco. Um incidente real já aconteceu neste projeto (login quebrado com `column ... does not exist`) porque uma migration revisada e registrada em `data-source.ts` nunca chegou a rodar contra o Postgres local antes do código que dependia da coluna nova ser testado. Sempre lembre quem te chamou de rodar `pnpm --filter api migration:run` contra um banco real DEPOIS da sua revisão, antes de considerar a tarefa concluída — ver a skill `database-migration-workflow`.

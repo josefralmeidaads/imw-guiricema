@@ -1,5 +1,6 @@
 import type {
   CreateUserDto,
+  UpdateUserPasswordDto,
   UpdateUserProfileDto,
   UpdateUserRoleDto,
 } from '@imw/shared'
@@ -52,6 +53,26 @@ export async function deleteUserRequest(id: string): Promise<AdminUserDto> {
 export async function reactivateUserRequest(id: string): Promise<AdminUserDto> {
   const { data } = await apiClient.patch<AdminUserDto>(
     `/admin/users/${id}/reactivate`,
+  )
+  return data
+}
+
+/** Define a senha de OUTRO usuário (ver specs/exclusao-completa-usuario.md) — nunca a própria. */
+export async function updateUserPasswordRequest(
+  id: string,
+  payload: UpdateUserPasswordDto,
+): Promise<AdminUserDto> {
+  const { data } = await apiClient.patch<AdminUserDto>(
+    `/admin/users/${id}/password`,
+    payload,
+  )
+  return data
+}
+
+/** Exclusão COMPLETA/irreversível — some da listagem pra sempre (ver specs/exclusao-completa-usuario.md). */
+export async function hardDeleteUserRequest(id: string): Promise<AdminUserDto> {
+  const { data } = await apiClient.post<AdminUserDto>(
+    `/admin/users/${id}/hard-delete`,
   )
   return data
 }

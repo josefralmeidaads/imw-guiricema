@@ -14,6 +14,7 @@ export function toDomainUser(entity: UserEntity): User {
     lastLoginAt: entity.lastLoginAt,
     phone: entity.phone,
     gender: entity.gender,
+    deletedAt: entity.deletedAt,
   }
 }
 

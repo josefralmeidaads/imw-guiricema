@@ -1,4 +1,9 @@
-import type { CreateUserDto, UpdateUserProfileDto, UserRole } from '@imw/shared'
+import type {
+  CreateUserDto,
+  UpdateUserPasswordDto,
+  UpdateUserProfileDto,
+  UserRole,
+} from '@imw/shared'
 import { toast } from '@imw/ui-kit'
 import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
@@ -7,7 +12,9 @@ import {
   createUserRequest,
   deleteUserRequest,
   fetchAdminUsers,
+  hardDeleteUserRequest,
   reactivateUserRequest,
+  updateUserPasswordRequest,
   updateUserProfileRequest,
   updateUserRoleRequest,
 } from '../api'
@@ -24,6 +31,8 @@ export interface UseUsersResult {
   updateProfile: (id: string, data: UpdateUserProfileDto) => Promise<void>
   deleteUser: (id: string) => Promise<void>
   reactivateUser: (id: string) => Promise<void>
+  updatePassword: (id: string, data: UpdateUserPasswordDto) => Promise<void>
+  hardDeleteUser: (id: string) => Promise<void>
 }
 
 /** Busca única em `/admin/users` — mesmo padrão de usePosts (modules/content/hooks/use-posts.ts). */
@@ -156,6 +165,63 @@ export function useUsers(): UseUsersResult {
     }
   }, [])
 
+  const updatePassword = useCallback(
+    async (id: string, data: UpdateUserPasswordDto): Promise<void> => {
+      try {
+        const updated = await updateUserPasswordRequest(id, data)
+        toast({
+          title: 'Senha atualizada',
+          description: `A senha de ${updated.name} foi redefinida.`,
+        })
+      } catch {
+        toast({
+          variant: 'destructive',
+          title: 'Erro ao trocar senha',
+          description: 'Não foi possível salvar. Tente novamente.',
+        })
+        throw new Error('update-user-password-failed')
+      }
+    },
+    [],
+  )
+
+  // Diferente de deleteUser (soft): some da lista local, nunca fica com
+  // badge "Inativo" — GET /admin/users também nunca mais devolve essa
+  // pessoa (ver specs/exclusao-completa-usuario.md). O nome usado no toast
+  // vem do estado local ANTES da chamada, porque a resposta do backend pode
+  // já vir com o nome apagado (regra: só é preservado pra quem tinha acesso
+  // ao financeiro).
+  const hardDeleteUser = useCallback(
+    async (id: string): Promise<void> => {
+      const targetName = users.find((user) => user.id === id)?.name ?? 'Usuário'
+      try {
+        await hardDeleteUserRequest(id)
+        setUsers((prev) => prev.filter((user) => user.id !== id))
+        toast({
+          title: 'Usuário removido por completo',
+          description: `${targetName} foi removido do sistema e não pode mais ser recuperado.`,
+        })
+      } catch (error) {
+        const backendMessage =
+          axios.isAxiosError(error) && error.response?.status === 400
+            ? (error.response?.data as { message?: unknown } | undefined)
+                ?.message
+            : undefined
+        const message =
+          typeof backendMessage === 'string'
+            ? backendMessage
+            : 'Não foi possível remover. Tente novamente.'
+        toast({
+          variant: 'destructive',
+          title: 'Erro ao remover usuário',
+          description: message,
+        })
+        throw new Error('hard-delete-user-failed')
+      }
+    },
+    [users],
+  )
+
   return {
     users,
     status,
@@ -165,5 +231,7 @@ export function useUsers(): UseUsersResult {
     updateProfile,
     deleteUser,
     reactivateUser,
+    updatePassword,
+    hardDeleteUser,
   }
 }

@@ -54,6 +54,12 @@ export class UserEntity {
   @Column({ type: 'varchar', nullable: true })
   gender!: UserGender | null
 
+  // Exclusão COMPLETA/irreversível (ver specs/exclusao-completa-usuario.md) —
+  // distinto de `isActive` (soft delete reversível). Preenchido = usuário
+  // nunca mais aparece em GET /admin/users e nunca pode ser reativado.
+  @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt!: Date | null
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date
 
