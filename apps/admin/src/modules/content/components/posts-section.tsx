@@ -37,6 +37,14 @@ const TABS: { value: PostsTab; label: string }[] = [
   { value: 'draft', label: 'Rascunhos' },
 ]
 
+/** Ações de linha (editar/excluir) — mesma forma usada em
+ * `midia-schedule-table.tsx` (Fase 4) e `lancamentos-section.tsx` (Fase 5):
+ * `h-7 w-7 rounded-md`, nunca mais o `h-8 w-8 rounded-sm` antigo desta tela. */
+const ICON_BUTTON_CLASS =
+  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md'
+const ICON_BUTTON_DANGER_CLASS =
+  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md'
+
 function formatEventDate(iso: string | null): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
@@ -137,7 +145,11 @@ export function PostsSection({ posts }: PostsSectionProps) {
             Crie, edite e publique conteúdo exibido no site público.
           </p>
         </div>
-        <Button type="button" onClick={openCreatePost}>
+        <Button
+          type="button"
+          onClick={openCreatePost}
+          className="h-10 rounded-lg px-4 py-0 shadow-sm"
+        >
           <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
           Novo post
         </Button>
@@ -176,87 +188,183 @@ export function PostsSection({ posts }: PostsSectionProps) {
             }
           />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Conteúdo</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Data</TableHead>
-                <TableHead>Local</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            {posts.status === 'loading' ? (
-              <PostsTableSkeleton />
-            ) : (
-              <TableBody>
-                {filteredPosts.length === 0 ? (
+          <>
+            {/* Desktop: tabela completa. Mobile (<md): cards empilhados —
+             * mesmo padrão de `lancamentos-section.tsx` (Fase 5,
+             * modules/financeiro) e `MidiaScheduleMobileList` (Fase 4,
+             * modules/escalacoes), evitando uma tabela de 6 colunas com
+             * scroll horizontal ilegível em telas pequenas (ver
+             * specs/data-tables.md). */}
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="py-8 text-center text-sm text-muted"
-                    >
-                      Nenhum item nesta aba.
-                    </TableCell>
+                    <TableHead>Conteúdo</TableHead>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Data</TableHead>
+                    <TableHead>Local</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
+                </TableHeader>
+                {posts.status === 'loading' ? (
+                  <PostsTableSkeleton />
                 ) : (
-                  filteredPosts.map((post) => (
-                    <TableRow key={post.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <ContentThumbnail url={post.coverImageUrl} alt="" />
-                          <span className="font-medium text-ink">
-                            {post.title}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <PostTypeBadge type={post.type} />
-                      </TableCell>
-                      <TableCell>
-                        <PostStatusBadge status={post.status} />
-                      </TableCell>
-                      <TableCell className="text-muted">
-                        {formatEventDate(post.eventDate)}
-                      </TableCell>
-                      <TableCell className="text-muted">
-                        {post.eventLocation ?? '—'}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditPost(post)}
-                            aria-label={`Editar ${post.title}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
-                          >
-                            <Pencil
-                              size={18}
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => requestDeletePost(post)}
-                            aria-label={`Excluir ${post.title}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
-                          >
-                            <Trash2
-                              size={18}
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  <TableBody>
+                    {filteredPosts.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className="py-8 text-center text-sm text-muted"
+                        >
+                          Nenhum item nesta aba.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredPosts.map((post) => (
+                        <TableRow key={post.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <ContentThumbnail
+                                url={post.coverImageUrl}
+                                alt=""
+                              />
+                              <span className="font-medium text-ink">
+                                {post.title}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <PostTypeBadge type={post.type} />
+                          </TableCell>
+                          <TableCell>
+                            <PostStatusBadge status={post.status} />
+                          </TableCell>
+                          <TableCell className="text-muted">
+                            {formatEventDate(post.eventDate)}
+                          </TableCell>
+                          <TableCell className="text-muted">
+                            {post.eventLocation ?? '—'}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditPost(post)}
+                                aria-label={`Editar ${post.title}`}
+                                className={ICON_BUTTON_CLASS}
+                              >
+                                <Pencil
+                                  size={18}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => requestDeletePost(post)}
+                                aria-label={`Excluir ${post.title}`}
+                                className={ICON_BUTTON_DANGER_CLASS}
+                              >
+                                <Trash2
+                                  size={18}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
                 )}
-              </TableBody>
-            )}
-          </Table>
+              </Table>
+            </div>
+
+            <div className="flex flex-col gap-3 p-4 md:hidden">
+              {posts.status === 'loading' ? (
+                Array.from({ length: 4 }).map((_, index) => (
+                  // eslint-disable-next-line react/no-array-index-key -- cards de skeleton não têm identidade própria
+                  <div
+                    key={index}
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-10 w-10 rounded-md" />
+                      <Skeleton className="h-4 w-40" />
+                    </div>
+                    <div className="flex gap-1.5">
+                      <Skeleton className="h-5 w-16" />
+                      <Skeleton className="h-5 w-20" />
+                    </div>
+                  </div>
+                ))
+              ) : filteredPosts.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted">
+                  Nenhum item nesta aba.
+                </p>
+              ) : (
+                filteredPosts.map((post) => (
+                  <div
+                    key={post.id}
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm"
+                  >
+                    <div className="flex items-center gap-3">
+                      <ContentThumbnail url={post.coverImageUrl} alt="" />
+                      <span className="min-w-0 flex-1 truncate font-medium text-ink">
+                        {post.title}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <PostTypeBadge type={post.type} />
+                      <PostStatusBadge status={post.status} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                      <div className="flex flex-col">
+                        <span className="text-xs text-muted">Data</span>
+                        <span className="text-ink">
+                          {formatEventDate(post.eventDate)}
+                        </span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs text-muted">Local</span>
+                        <span className="text-ink">
+                          {post.eventLocation ?? '—'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-1.5 border-t border-border pt-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditPost(post)}
+                        aria-label={`Editar ${post.title}`}
+                        className={ICON_BUTTON_CLASS}
+                      >
+                        <Pencil
+                          size={18}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => requestDeletePost(post)}
+                        aria-label={`Excluir ${post.title}`}
+                        className={ICON_BUTTON_DANGER_CLASS}
+                      >
+                        <Trash2
+                          size={18}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
         )}
       </Card>
 
