@@ -17,7 +17,8 @@
 #
 # Variáveis esperadas em ".env" (mesma pasta deste arquivo, chmod 600,
 # criado no runbook de provisionamento — nunca versionado):
-#   POSTGRES_PASSWORD, JWT_SECRET, GOOGLE_CLIENT_ID
+#   POSTGRES_PASSWORD, JWT_SECRET, GOOGLE_CLIENT_ID, WEBAUTHN_RP_ID,
+#   WEBAUTHN_ORIGIN
 # Variável esperada no ambiente do shell no momento do `docker compose up`
 # (setada pelo infra/deploy.sh, não fica salva em arquivo):
 #   IMAGE_TAG — SHA do commit cuja imagem deve subir (ou tag anterior, em
@@ -71,6 +72,8 @@ services:
       REDIS_URL: redis://:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env de /opt/imw-guiricema}@redis:6379
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env de /opt/imw-guiricema}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID no .env de /opt/imw-guiricema}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:?defina WEBAUTHN_RP_ID no .env de /opt/imw-guiricema}
+      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:?defina WEBAUTHN_ORIGIN no .env de /opt/imw-guiricema}
       PORT: "3000"
       # Opcionais (sem :?): ausência não derruba a API inteira, só a feature
       # de notificação de escala por WhatsApp falha isolada (ver
