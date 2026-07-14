@@ -9,13 +9,16 @@ import {
   AlertDialogTitle,
 } from '@imw/ui-kit'
 
+import { Breadcrumbs } from '../../components/breadcrumbs'
 import { GenerateScheduleSheet } from './components/generate-schedule-sheet'
 import { MidiaScheduleTable } from './components/midia-schedule-table'
 import { MonthYearFilter } from './components/month-year-filter'
 import { ScheduleAssignmentFormSheet } from './components/schedule-assignment-form-sheet'
 import { ScheduleDistributionChart } from './components/schedule-distribution-chart'
+import { ScheduleSummaryCards } from './components/schedule-summary-cards'
 import { useEligibleUsers } from './hooks/use-eligible-users'
 import { useScheduleAssignments } from './hooks/use-schedule-assignments'
+import { MONTHS } from './lib/months'
 import { useEscalacoesUiStore } from './store'
 
 /**
@@ -64,7 +67,22 @@ export default function MidiaSchedulePage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <Breadcrumbs
+        items={[
+          { label: 'Painel', href: '/' },
+          { label: 'Escalações' },
+          { label: 'Mídia' },
+        ]}
+      />
+
       <MonthYearFilter />
+
+      {status === 'success' && assignments.length > 0 ? (
+        <ScheduleSummaryCards
+          assignments={assignments}
+          periodLabel={`${MONTHS[selectedMonth - 1]}/${selectedYear}`}
+        />
+      ) : null}
 
       <MidiaScheduleTable
         assignments={assignments}

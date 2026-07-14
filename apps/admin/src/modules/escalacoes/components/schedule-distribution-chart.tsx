@@ -15,11 +15,15 @@ import { MODULE_ACCENT_COLOR } from '../lib/colors'
 import type { ScheduleAssignmentDto } from '../types'
 import { SectionCardHeader } from './section-card-header'
 
-/** Uma única cor de acento pra todas as barras — o eixo Y já identifica cada
- * pessoa, então cor-por-pessoa só adicionaria ruído (ver skill dataviz,
- * "color follows the entity" — aqui a entidade é o rótulo, não a barra).
- * Mesmo acento do header do módulo (ver lib/colors.ts). */
-const BAR_COLOR = MODULE_ACCENT_COLOR
+/** Cor das barras derivada do token `chart-1` (ver `src/index.css`,
+ * "Fase 2 do redesign shadcn.io") em vez do `MODULE_ACCENT_COLOR` fixo — o
+ * Recharts não herda `.dark` (SVG/inline style), então o valor por tema
+ * precisa ser explícito (ver `specs/charts-and-metrics.md`). Uma única cor
+ * pra todas as barras — o eixo Y já identifica cada pessoa, então
+ * cor-por-pessoa só adicionaria ruído (ver skill dataviz, "color follows the
+ * entity" — aqui a entidade é o rótulo, não a barra). */
+const CHART_1_LIGHT = '#2563EB' // rgb(37 99 235) — blue-600, --chart-1 no :root
+const CHART_1_DARK = '#3B82F6' // rgb(59 130 246) — blue-500, --chart-1 no .dark
 
 interface DistributionRow {
   name: string
@@ -56,8 +60,13 @@ export function ScheduleDistributionChart({
   assignments,
 }: ScheduleDistributionChartProps) {
   const theme = useThemeStore((state) => state.theme)
-  const gridColor = theme === 'dark' ? '#3F3F46' : '#E4E4E7'
-  const tickColor = theme === 'dark' ? '#A1A1AA' : '#71717A'
+  // Slate (token --border/--muted, ver src/index.css) — eram valores zinc
+  // desatualizados da Fase 1, nunca migrados quando a Fase 2 recalibrou os
+  // tokens pra slate (dívida sinalizada em specs/charts-and-metrics.md,
+  // corrigida agora nesta tela).
+  const gridColor = theme === 'dark' ? '#1E293B' : '#E2E8F0' // --border
+  const tickColor = theme === 'dark' ? '#94A3B8' : '#64748B' // --muted
+  const barColor = theme === 'dark' ? CHART_1_DARK : CHART_1_LIGHT
 
   const data = buildDistribution(assignments)
   if (data.length === 0) return null
@@ -104,7 +113,7 @@ export function ScheduleDistributionChart({
               <Tooltip
                 cursor={{ fill: gridColor, opacity: 0.3 }}
                 contentStyle={{
-                  backgroundColor: theme === 'dark' ? '#18181B' : '#FFFFFF',
+                  backgroundColor: theme === 'dark' ? '#0F172A' : '#FFFFFF', // --surface
                   border: `1px solid ${gridColor}`,
                   borderRadius: 6,
                   fontSize: 12,
@@ -114,7 +123,7 @@ export function ScheduleDistributionChart({
                   undefined,
                 ]}
               />
-              <Bar dataKey="count" fill={BAR_COLOR} radius={[0, 4, 4, 0]} />
+              <Bar dataKey="count" fill={barColor} radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

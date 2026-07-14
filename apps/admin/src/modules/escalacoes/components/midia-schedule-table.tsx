@@ -1,7 +1,6 @@
 import type {
   NotifyScheduleWhatsAppAttachmentFormat,
   NotifyScheduleWhatsAppMode,
-  ScheduleFunction,
 } from '@imw/shared'
 import {
   AlertDialog,
@@ -31,7 +30,6 @@ import {
 import {
   CalendarDays,
   CalendarPlus,
-  Camera,
   Download,
   MessageCircleMore,
   Pencil,
@@ -45,7 +43,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useAuth } from '../../auth/auth-context'
-import { WhatsAppQrCode } from '../../whatsapp-web/components/whatsapp-qr-code'
+import { WhatsAppPairingCard } from '../../whatsapp-web/components/whatsapp-pairing-card'
 import { WhatsAppWebStatusIndicator } from '../../whatsapp-web/components/whatsapp-web-status-indicator'
 import { useWhatsAppWebStatus } from '../../whatsapp-web/hooks/use-whatsapp-web-status'
 import { useWhatsAppWebConnectionStore } from '../../whatsapp-web/store/whatsapp-web-connection.store'
@@ -55,30 +53,18 @@ import {
 } from '../api'
 import { FUNCTION_ACCENT_COLORS, MODULE_ACCENT_COLOR } from '../lib/colors'
 import { MONTHS } from '../lib/months'
+import {
+  formatServiceDate,
+  FUNCTION_ICONS,
+  FUNCTION_LABELS,
+  groupByServiceDate,
+  initialsOf,
+} from '../lib/schedule-format'
 import { useEscalacoesUiStore } from '../store'
 import type { ScheduleAssignmentDto } from '../types'
+import { MidiaScheduleMobileList } from './midia-schedule-mobile-list'
 import { SectionCardHeader } from './section-card-header'
 import { WhatsAppWebNotifyDialog } from './whatsapp-web-notify-dialog'
-
-const FUNCTION_LABELS: Record<ScheduleFunction, string> = {
-  media_projection: 'Mídia (Projeção)',
-  media_stories: 'Mídia (Stories)',
-}
-
-const FUNCTION_ICONS: Record<ScheduleFunction, typeof Projector> = {
-  media_projection: Projector,
-  media_stories: Camera,
-}
-
-const WEEKDAY_LABELS: Record<number, string> = {
-  0: 'Domingo',
-  1: 'Segunda',
-  2: 'Terça',
-  3: 'Quarta',
-  4: 'Quinta',
-  5: 'Sexta',
-  6: 'Sábado',
-}
 
 /** Dispara o download de um blob via link temporário — mesmo padrão de
  * lancamentos-section.tsx (modules/financeiro), duplicado de propósito: cada
@@ -102,42 +88,6 @@ function downloadBlob(blob: Blob, fileName: string): void {
  * `h-10` via className pra bater com a mesma altura. */
 const TOOLBAR_BUTTON_CLASS =
   'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/)
-  const first = parts[0]?.[0] ?? ''
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : ''
-  return (first + last).toUpperCase()
-}
-
-function formatServiceDate(iso: string): string {
-  const date = new Date(iso)
-  const day = date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
-  const weekday = WEEKDAY_LABELS[date.getUTCDay()] ?? ''
-  return `${day} — ${weekday}`
-}
-
-interface DateGroup {
-  serviceDate: string
-  rows: ScheduleAssignmentDto[]
-}
-
-/** Uma linha da tabela por `Culto Data` — antes eram 2 linhas idênticas na
- * data (uma por função), o que confundia (parecia a mesma data duplicada em
- * vez de 1 culto com 2 pessoas escaladas). Assume que `assignments` já vem
- * ordenado por `serviceDate` (contrato de `listByMonth` no backend). */
-function groupByServiceDate(assignments: ScheduleAssignmentDto[]): DateGroup[] {
-  const groups: DateGroup[] = []
-  for (const assignment of assignments) {
-    const last = groups[groups.length - 1]
-    if (last && last.serviceDate === assignment.serviceDate) {
-      last.rows.push(assignment)
-    } else {
-      groups.push({ serviceDate: assignment.serviceDate, rows: [assignment] })
-    }
-  }
-  return groups
-}
 
 function ScheduleTableSkeleton() {
   return (
@@ -467,8 +417,11 @@ export function MidiaScheduleTable({
         </div>
       </div>
 
-      {canEdit && whatsAppWebStatus === 'qr_pending' && whatsAppWebQrCode ? (
-        <WhatsAppQrCode value={whatsAppWebQrCode} />
+      {canEdit ? (
+        <WhatsAppPairingCard
+          status={whatsAppWebStatus}
+          qrCode={whatsAppWebQrCode}
+        />
       ) : null}
 
       {canEdit && selectedIds.size > 0 ? (
@@ -528,177 +481,199 @@ export function MidiaScheduleTable({
           />
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-48">Culto Data</TableHead>
-                  <TableHead>Escalação</TableHead>
-                  {canEdit ? (
-                    <TableHead className="w-32 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <Checkbox
-                          checked={
-                            allSelected
-                              ? true
-                              : someSelected
-                                ? 'indeterminate'
-                                : false
-                          }
-                          onCheckedChange={toggleSelectAll}
-                          aria-label={
-                            allSelected
-                              ? 'Limpar seleção'
-                              : 'Selecionar todas as escalações'
-                          }
-                        />
-                        <button
-                          type="button"
-                          onClick={toggleSelectAll}
-                          className="text-xs font-medium text-muted underline-offset-2 transition-colors hover:text-ink hover:underline"
-                        >
-                          {allSelected ? 'Limpar' : 'Selecionar tudo'}
-                        </button>
-                      </div>
-                    </TableHead>
-                  ) : null}
-                </TableRow>
-              </TableHeader>
-              {status === 'loading' ? (
-                <ScheduleTableSkeleton />
-              ) : (
-                <TableBody>
-                  {groups.map((group, groupIndex) => (
-                    <TableRow
-                      key={group.serviceDate}
-                      className={
-                        groupIndex % 2 === 1
-                          ? 'bg-subtle/50 hover:bg-subtle'
-                          : undefined
-                      }
-                    >
-                      <TableCell className="align-top font-medium text-ink">
-                        {formatServiceDate(group.serviceDate)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col gap-2.5">
-                          {group.rows.map((assignment) => {
-                            const FunctionIcon =
-                              FUNCTION_ICONS[assignment.function]
-                            return (
-                              <div
-                                key={assignment.id}
-                                className="flex items-center gap-2.5"
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-subtle text-xs font-semibold text-ink"
+            {/* Tabela em telas ≥ md; lista de cards expansíveis em mobile
+                (ver `MidiaScheduleMobileList` e `specs/data-tables.md`,
+                "ResponsiveDataList" — nunca tabela horizontal ilegível). Os
+                dois consomem os MESMOS `groups`/handlers computados acima. */}
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-48">Culto Data</TableHead>
+                    <TableHead>Escalação</TableHead>
+                    {canEdit ? (
+                      <TableHead className="w-32 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Checkbox
+                            checked={
+                              allSelected
+                                ? true
+                                : someSelected
+                                  ? 'indeterminate'
+                                  : false
+                            }
+                            onCheckedChange={toggleSelectAll}
+                            aria-label={
+                              allSelected
+                                ? 'Limpar seleção'
+                                : 'Selecionar todas as escalações'
+                            }
+                          />
+                          <button
+                            type="button"
+                            onClick={toggleSelectAll}
+                            className="text-xs font-medium text-muted underline-offset-2 transition-colors hover:text-ink hover:underline"
+                          >
+                            {allSelected ? 'Limpar' : 'Selecionar tudo'}
+                          </button>
+                        </div>
+                      </TableHead>
+                    ) : null}
+                  </TableRow>
+                </TableHeader>
+                {status === 'loading' ? (
+                  <ScheduleTableSkeleton />
+                ) : (
+                  <TableBody>
+                    {groups.map((group, groupIndex) => (
+                      <TableRow
+                        key={group.serviceDate}
+                        className={
+                          groupIndex % 2 === 1
+                            ? 'bg-subtle/50 hover:bg-subtle'
+                            : undefined
+                        }
+                      >
+                        <TableCell className="align-top font-medium text-ink">
+                          {formatServiceDate(group.serviceDate)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-2.5">
+                            {group.rows.map((assignment) => {
+                              const FunctionIcon =
+                                FUNCTION_ICONS[assignment.function]
+                              return (
+                                <div
+                                  key={assignment.id}
+                                  className="flex items-center gap-2.5"
                                 >
-                                  {initialsOf(assignment.userName)}
-                                </span>
-                                <span className="font-medium text-ink">
-                                  {assignment.userName}
-                                </span>
-                                {assignment.userRemoved ? (
                                   <span
-                                    title="Usuário removido — o nome exibido é um registro histórico da escala"
-                                    className="flex shrink-0 cursor-help items-center"
+                                    aria-hidden="true"
+                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-subtle text-xs font-semibold text-ink"
                                   >
-                                    <UserRoundX
-                                      size={16}
+                                    {initialsOf(assignment.userName)}
+                                  </span>
+                                  <span className="font-medium text-ink">
+                                    {assignment.userName}
+                                  </span>
+                                  {assignment.userRemoved ? (
+                                    <span
+                                      title="Usuário removido — o nome exibido é um registro histórico da escala"
+                                      className="flex shrink-0 cursor-help items-center"
+                                    >
+                                      <UserRoundX
+                                        size={16}
+                                        strokeWidth={1.75}
+                                        className="text-muted"
+                                        aria-hidden="true"
+                                      />
+                                    </span>
+                                  ) : null}
+                                  <Badge
+                                    className="rounded-full shadow-sm transition-colors"
+                                    style={{
+                                      backgroundColor: `${FUNCTION_ACCENT_COLORS[assignment.function]}1F`,
+                                      color:
+                                        FUNCTION_ACCENT_COLORS[
+                                          assignment.function
+                                        ],
+                                    }}
+                                  >
+                                    <FunctionIcon
+                                      size={14}
                                       strokeWidth={1.75}
-                                      className="text-muted"
+                                      className="mr-1 inline-block"
                                       aria-hidden="true"
                                     />
-                                  </span>
-                                ) : null}
-                                <Badge
-                                  className="rounded-full shadow-sm transition-colors"
-                                  style={{
-                                    backgroundColor: `${FUNCTION_ACCENT_COLORS[assignment.function]}1F`,
-                                    color:
-                                      FUNCTION_ACCENT_COLORS[
-                                        assignment.function
-                                      ],
-                                  }}
-                                >
-                                  <FunctionIcon
-                                    size={14}
-                                    strokeWidth={1.75}
-                                    className="mr-1 inline-block"
-                                    aria-hidden="true"
-                                  />
-                                  {FUNCTION_LABELS[assignment.function]}
-                                </Badge>
-                                <Badge
-                                  className="rounded-full shadow-sm transition-colors"
-                                  variant={
-                                    assignment.source === 'generated'
-                                      ? 'info'
+                                    {FUNCTION_LABELS[assignment.function]}
+                                  </Badge>
+                                  <Badge
+                                    className="rounded-full shadow-sm transition-colors"
+                                    variant={
+                                      assignment.source === 'generated'
+                                        ? 'info'
+                                        : assignment.source === 'imported'
+                                          ? 'warning'
+                                          : 'neutral'
+                                    }
+                                  >
+                                    {assignment.source === 'generated'
+                                      ? 'Gerado'
                                       : assignment.source === 'imported'
-                                        ? 'warning'
-                                        : 'neutral'
-                                  }
-                                >
-                                  {assignment.source === 'generated'
-                                    ? 'Gerado'
-                                    : assignment.source === 'imported'
-                                      ? 'Importado'
-                                      : 'Manual'}
-                                </Badge>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </TableCell>
-                      {canEdit ? (
-                        <TableCell>
-                          <div className="flex flex-col items-end gap-2.5">
-                            {group.rows.map((assignment) => (
-                              <div
-                                key={assignment.id}
-                                className="flex h-7 items-center gap-1.5"
-                              >
-                                <Checkbox
-                                  checked={selectedIds.has(assignment.id)}
-                                  onCheckedChange={() =>
-                                    toggleSelected(assignment.id)
-                                  }
-                                  aria-label={`Selecionar escalação de ${assignment.userName}`}
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => openEdit(assignment)}
-                                  aria-label="Editar escalação"
-                                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md"
-                                >
-                                  <Pencil
-                                    size={16}
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => requestDelete(assignment)}
-                                  aria-label="Excluir escalação"
-                                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md"
-                                >
-                                  <Trash2
-                                    size={16}
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                </button>
-                              </div>
-                            ))}
+                                        ? 'Importado'
+                                        : 'Manual'}
+                                  </Badge>
+                                </div>
+                              )
+                            })}
                           </div>
                         </TableCell>
-                      ) : null}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              )}
-            </Table>
+                        {canEdit ? (
+                          <TableCell>
+                            <div className="flex flex-col items-end gap-2.5">
+                              {group.rows.map((assignment) => (
+                                <div
+                                  key={assignment.id}
+                                  className="flex h-7 items-center gap-1.5"
+                                >
+                                  <Checkbox
+                                    checked={selectedIds.has(assignment.id)}
+                                    onCheckedChange={() =>
+                                      toggleSelected(assignment.id)
+                                    }
+                                    aria-label={`Selecionar escalação de ${assignment.userName}`}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => openEdit(assignment)}
+                                    aria-label="Editar escalação"
+                                    className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md"
+                                  >
+                                    <Pencil
+                                      size={16}
+                                      strokeWidth={1.75}
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => requestDelete(assignment)}
+                                    aria-label="Excluir escalação"
+                                    className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md"
+                                  >
+                                    <Trash2
+                                      size={16}
+                                      strokeWidth={1.75}
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                )}
+              </Table>
+            </div>
+
+            <div className="md:hidden">
+              <MidiaScheduleMobileList
+                groups={groups}
+                loading={status === 'loading'}
+                canEdit={canEdit}
+                selectedIds={selectedIds}
+                toggleSelected={toggleSelected}
+                allSelected={allSelected}
+                someSelected={someSelected}
+                toggleSelectAll={toggleSelectAll}
+                openEdit={openEdit}
+                requestDelete={requestDelete}
+              />
+            </div>
+
             {status === 'success' && assignments.length > 0 ? (
               <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3.5 text-sm font-medium text-ink">
                 <Users size={14} strokeWidth={1.75} aria-hidden="true" />
