@@ -30,7 +30,7 @@ export function TitheRevealList({ tithes }: TitheRevealListProps) {
 
   if (tithes.length === 0) {
     return (
-      <p className="py-4 text-sm text-muted dark:text-zinc-500">
+      <p className="py-4 text-sm text-muted">
         Nenhum dízimo lançado neste culto.
       </p>
     )
@@ -44,24 +44,22 @@ export function TitheRevealList({ tithes }: TitheRevealListProps) {
           return (
             <li
               key={tithe.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm transition hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
+              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm transition hover:shadow-md"
             >
               <div className="min-w-0 flex-1">
                 <span
                   className={
-                    'block truncate text-sm font-medium text-ink dark:text-zinc-100' +
+                    'block truncate text-sm font-medium text-ink' +
                     (isRevealed ? '' : ' select-none blur-sm')
                   }
                 >
                   {tithe.donorName}
                 </span>
                 {tithe.rol ? (
-                  <span className="text-xs text-muted dark:text-zinc-500">
-                    Rol {tithe.rol}
-                  </span>
+                  <span className="text-xs text-muted">Rol {tithe.rol}</span>
                 ) : null}
               </div>
-              <span className="text-sm font-medium tabular-nums text-ink dark:text-zinc-100">
+              <span className="text-sm font-medium tabular-nums text-ink">
                 {formatBRL(tithe.amount)}
               </span>
               <button
@@ -72,7 +70,7 @@ export function TitheRevealList({ tithes }: TitheRevealListProps) {
                     ? `Ocultar nome de ${tithe.donorName}`
                     : 'Revelar nome do dizimista'
                 }
-                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:bg-subtle hover:text-ink dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {isRevealed ? (
                   <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -85,7 +83,7 @@ export function TitheRevealList({ tithes }: TitheRevealListProps) {
         })}
       </ul>
       {tithes.length > 0 ? (
-        <div className="mt-1 flex items-center justify-between gap-3 border-t border-border pt-2 text-sm font-semibold text-ink dark:border-zinc-800 dark:text-zinc-50">
+        <div className="mt-1 flex items-center justify-between gap-3 border-t border-border pt-2 text-sm font-semibold text-ink">
           <span className="flex items-center gap-1.5">
             <Equal size={14} strokeWidth={1.75} aria-hidden="true" />
             Total

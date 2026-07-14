@@ -257,7 +257,7 @@ function DeltaIndicator({
   const delta = calculateDeltaPercent(current, previous)
   if (delta === null) {
     return (
-      <span className="rounded-full bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted dark:bg-zinc-800 dark:text-zinc-400">
+      <span className="rounded-full bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted">
         novo
       </span>
     )
@@ -268,8 +268,8 @@ function DeltaIndicator({
       className={
         'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold' +
         (isPositive
-          ? ' bg-success/10 text-success dark:bg-emerald-500/15 dark:text-emerald-400'
-          : ' bg-danger/10 text-danger dark:bg-rose-500/15 dark:text-rose-400')
+          ? ' bg-success/10 text-success'
+          : ' bg-danger/10 text-danger')
       }
     >
       {isPositive ? (
@@ -309,9 +309,9 @@ function ChartTooltipContent({
 }) {
   if (!active || items.length === 0) return null
   return (
-    <div className="min-w-[11rem] rounded-lg border border-border bg-white/95 px-3 py-2 shadow-lg backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/95">
+    <div className="min-w-[11rem] rounded-lg border border-border bg-surface/95 px-3 py-2 shadow-lg backdrop-blur-sm">
       {label ? (
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted dark:text-zinc-400">
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
           {label}
         </p>
       ) : null}
@@ -324,7 +324,7 @@ function ChartTooltipContent({
               key={`${item.name}-${index}`}
               className="flex items-center justify-between gap-3 text-xs"
             >
-              <span className="flex items-center gap-1.5 text-ink dark:text-zinc-300">
+              <span className="flex items-center gap-1.5 text-ink">
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: item.color }}
@@ -332,10 +332,10 @@ function ChartTooltipContent({
                 />
                 {item.name}
               </span>
-              <span className="whitespace-nowrap font-semibold tabular-nums text-ink dark:text-zinc-50">
+              <span className="whitespace-nowrap font-semibold tabular-nums text-ink">
                 {formatBRL(item.value)}
                 {percent !== null ? (
-                  <span className="ml-1 font-normal text-muted dark:text-zinc-400">
+                  <span className="ml-1 font-normal text-muted">
                     ({percent.toFixed(1)}%)
                   </span>
                 ) : null}
@@ -413,7 +413,7 @@ function KpiCard({
 }: KpiCardProps) {
   return (
     <Card
-      className="rounded-xl border-t-[3px] border-border shadow-sm transition hover:-translate-y-0.5 hover:shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
+      className="rounded-xl border-t-[3px] border-border shadow-sm transition hover:-translate-y-0.5 hover:shadow-2xl motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       style={{ borderTopColor: accentColor }}
     >
       <CardHeader className="flex-row items-start justify-between gap-2 pb-1">
@@ -424,7 +424,7 @@ function KpiCard({
           >
             <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
           </span>
-          <CardTitle className="text-sm font-medium text-muted dark:text-zinc-400">
+          <CardTitle className="text-sm font-medium text-muted">
             {title}
           </CardTitle>
         </div>
@@ -432,14 +432,14 @@ function KpiCard({
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xl font-bold tabular-nums text-ink dark:text-zinc-50">
+          <span className="text-xl font-bold tabular-nums text-ink">
             {valueLabel}
           </span>
           {delta ? (
             <DeltaIndicator current={delta.current} previous={delta.previous} />
           ) : null}
         </div>
-        <p className="mt-1 text-xs text-muted dark:text-zinc-500">{subtitle}</p>
+        <p className="mt-1 text-xs text-muted">{subtitle}</p>
         <KpiSparkline data={sparklineData} color={accentColor} />
       </CardContent>
     </Card>
@@ -465,18 +465,16 @@ function SectionCardHeader({
 }) {
   return (
     <CardHeader className="gap-0">
-      <div className="flex items-center gap-2 border-b border-border pb-3 dark:border-zinc-800">
+      <div className="flex items-center gap-2 border-b border-border pb-3">
         <span
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
           style={{ backgroundColor: `${accentColor}1F`, color: accentColor }}
         >
           <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
         </span>
-        <CardTitle className="text-ink dark:text-zinc-50">{title}</CardTitle>
+        <CardTitle className="text-ink">{title}</CardTitle>
       </div>
-      <CardDescription className="pt-2 dark:text-zinc-400">
-        {description}
-      </CardDescription>
+      <CardDescription className="pt-2">{description}</CardDescription>
     </CardHeader>
   )
 }
@@ -507,19 +505,17 @@ function TrendChartHeader({
   loading: boolean
 }) {
   return (
-    <div className="flex flex-col border-b border-border dark:border-zinc-800 sm:flex-row sm:items-stretch">
+    <div className="flex flex-col border-b border-border sm:flex-row sm:items-stretch">
       <div className="flex flex-1 flex-col justify-center gap-1 px-6 py-4">
-        <CardTitle className="text-ink dark:text-zinc-50">{title}</CardTitle>
-        <CardDescription className="dark:text-zinc-400">
-          {description}
-        </CardDescription>
+        <CardTitle className="text-ink">{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </div>
-      <div className="flex border-t border-border dark:border-zinc-800 sm:border-t-0">
+      <div className="flex border-t border-border sm:border-t-0">
         {loading
           ? stats.map((stat) => (
               <div
                 key={stat.label}
-                className="flex flex-1 flex-col justify-center gap-2 border-l border-border px-6 py-4 first:border-l-0 dark:border-zinc-800 sm:min-w-[9rem]"
+                className="flex flex-1 flex-col justify-center gap-2 border-l border-border px-6 py-4 first:border-l-0 sm:min-w-[9rem]"
               >
                 <Skeleton className="h-3 w-16" />
                 <Skeleton className="h-6 w-20" />
@@ -528,9 +524,9 @@ function TrendChartHeader({
           : stats.map((stat) => (
               <div
                 key={stat.label}
-                className="flex flex-1 flex-col justify-center gap-1 border-l border-border px-6 py-4 first:border-l-0 dark:border-zinc-800 sm:min-w-[9rem]"
+                className="flex flex-1 flex-col justify-center gap-1 border-l border-border px-6 py-4 first:border-l-0 sm:min-w-[9rem]"
               >
-                <span className="flex items-center gap-1.5 text-xs text-muted dark:text-zinc-500">
+                <span className="flex items-center gap-1.5 text-xs text-muted">
                   <stat.icon
                     size={12}
                     strokeWidth={1.75}
@@ -539,7 +535,7 @@ function TrendChartHeader({
                   />
                   {stat.label}
                 </span>
-                <span className="text-lg font-bold tabular-nums text-ink dark:text-zinc-50">
+                <span className="text-lg font-bold tabular-nums text-ink">
                   {stat.value}
                 </span>
               </div>
@@ -567,7 +563,7 @@ function DashboardSkeleton() {
         ))}
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <Card className="rounded-xl">
           <CardContent className="flex flex-col gap-2 pt-4">
             {Array.from({ length: 5 }).map((_, index) => (
               // eslint-disable-next-line react/no-array-index-key -- linhas de skeleton não têm identidade própria
@@ -575,7 +571,7 @@ function DashboardSkeleton() {
             ))}
           </CardContent>
         </Card>
-        <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <Card className="rounded-xl">
           <CardContent className="flex flex-col gap-2 pt-4">
             {Array.from({ length: 5 }).map((_, index) => (
               // eslint-disable-next-line react/no-array-index-key -- linhas de skeleton não têm identidade própria
@@ -584,18 +580,18 @@ function DashboardSkeleton() {
           </CardContent>
         </Card>
       </div>
-      <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+      <Card className="rounded-xl">
         <CardContent className="pt-4">
           <Skeleton className="h-64 w-full" />
         </CardContent>
       </Card>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <Card className="rounded-xl">
           <CardContent className="pt-4">
             <Skeleton className="h-64 w-full" />
           </CardContent>
         </Card>
-        <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <Card className="rounded-xl">
           <CardContent className="pt-4">
             <Skeleton className="h-64 w-full" />
           </CardContent>
@@ -623,8 +619,13 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
   // herdam `dark:` do Tailwind — são atributos SVG/inline style do próprio
   // Recharts, ver skill `shadcn-dashboard-conventions`).
   const theme = useThemeStore((state) => state.theme)
-  const chartAxisColor = theme === 'dark' ? '#A1A1AA' : '#52525B'
-  const chartGridColor = theme === 'dark' ? '#3F3F46' : '#E4E4E7'
+  // Slate (token --muted/--border, ver src/index.css) — eram valores zinc
+  // desatualizados da Fase 1, nunca migrados quando a Fase 2 recalibrou os
+  // tokens pra slate (mesma dívida já corrigida em
+  // modules/escalacoes/components/schedule-distribution-chart.tsx na Fase 4,
+  // fechada aqui na Fase 5 — ver specs/charts-and-metrics.md).
+  const chartAxisColor = theme === 'dark' ? '#94A3B8' : '#64748B' // --muted
+  const chartGridColor = theme === 'dark' ? '#1E293B' : '#E2E8F0' // --border
 
   const { month: comparedMonth, year: comparedYear } =
     comparisonMode === 'previous_year'
@@ -675,7 +676,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
 
   if (isError) {
     return (
-      <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+      <Card className="rounded-xl">
         <ErrorFallback
           title="Não foi possível carregar o dashboard"
           description="Ocorreu um erro ao buscar os dados financeiros do período. Tente novamente."
@@ -694,7 +695,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
 
   if (isEmpty) {
     return (
-      <Card className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900">
+      <Card className="rounded-xl">
         <EmptyState
           icon={Inbox}
           title="Nenhum lançamento neste período"
@@ -897,7 +898,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
           <SectionCardHeader
             icon={TrendingUp}
             accentColor={INCOME_ACCENT_COLOR}
@@ -907,20 +908,15 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           <CardContent>
             <Table>
               <TableHeader>
-                <TableRow className="dark:border-zinc-800">
-                  <TableHead className="dark:text-zinc-500">Entradas</TableHead>
-                  <TableHead className="text-right dark:text-zinc-500">
-                    Valor R$
-                  </TableHead>
+                <TableRow>
+                  <TableHead>Entradas</TableHead>
+                  <TableHead className="text-right">Valor R$</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {incomeLines.map((line) => (
-                  <TableRow
-                    key={line.label}
-                    className="dark:border-zinc-800 dark:hover:bg-zinc-800/50"
-                  >
-                    <TableCell className="text-ink dark:text-zinc-300">
+                  <TableRow key={line.label}>
+                    <TableCell className="text-ink">
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2 w-2 shrink-0 rounded-full"
@@ -932,17 +928,17 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                         {line.label}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right font-medium tabular-nums text-ink dark:text-zinc-50">
+                    <TableCell className="text-right font-medium tabular-nums text-ink">
                       {formatBRL(line.amount)}
                     </TableCell>
                   </TableRow>
                 ))}
-                <TableRow className="border-t-2 border-border font-semibold dark:border-zinc-700">
-                  <TableCell className="flex items-center gap-1.5 text-ink dark:text-zinc-50">
+                <TableRow className="border-t-2 border-border font-semibold">
+                  <TableCell className="flex items-center gap-1.5 text-ink">
                     <Equal size={14} strokeWidth={1.75} aria-hidden="true" />
                     Total
                   </TableCell>
-                  <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                  <TableCell className="text-right tabular-nums text-ink">
                     {formatBRL(
                       incomeLines.reduce((sum, line) => sum + line.amount, 0),
                     )}
@@ -951,18 +947,18 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
               </TableBody>
             </Table>
           </CardContent>
-          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink dark:border-zinc-800 dark:text-zinc-200">
+          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink">
             <TrendingUp
               size={14}
               strokeWidth={1.75}
-              className="text-success dark:text-emerald-400"
+              className="text-success"
               aria-hidden="true"
             />
             Total de entradas:{' '}
             {formatBRL(incomeLines.reduce((sum, line) => sum + line.amount, 0))}
           </CardFooter>
         </Card>
-        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
           <SectionCardHeader
             icon={TrendingDown}
             accentColor={EXPENSE_ACCENT_COLOR}
@@ -972,20 +968,15 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           <CardContent>
             <Table>
               <TableHeader>
-                <TableRow className="dark:border-zinc-800">
-                  <TableHead className="dark:text-zinc-500">Despesas</TableHead>
-                  <TableHead className="text-right dark:text-zinc-500">
-                    Valor R$
-                  </TableHead>
+                <TableRow>
+                  <TableHead>Despesas</TableHead>
+                  <TableHead className="text-right">Valor R$</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {totals.expenseLines.map((line, index) => (
-                  <TableRow
-                    key={line.label}
-                    className="dark:border-zinc-800 dark:hover:bg-zinc-800/50"
-                  >
-                    <TableCell className="text-ink dark:text-zinc-300">
+                  <TableRow key={line.label}>
+                    <TableCell className="text-ink">
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2 w-2 shrink-0 rounded-full"
@@ -1001,17 +992,17 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                         {line.label}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right font-medium tabular-nums text-ink dark:text-zinc-50">
+                    <TableCell className="text-right font-medium tabular-nums text-ink">
                       {formatBRL(line.amount)}
                     </TableCell>
                   </TableRow>
                 ))}
-                <TableRow className="border-t-2 border-border font-semibold dark:border-zinc-700">
-                  <TableCell className="flex items-center gap-1.5 text-ink dark:text-zinc-50">
+                <TableRow className="border-t-2 border-border font-semibold">
+                  <TableCell className="flex items-center gap-1.5 text-ink">
                     <Equal size={14} strokeWidth={1.75} aria-hidden="true" />
                     Total
                   </TableCell>
-                  <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                  <TableCell className="text-right tabular-nums text-ink">
                     {formatBRL(
                       totals.expenseLines.reduce(
                         (sum, line) => sum + line.amount,
@@ -1023,11 +1014,11 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
               </TableBody>
             </Table>
           </CardContent>
-          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink dark:border-zinc-800 dark:text-zinc-200">
+          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink">
             <TrendingDown
               size={14}
               strokeWidth={1.75}
-              className="text-danger dark:text-rose-400"
+              className="text-danger"
               aria-hidden="true"
             />
             Total de saídas:{' '}
@@ -1038,7 +1029,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         </Card>
       </div>
 
-      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
         <TrendChartHeader
           title="Entradas x Saídas — últimos 6 meses"
           description={
@@ -1088,7 +1079,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                   axisLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: 'rgba(113, 113, 122, 0.08)' }}
+                  cursor={{ fill: 'rgba(100, 116, 139, 0.08)' }}
                   content={(tooltipProps) => (
                     <ChartTooltipContent
                       active={tooltipProps.active}
@@ -1132,20 +1123,20 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           )}
         </CardContent>
         {trendInsight ? (
-          <CardFooter className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-3 dark:border-zinc-800">
-            <p className="flex items-center gap-1 text-sm font-medium text-ink dark:text-zinc-200">
+          <CardFooter className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-3">
+            <p className="flex items-center gap-1 text-sm font-medium text-ink">
               {trendInsight.isPositive ? (
                 <TrendingUp
                   size={14}
                   strokeWidth={1.75}
-                  className="text-success dark:text-emerald-400"
+                  className="text-success"
                   aria-hidden="true"
                 />
               ) : (
                 <TrendingDown
                   size={14}
                   strokeWidth={1.75}
-                  className="text-danger dark:text-rose-400"
+                  className="text-danger"
                   aria-hidden="true"
                 />
               )}
@@ -1153,10 +1144,10 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
               {Math.abs(trendInsight.delta).toFixed(1)}% nas entradas em relação
               ao mês anterior
             </p>
-            <span className="text-muted dark:text-zinc-600" aria-hidden="true">
+            <span className="text-muted" aria-hidden="true">
               •
             </span>
-            <p className="flex items-center gap-1 text-xs text-muted dark:text-zinc-500">
+            <p className="flex items-center gap-1 text-xs text-muted">
               <Calendar size={12} strokeWidth={1.75} aria-hidden="true" />
               {trend.points[0]?.label} – {trend.points.at(-1)?.label}
             </p>
@@ -1165,7 +1156,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
           <SectionCardHeader
             icon={PieChartIcon}
             accentColor={INCOME_ACCENT_COLOR}
@@ -1174,7 +1165,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           />
           <CardContent>
             {compositionData.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted dark:text-zinc-500">
+              <p className="py-10 text-center text-sm text-muted">
                 Sem dados de composição neste período.
               </p>
             ) : (
@@ -1208,14 +1199,14 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                             <tspan
                               x={cx}
                               dy="-0.4em"
-                              className="fill-ink text-base font-bold dark:fill-zinc-50"
+                              className="fill-ink text-base font-bold"
                             >
                               {formatBRL(totals.totalIncome)}
                             </tspan>
                             <tspan
                               x={cx}
                               dy="1.4em"
-                              className="fill-muted text-xs dark:fill-zinc-500"
+                              className="fill-muted text-xs"
                             >
                               Total
                             </tspan>
@@ -1253,7 +1244,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
           <SectionCardHeader
             icon={PieChartIcon}
             accentColor={EXPENSE_ACCENT_COLOR}
@@ -1267,7 +1258,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           />
           <CardContent>
             {expenseCompositionData.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted dark:text-zinc-500">
+              <p className="py-10 text-center text-sm text-muted">
                 Sem dados de composição neste período.
               </p>
             ) : (
@@ -1305,14 +1296,14 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                             <tspan
                               x={cx}
                               dy="-0.4em"
-                              className="fill-ink text-base font-bold dark:fill-zinc-50"
+                              className="fill-ink text-base font-bold"
                             >
                               {formatBRL(totals.totalExpenses)}
                             </tspan>
                             <tspan
                               x={cx}
                               dy="1.4em"
-                              className="fill-muted text-xs dark:fill-zinc-500"
+                              className="fill-muted text-xs"
                             >
                               Total
                             </tspan>
@@ -1351,7 +1342,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         </Card>
       </div>
 
-      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
         <SectionCardHeader
           icon={Receipt}
           accentColor={NEUTRAL_ACCENT_COLOR}
@@ -1366,58 +1357,45 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         />
         <CardContent>
           {recentServices.length === 0 ? (
-            <p className="py-4 text-sm text-muted dark:text-zinc-500">
+            <p className="py-4 text-sm text-muted">
               Nenhum culto lançado neste período.
             </p>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="dark:border-zinc-800">
-                  <TableHead className="dark:text-zinc-400">Data</TableHead>
-                  <TableHead className="text-right dark:text-zinc-400">
-                    Ofertas
-                  </TableHead>
-                  <TableHead className="text-right dark:text-zinc-400">
-                    Dízimos
-                  </TableHead>
-                  <TableHead className="text-right dark:text-zinc-400">
-                    Despesas
-                  </TableHead>
-                  <TableHead className="text-right dark:text-zinc-400">
-                    Líquido
-                  </TableHead>
+                <TableRow>
+                  <TableHead>Data</TableHead>
+                  <TableHead className="text-right">Ofertas</TableHead>
+                  <TableHead className="text-right">Dízimos</TableHead>
+                  <TableHead className="text-right">Despesas</TableHead>
+                  <TableHead className="text-right">Líquido</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {recentServices.map((service) => (
-                  <TableRow
-                    key={service.id}
-                    className="dark:border-zinc-800 dark:hover:bg-zinc-800/50"
-                  >
-                    <TableCell className="dark:text-zinc-300">
-                      {formatDateBR(service.serviceDate)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums dark:text-zinc-300">
+                  <TableRow key={service.id}>
+                    <TableCell>{formatDateBR(service.serviceDate)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {formatBRL(service.totalOfferings)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums dark:text-zinc-300">
+                    <TableCell className="text-right tabular-nums">
                       {formatBRL(service.totalTithes)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums dark:text-zinc-300">
+                    <TableCell className="text-right tabular-nums">
                       {formatBRL(service.totalExpenses)}
                     </TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums text-ink dark:text-zinc-50">
+                    <TableCell className="text-right font-semibold tabular-nums text-ink">
                       {formatBRL(service.netTotal)}
                     </TableCell>
                   </TableRow>
                 ))}
                 {recentServices.length > 0 ? (
-                  <TableRow className="border-t-2 border-border font-semibold dark:border-zinc-700">
-                    <TableCell className="flex items-center gap-1.5 text-ink dark:text-zinc-50">
+                  <TableRow className="border-t-2 border-border font-semibold">
+                    <TableCell className="flex items-center gap-1.5 text-ink">
                       <Equal size={14} strokeWidth={1.75} aria-hidden="true" />
                       Total
                     </TableCell>
-                    <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                    <TableCell className="text-right tabular-nums text-ink">
                       {formatBRL(
                         recentServices.reduce(
                           (sum, service) => sum + service.totalOfferings,
@@ -1425,7 +1403,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                         ),
                       )}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                    <TableCell className="text-right tabular-nums text-ink">
                       {formatBRL(
                         recentServices.reduce(
                           (sum, service) => sum + service.totalTithes,
@@ -1433,7 +1411,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                         ),
                       )}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                    <TableCell className="text-right tabular-nums text-ink">
                       {formatBRL(
                         recentServices.reduce(
                           (sum, service) => sum + service.totalExpenses,
@@ -1441,7 +1419,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
                         ),
                       )}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums text-ink dark:text-zinc-50">
+                    <TableCell className="text-right tabular-nums text-ink">
                       {formatBRL(
                         recentServices.reduce(
                           (sum, service) => sum + service.netTotal,
@@ -1456,7 +1434,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           )}
         </CardContent>
         {recentServices.length > 0 ? (
-          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink dark:border-zinc-800 dark:text-zinc-200">
+          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink">
             <Wallet size={14} strokeWidth={1.75} aria-hidden="true" />
             Total líquido no período mostrado:{' '}
             {formatBRL(
@@ -1469,7 +1447,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         ) : null}
       </Card>
 
-      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
         <SectionCardHeader
           icon={HandCoins}
           accentColor={INCOME_ACCENT_COLOR}
@@ -1484,7 +1462,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           {mostRecentService ? (
             <TitheRevealList tithes={mostRecentService.tithes} />
           ) : (
-            <p className="py-4 text-sm text-muted dark:text-zinc-500">
+            <p className="py-4 text-sm text-muted">
               Nenhum culto lançado neste período.
             </p>
           )}

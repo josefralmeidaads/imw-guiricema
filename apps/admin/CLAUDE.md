@@ -44,7 +44,15 @@ classe `dark` no `<html>` antes do React montar (evita flash de tema errado). Ve
 **Os tokens neutros/semânticos são CSS variables, não hex fixo:**
 `bg`, `surface`, `border`, `muted`, `subtle`, `success`, `warning`, `danger`, `info`, `ink` resolvem
 para `rgb(var(--x) / <alpha-value>)` em `tailwind.config.js`, com os canais RGB definidos em
-`src/index.css` (`:root` = light, `.dark` = dark). Isso significa que **qualquer componente que use
+`src/index.css` (`:root` = light, `.dark` = dark).
+
+> **Fase 2 do redesign shadcn.io (2026-07-13):** a base neutra foi recalibrada de zinc para **slate**
+> (tema "Blue" do preset) e a fonte trocada de **Inter para Roboto**. Foram adicionados, no MESMO
+> formato RGB-canais, os tokens `primary`/`primary-foreground`, `accent`/`accent-foreground`, `ring`,
+> `input`, `popover`/`popover-foreground`, `chart-1..5` e `sidebar-*` — **ainda não consumidos por
+> nenhuma tela** (disponíveis para as Fases 3/4/5). Valores finais em `specs/design-system-audit.md`,
+> seção "Fase 2 — aplicado". No dark, o shell ainda usa literais `dark:bg-zinc-*` que a Fase 3
+> migrará para esses tokens. Isso significa que **qualquer componente que use
 `bg-surface`, `text-ink`, `border-border`, `bg-subtle`, `text-muted`, `bg-bg` já herda o tema ativo
 automaticamente** — não precisa (e não deve) adicionar `dark:bg-zinc-900`/`dark:text-zinc-50`/etc.
 manualmente ao lado desses tokens.

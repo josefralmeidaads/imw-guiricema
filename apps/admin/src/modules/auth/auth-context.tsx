@@ -1,5 +1,6 @@
 import type { LoginDto, RegisterUserDto, UserRole } from '@imw/shared'
 import { toast } from '@imw/ui-kit'
+import { startAuthentication } from '@simplewebauthn/browser'
 import {
   createContext,
   type ReactNode,
@@ -16,6 +17,10 @@ import {
   setAccessTokenGetter,
   setSessionHandlers,
 } from '../../lib/api-client'
+import {
+  fetchWebauthnAuthenticationOptions,
+  verifyWebauthnAuthentication,
+} from './webauthn-api'
 
 export interface AuthUser {
   id: string
@@ -42,6 +47,8 @@ interface AuthContextValue {
   login: (credentials: LoginDto) => Promise<void>
   registerLocal: (data: RegisterUserDto) => Promise<void>
   loginWithGoogle: (idToken: string) => Promise<void>
+  /** Login biométrico (WebAuthn/Passkeys) — ver specs/webauthn-biometric-login.md e a skill webauthn-passkeys. Nunca substitui login/loginWithGoogle, é mais uma opção. */
+  loginWithWebauthn: (email: string) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -150,6 +157,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('authenticated')
   }, [])
 
+  // Login biométrico (WebAuthn/Passkeys) — ver
+  // specs/webauthn-biometric-login.md e a skill webauthn-passkeys. Mesmos 3
+  // passos documentados na spec: challenge -> startAuthentication (aciona o
+  // prompt nativo, digital/Face ID/Windows Hello) -> verify, terminando no
+  // MESMO setUser/setAccessToken/setStatus de login/loginWithGoogle acima —
+  // nunca duplicar essa lógica de sessão.
+  const loginWithWebauthn = useCallback(async (email: string) => {
+    const options = await fetchWebauthnAuthenticationOptions(email)
+    const response = await startAuthentication({ optionsJSON: options })
+    const data = await verifyWebauthnAuthentication(email, response)
+    setUser(data.user)
+    setAccessToken(data.accessToken)
+    setStatus('authenticated')
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await apiClient.post('/auth/logout')
@@ -171,9 +193,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       registerLocal,
       loginWithGoogle,
+      loginWithWebauthn,
       logout,
     }),
-    [user, accessToken, status, login, registerLocal, loginWithGoogle, logout],
+    [
+      user,
+      accessToken,
+      status,
+      login,
+      registerLocal,
+      loginWithGoogle,
+      loginWithWebauthn,
+      logout,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

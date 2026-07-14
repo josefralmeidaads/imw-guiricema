@@ -44,7 +44,7 @@ export const AlertDialogContent = forwardRef<
     <AlertDialogPrimitive.Content
       ref={ref}
       className={cn(
-        'border-border bg-surface fixed top-1/2 left-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-md border p-6 shadow-lg focus:outline-none',
+        'border-border bg-surface fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-md border p-6 shadow-lg focus:outline-none',
         'data-[state=open]:animate-dialog-show data-[state=closed]:animate-dialog-hide',
         className,
       )}

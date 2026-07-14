@@ -1,0 +1,132 @@
+import {
+  CalendarDays,
+  FileText,
+  LayoutDashboard,
+  Mic2,
+  Projector,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+
+import { useAuth } from '../../../modules/auth/auth-context'
+import { useSidebarCollapsed } from './sidebar-context'
+import { SidebarNavGroup } from './sidebar-nav-group'
+import { SidebarNavItem } from './sidebar-nav-item'
+
+/**
+ * Seção rotulada do sidebar (Fase 3 do redesign — brief shadcn.io). O `label`
+ * (`text-xs uppercase text-muted`) é puramente visual e some quando o sidebar
+ * está colapsado (só ícones). Quando `label` é omitido, a seção agrupa os
+ * filhos sem cabeçalho de texto — usado pela seção Escalações, cujo próprio
+ * `SidebarNavGroup` (cabeçalho "Escalações" + chevron) já serve de rótulo,
+ * evitando o texto redundante "ESCALAÇÕES / Escalações" empilhado.
+ */
+function SidebarSection({
+  label,
+  children,
+}: {
+  label?: string
+  children: ReactNode
+}) {
+  const collapsed = useSidebarCollapsed()
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      {!collapsed && label ? (
+        <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted">
+          {label}
+        </p>
+      ) : null}
+      {children}
+    </div>
+  )
+}
+
+/**
+ * Navegação do sidebar reaproveitada pelo sidebar fixo (`dashboard-layout.tsx`)
+ * e pelo drawer mobile (`mobile-nav.tsx`) — RBAC em UM único lugar, então as
+ * duas superfícies mostram exatamente os mesmos itens por perfil.
+ *
+ * Fase 3: itens agrupados em seções rotuladas (Principal / Conteúdo / Gestão /
+ * Escalações / Administração). **A reorganização é puramente visual — a
+ * condicional de role de CADA item é idêntica à anterior** (mesmo `canSee*`
+ * que o `RoleGuard` aplica na rota). O rótulo de uma seção só aparece se ao
+ * menos um item dela é visível ao perfil (ex.: "Conteúdo" some para quem não é
+ * content_admin/super_admin), sem nunca mover um item para um perfil que não
+ * o tinha. Item "Financeiro" segue exclusivo de financial_manager/super_admin,
+ * "Usuários" de super_admin, e Escalações de
+ * content_admin/super_admin/user_music (ver apps/admin/CLAUDE.md, "RBAC").
+ */
+export function SidebarNav() {
+  const { user } = useAuth()
+
+  const canSeeConteudo =
+    user?.role === 'content_admin' || user?.role === 'super_admin'
+  const canSeeFinanceiro =
+    user?.role === 'financial_manager' || user?.role === 'super_admin'
+  const canSeeUsuarios = user?.role === 'super_admin'
+  const canSeeEscalacoes =
+    user?.role === 'content_admin' ||
+    user?.role === 'super_admin' ||
+    user?.role === 'user_music'
+  const canSeeGestao = canSeeFinanceiro || canSeeUsuarios
+
+  return (
+    <nav className="flex flex-1 flex-col gap-0.5">
+      <SidebarSection label="Principal">
+        <SidebarNavItem to="/" end icon={LayoutDashboard} label="Visão geral" />
+      </SidebarSection>
+
+      {canSeeConteudo ? (
+        <SidebarSection label="Conteúdo">
+          <SidebarNavItem
+            to="/conteudo"
+            icon={FileText}
+            label="Notícias & Eventos"
+          />
+        </SidebarSection>
+      ) : null}
+
+      {canSeeGestao ? (
+        <SidebarSection label="Gestão">
+          {canSeeFinanceiro ? (
+            <SidebarNavItem to="/financeiro" icon={Wallet} label="Financeiro" />
+          ) : null}
+          {canSeeUsuarios ? (
+            <SidebarNavItem to="/usuarios" icon={Users} label="Usuários" />
+          ) : null}
+        </SidebarSection>
+      ) : null}
+
+      {canSeeEscalacoes ? (
+        <SidebarSection>
+          <SidebarNavGroup
+            icon={CalendarDays}
+            label="Escalações"
+            matchPaths={['/escalacoes']}
+          >
+            <SidebarNavItem
+              to="/escalacoes/midia"
+              icon={Projector}
+              label="Mídia (Projeção / Stories)"
+            />
+            <SidebarNavItem
+              to="/escalacoes/louvor"
+              icon={Mic2}
+              label="Louvor (Vocal)"
+            />
+          </SidebarNavGroup>
+        </SidebarSection>
+      ) : null}
+
+      {/* Segurança (login biométrico/Passkeys) — visível a QUALQUER role
+          autenticado, sem checagem extra (cada pessoa só mexe nas próprias
+          credenciais, ver specs/webauthn-biometric-login.md). */}
+      <SidebarSection label="Administração">
+        <SidebarNavItem to="/seguranca" icon={ShieldCheck} label="Segurança" />
+      </SidebarSection>
+    </nav>
+  )
+}

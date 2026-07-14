@@ -6,6 +6,7 @@ import {
 } from '@imw/shared'
 import {
   Button,
+  Checkbox,
   Dropzone,
   Input,
   Label,
@@ -194,11 +195,11 @@ export function CarouselFormSheet({
             name="isActive"
             render={({ field }) => (
               <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={field.value}
-                  onChange={(event) => field.onChange(event.target.checked)}
-                  className="h-4 w-4 rounded-sm border-ink/30"
+                  onCheckedChange={(checked) =>
+                    field.onChange(checked === true)
+                  }
                 />
                 Ativo
               </label>
@@ -209,7 +210,7 @@ export function CarouselFormSheet({
             <button
               type="button"
               onClick={closeCarouselSheet}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Cancelar
             </button>

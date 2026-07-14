@@ -17,7 +17,7 @@ export function SidebarTrigger() {
       onClick={toggleCollapsed}
       aria-label={label}
       title={label}
-      className="flex shrink-0 items-center justify-center rounded-md p-1.5 text-muted transition-colors hover:bg-subtle hover:text-ink dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+      className="flex shrink-0 items-center justify-center rounded-lg p-2 text-muted transition-all duration-200 ease-in-out hover:bg-subtle hover:text-sidebar-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
     >
       {collapsed ? (
         <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden="true" />

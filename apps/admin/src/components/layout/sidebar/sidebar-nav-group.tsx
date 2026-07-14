@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
-import { useSidebarStore } from '../../../store/sidebar.store'
+import { useSidebarCollapsed } from './sidebar-context'
 
 interface SidebarNavGroupProps {
   icon: LucideIcon
@@ -33,7 +33,7 @@ export function SidebarNavGroup({
   matchPaths,
   children,
 }: SidebarNavGroupProps) {
-  const collapsed = useSidebarStore((state) => state.collapsed)
+  const collapsed = useSidebarCollapsed()
   const location = useLocation()
   const isActiveGroup = matchPaths.some((path) =>
     location.pathname.startsWith(path),
@@ -54,12 +54,19 @@ export function SidebarNavGroup({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           className={
-            'flex items-center gap-2.5 overflow-hidden rounded-md px-3 py-2 text-sm font-medium transition-colors' +
+            'relative flex items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-x-0' +
             (isActiveGroup
-              ? ' bg-subtle text-ink dark:bg-zinc-800 dark:text-zinc-50'
-              : ' text-muted hover:bg-subtle hover:text-ink dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50')
+              ? ' bg-subtle text-sidebar-foreground shadow-sm'
+              : ' text-muted hover:translate-x-0.5 hover:bg-subtle hover:text-sidebar-foreground')
           }
         >
+          <span
+            aria-hidden="true"
+            className={
+              'absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-sidebar-active transition-opacity duration-200' +
+              (isActiveGroup ? ' opacity-100' : ' opacity-0')
+            }
+          />
           <Icon
             size={20}
             strokeWidth={1.75}

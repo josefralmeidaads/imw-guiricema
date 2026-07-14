@@ -30,3 +30,23 @@ export interface RefreshToken {
   expiresAt: Date
   revoked: boolean
 }
+
+/**
+ * Login biométrico (WebAuthn/Passkeys) — ver specs/webauthn-biometric-login.md
+ * e a skill webauthn-passkeys. Cada credencial pertence a um usuário e a um
+ * dispositivo/navegador específico (um usuário pode ter várias).
+ * `credentialId`/`publicKey` são armazenados como string base64url (mesma
+ * representação usada por @simplewebauthn/server) — nunca reimplementar a
+ * codificação na mão fora do repositório de infra.
+ */
+export interface WebauthnCredential {
+  id: string
+  userId: string
+  credentialId: string
+  publicKey: string
+  signCount: number
+  transports: string[] | null
+  label: string
+  createdAt: Date
+  lastUsedAt: Date | null
+}

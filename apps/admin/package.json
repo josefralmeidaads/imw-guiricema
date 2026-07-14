@@ -17,6 +17,7 @@
     "@imw/shared": "workspace:*",
     "@imw/ui-kit": "workspace:*",
     "@reduxjs/toolkit": "^2.2.0",
+    "@simplewebauthn/browser": "^13.3.0",
     "axios": "^1.7.0",
     "class-variance-authority": "^0.7.0",
     "date-fns": "^3.6.0",

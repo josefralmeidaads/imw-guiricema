@@ -12,6 +12,7 @@ import {
   TabsTrigger,
 } from '@imw/ui-kit'
 
+import { Breadcrumbs } from '../../components/breadcrumbs'
 import { CultoFormSheet } from './components/culto-form-sheet'
 import { DashboardSection } from './components/dashboard-section'
 import { LancamentosSection } from './components/lancamentos-section'
@@ -74,6 +75,10 @@ export default function FinanceiroPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <Breadcrumbs
+        items={[{ label: 'Painel', href: '/' }, { label: 'Financeiro' }]}
+      />
+
       <MonthYearFilter />
 
       <Tabs

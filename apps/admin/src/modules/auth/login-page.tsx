@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { type LoginDto, loginSchema } from '@imw/shared'
 import axios from 'axios'
-import { LogIn, Mail } from 'lucide-react'
+import { Fingerprint, LogIn, Mail } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -20,6 +20,13 @@ import {
 import { AuthInput } from './components/input'
 import { AuthLabel } from './components/label'
 import { GoogleAuthButton } from './google-auth-button'
+import { useWebauthnAvailability } from './use-webauthn-availability'
+
+// window.PublicKeyCredential existe = o navegador suporta WebAuthn (ver
+// specs/webauthn-biometric-login.md, "Fluxo de login") — não há polyfill
+// nem fallback, é uma checagem de capacidade nativa do navegador.
+const supportsWebauthn =
+  typeof window !== 'undefined' && 'PublicKeyCredential' in window
 
 interface LoginRedirectState {
   from?: string
@@ -28,16 +35,22 @@ interface LoginRedirectState {
 }
 
 export function LoginPage() {
-  const { status, login } = useAuth()
+  const { status, login, loginWithWebauthn } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [formError, setFormError] = useState<string | null>(null)
+  const [isAuthenticatingWithBiometrics, setIsAuthenticatingWithBiometrics] =
+    useState(false)
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<LoginDto>({ resolver: zodResolver(loginSchema) })
+
+  const email = watch('email') ?? ''
+  const webauthnAvailable = useWebauthnAvailability(email, supportsWebauthn)
 
   const redirectState = location.state as LoginRedirectState | null
 
@@ -60,6 +73,23 @@ export function LoginPage() {
       }
     }
   })
+
+  // Método A MAIS, nunca substitui o formulário de senha (ver
+  // specs/webauthn-biometric-login.md e a skill webauthn-passkeys).
+  const handleWebauthnLogin = async (): Promise<void> => {
+    setFormError(null)
+    setIsAuthenticatingWithBiometrics(true)
+    try {
+      await loginWithWebauthn(email.trim())
+      navigate(redirectState?.from ?? '/', { replace: true })
+    } catch {
+      setFormError(
+        'Não foi possível entrar com biometria. Tente novamente ou use e-mail e senha.',
+      )
+    } finally {
+      setIsAuthenticatingWithBiometrics(false)
+    }
+  }
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 px-4">
@@ -134,6 +164,20 @@ export function LoginPage() {
               <LogIn size={18} strokeWidth={1.75} aria-hidden="true" />
               {isSubmitting ? 'Entrando…' : 'Entrar'}
             </AuthButton>
+
+            {webauthnAvailable ? (
+              <button
+                type="button"
+                disabled={isAuthenticatingWithBiometrics}
+                onClick={() => void handleWebauthnLogin()}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-50"
+              >
+                <Fingerprint size={18} strokeWidth={1.75} aria-hidden="true" />
+                {isAuthenticatingWithBiometrics
+                  ? 'Verificando…'
+                  : 'Entrar com biometria'}
+              </button>
+            ) : null}
           </form>
 
           <div className="my-4 flex items-center gap-3 text-xs uppercase tracking-wide text-white/40">

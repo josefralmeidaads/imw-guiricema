@@ -1,37 +1,14 @@
-import type { UserRole } from '@imw/shared'
-import {
-  CalendarDays,
-  FileText,
-  LayoutDashboard,
-  LogOut,
-  Mic2,
-  Projector,
-  Users,
-  Wallet,
-} from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../modules/auth/auth-context'
 import { useSidebarStore } from '../../store/sidebar.store'
+import { MobileNav } from './sidebar/mobile-nav'
 import { Sidebar } from './sidebar/sidebar'
-import { SidebarNavGroup } from './sidebar/sidebar-nav-group'
-import { SidebarNavItem } from './sidebar/sidebar-nav-item'
+import { SidebarNav } from './sidebar/sidebar-nav'
 import { SidebarTrigger } from './sidebar/sidebar-trigger'
+import { SidebarUserCard } from './sidebar/sidebar-user-card'
 import { ThemeToggle } from './theme-toggle'
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  content_admin: 'Admin de conteúdo',
-  financial_manager: 'Tesouraria',
-  super_admin: 'Super admin',
-  user_music: 'Mídia',
-}
-
-const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-  content_admin: 'Sem acesso ao módulo financeiro.',
-  financial_manager: 'Acesso ao módulo financeiro.',
-  super_admin: 'Acesso total ao sistema.',
-  user_music: 'Acesso só à escala de Mídia (Projeção/Stories).',
-}
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Visão geral',
@@ -40,13 +17,20 @@ const PAGE_TITLES: Record<string, string> = {
   '/usuarios': 'Usuários',
   '/escalacoes/midia': 'Escalações — Mídia',
   '/escalacoes/louvor': 'Escalações — Louvor',
+  '/seguranca': 'Segurança',
 }
 
 /**
- * Shell do dashboard: sidebar colapsável + topbar (ver
- * specs/admin-theme-toggle-sidebar.md). Item "Financeiro" só renderiza para
- * `financial_manager`/`super_admin` — a mesma regra que o `RoleGuard` aplica
- * na rota (ver .claude/skills/rbac-guard-checklist).
+ * Shell do dashboard: sidebar colapsável (`≥ md`) + drawer mobile (`< md`,
+ * `MobileNav`) + topbar. A condicional de role de cada item de menu vive em
+ * `SidebarNav` (reaproveitado pelo sidebar fixo e pelo drawer) — a mesma regra
+ * que o `RoleGuard` aplica na rota (ver .claude/skills/rbac-guard-checklist).
+ *
+ * Fase 3 do redesign (2026-07-13): (1) sidebar migrado para os tokens
+ * `sidebar-*` e o shell para tokens puros (`bg-bg`/`bg-surface`/
+ * `border-*`), removendo os literais `dark:bg-zinc-950/900/800` que venciam o
+ * token no dark (o "seam" da Fase 2); (2) nav agrupada em seções rotuladas
+ * (`SidebarNav`); (3) navegação mobile em drawer.
  */
 export function DashboardLayout() {
   const { user, logout } = useAuth()
@@ -54,15 +38,6 @@ export function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const canSeeConteudo =
-    user?.role === 'content_admin' || user?.role === 'super_admin'
-  const canSeeFinanceiro =
-    user?.role === 'financial_manager' || user?.role === 'super_admin'
-  const canSeeUsuarios = user?.role === 'super_admin'
-  const canSeeEscalacoes =
-    user?.role === 'content_admin' ||
-    user?.role === 'super_admin' ||
-    user?.role === 'user_music'
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Painel administrativo'
 
   const handleLogout = async (): Promise<void> => {
@@ -71,120 +46,61 @@ export function DashboardLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-bg dark:bg-zinc-950">
+    <div className="flex min-h-screen bg-bg">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:border-border focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Pular para o conteúdo
+      </a>
       <Sidebar>
         <div className="flex flex-col p-4">
-          <div className="mb-4 flex items-center justify-between gap-2 border-b border-border pb-4 dark:border-zinc-800">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-sidebar-border pb-4">
             <div
               className={
-                'overflow-hidden transition-[width,opacity] duration-300 ease-in-out' +
+                'overflow-hidden transition-[width,opacity] duration-300 ease-in-out motion-reduce:transition-none' +
                 (collapsed ? ' w-0 opacity-0' : ' w-auto opacity-100')
               }
             >
-              <p className="whitespace-nowrap text-sm font-bold text-ink dark:text-zinc-50">
+              <p className="whitespace-nowrap text-sm font-bold text-sidebar-foreground">
                 IMW Guiricema
               </p>
-              <p className="mt-0.5 whitespace-nowrap text-xs text-muted dark:text-zinc-400">
+              <p className="mt-0.5 whitespace-nowrap text-xs text-muted">
                 Painel administrativo
               </p>
             </div>
             <SidebarTrigger />
           </div>
 
-          <nav className="flex flex-1 flex-col gap-0.5">
-            <SidebarNavItem
-              to="/"
-              end
-              icon={LayoutDashboard}
-              label="Visão geral"
-            />
-
-            {canSeeConteudo ? (
-              <SidebarNavItem
-                to="/conteudo"
-                icon={FileText}
-                label="Notícias & Eventos"
-              />
-            ) : null}
-
-            {canSeeFinanceiro ? (
-              <SidebarNavItem
-                to="/financeiro"
-                icon={Wallet}
-                label="Financeiro"
-              />
-            ) : null}
-
-            {canSeeUsuarios ? (
-              <SidebarNavItem to="/usuarios" icon={Users} label="Usuários" />
-            ) : null}
-
-            {canSeeEscalacoes ? (
-              <SidebarNavGroup
-                icon={CalendarDays}
-                label="Escalações"
-                matchPaths={['/escalacoes']}
-              >
-                <SidebarNavItem
-                  to="/escalacoes/midia"
-                  icon={Projector}
-                  label="Mídia (Projeção / Stories)"
-                />
-                <SidebarNavItem
-                  to="/escalacoes/louvor"
-                  icon={Mic2}
-                  label="Louvor (Vocal)"
-                />
-              </SidebarNavGroup>
-            ) : null}
-          </nav>
-
-          {/* `user.role` é tipado como `UserRole | null` (ver auth-context.tsx),
-              mas quem chega até este layout já passou pelo RoleGuard, que
-              redireciona role: null para /pendente antes daqui — na prática
-              nunca é null neste ponto. Guard defensivo mesmo assim, só pra
-              satisfazer o tipo sem precisar de `Record<UserRole | null, ...>`. */}
-          {user?.role ? (
-            <div
-              className={
-                'mt-4 overflow-hidden rounded-md bg-subtle transition-[width,opacity,padding] duration-300 ease-in-out dark:bg-zinc-800' +
-                (collapsed ? ' w-0 p-0 opacity-0' : ' w-auto p-3 opacity-100')
-              }
-            >
-              <p className="whitespace-nowrap text-sm font-semibold text-ink dark:text-zinc-50">
-                {ROLE_LABELS[user.role]}
-              </p>
-              <p className="mt-1 whitespace-nowrap text-xs leading-relaxed text-muted dark:text-zinc-400">
-                {ROLE_DESCRIPTIONS[user.role]}
-              </p>
-            </div>
-          ) : null}
+          <SidebarNav />
+          <SidebarUserCard />
         </div>
       </Sidebar>
 
       <div className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-6 py-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-          <h1 className="text-base font-semibold text-ink dark:text-zinc-50">
-            {pageTitle}
-          </h1>
+        <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-4 py-3.5 md:px-6">
+          <div className="flex items-center gap-3">
+            <MobileNav />
+            <h1 className="text-base font-semibold text-ink">{pageTitle}</h1>
+          </div>
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <span className="text-sm text-muted dark:text-zinc-400">
+            <span className="hidden text-sm text-muted sm:inline">
               {user?.name}
             </span>
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:hover:bg-zinc-800"
+              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
-              Sair
+              <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-6">
+        <main id="main-content" role="main" className="flex-1 p-6">
           <Outlet />
         </main>
       </div>

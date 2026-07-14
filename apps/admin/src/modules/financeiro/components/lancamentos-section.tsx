@@ -28,6 +28,7 @@ import {
   FileText,
   Inbox,
   Pencil,
+  Plus,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -64,6 +65,25 @@ const ORIGIN_FILTER_LABELS: Record<OriginFilter, string> = {
   manual: 'Manual',
   imported: 'Planilha',
 }
+
+/** Classe compartilhada pelas ações secundárias da toolbar ("Importar
+ * planilha", "Relatório Mensal") — mesmo padrão de `TOOLBAR_BUTTON_CLASS` em
+ * `modules/escalacoes/components/midia-schedule-table.tsx` (Fase 4): mesma
+ * altura (`h-10`) e raio (`rounded-lg`) da ação primária, largura livre por
+ * conteúdo. "Lançamento de Culto" continua o `Button` do ui-kit (é a ação
+ * primária/mais frequente do módulo — um culto é lançado toda semana, um
+ * relatório mensal só uma vez por mês), recebendo `h-10` via className pra
+ * bater com a mesma altura das secundárias. */
+const TOOLBAR_BUTTON_CLASS =
+  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
+
+/** Ações de linha (exportar/editar/excluir) e navegação de página — mesma
+ * forma de `midia-schedule-table.tsx` (Fase 4): `h-7 w-7 rounded-md`, nunca
+ * mais o `h-8 w-8 rounded-sm` antigo. */
+const ICON_BUTTON_CLASS =
+  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-sm'
+const ICON_BUTTON_DANGER_CLASS =
+  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 /** Dispara o download de um blob via link temporário — padrão simples sem dependências extras. */
 function downloadBlob(blob: Blob, fileName: string): void {
@@ -210,20 +230,26 @@ export function LancamentosSection({
           <button
             type="button"
             onClick={openImportPanel}
-            className="flex items-center gap-2 rounded-sm border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+            className={TOOLBAR_BUTTON_CLASS}
           >
             <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
             Importar planilha
           </button>
-          <Button type="button" onClick={openCreateCulto}>
-            Lançamento de Culto
-          </Button>
+          <button
+            type="button"
+            onClick={openCreateRelatorio}
+            className={TOOLBAR_BUTTON_CLASS}
+          >
+            <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
+            Relatório Mensal
+          </button>
           <Button
             type="button"
-            variant="secondary"
-            onClick={openCreateRelatorio}
+            onClick={openCreateCulto}
+            className="h-10 rounded-lg px-4 py-0 shadow-sm"
           >
-            Relatório Mensal
+            <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
+            Lançamento de Culto
           </Button>
         </div>
       </div>
@@ -267,10 +293,8 @@ export function LancamentosSection({
             />
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2 border-b border-border p-4 dark:border-zinc-800">
-                <span className="text-sm font-medium text-ink dark:text-zinc-300">
-                  Origem
-                </span>
+              <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
+                <span className="text-sm font-medium text-ink">Origem</span>
                 <Select
                   value={cultoOriginFilter}
                   onValueChange={(value) =>
@@ -295,108 +319,227 @@ export function LancamentosSection({
                   </SelectContent>
                 </Select>
               </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Origem</TableHead>
-                    <TableHead className="text-right">Ofertas</TableHead>
-                    <TableHead className="text-right">Dízimos</TableHead>
-                    <TableHead className="text-right">Despesas</TableHead>
-                    <TableHead className="text-right">Líquido</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                {services.status === 'loading' ? (
-                  <CultosTableSkeleton />
-                ) : paginatedCultos.length === 0 ? (
-                  <TableBody>
+              {/* Desktop: tabela completa. Mobile (<md): cards empilhados —
+               * mesmo padrão de `MidiaScheduleMobileList` (Fase 4,
+               * modules/escalacoes), evitando uma tabela de 7 colunas com
+               * scroll horizontal ilegível em telas pequenas (ver
+               * specs/data-tables.md). */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell
-                        colSpan={7}
-                        className="py-8 text-center text-sm text-muted dark:text-zinc-500"
-                      >
-                        Nenhum culto encontrado para esta origem.
-                      </TableCell>
+                      <TableHead>Data</TableHead>
+                      <TableHead>Origem</TableHead>
+                      <TableHead className="text-right">Ofertas</TableHead>
+                      <TableHead className="text-right">Dízimos</TableHead>
+                      <TableHead className="text-right">Despesas</TableHead>
+                      <TableHead className="text-right">Líquido</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
-                  </TableBody>
+                  </TableHeader>
+                  {services.status === 'loading' ? (
+                    <CultosTableSkeleton />
+                  ) : paginatedCultos.length === 0 ? (
+                    <TableBody>
+                      <TableRow>
+                        <TableCell
+                          colSpan={7}
+                          className="py-8 text-center text-sm text-muted"
+                        >
+                          Nenhum culto encontrado para esta origem.
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  ) : (
+                    <TableBody>
+                      {paginatedCultos.map((service) => (
+                        <TableRow key={service.id}>
+                          <TableCell>
+                            {new Date(service.serviceDate).toLocaleDateString(
+                              'pt-BR',
+                              { timeZone: 'UTC' },
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={service.importJobId ? 'info' : 'neutral'}
+                            >
+                              {service.importJobId ? 'Planilha' : 'Manual'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatBRL(service.totalOfferings)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatBRL(service.totalTithes)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatBRL(service.totalExpenses)}
+                          </TableCell>
+                          <TableCell className="text-right font-semibold">
+                            {formatBRL(service.netTotal)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => void handleExportCulto(service)}
+                                aria-label="Exportar lançamento de culto para planilha"
+                                className={ICON_BUTTON_CLASS}
+                              >
+                                <Download
+                                  size={18}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openEditCulto(service)}
+                                aria-label="Editar lançamento de culto"
+                                className={ICON_BUTTON_CLASS}
+                              >
+                                <Pencil
+                                  size={18}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => requestDeleteCulto(service)}
+                                aria-label="Excluir lançamento de culto"
+                                className={ICON_BUTTON_DANGER_CLASS}
+                              >
+                                <Trash2
+                                  size={18}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  )}
+                </Table>
+              </div>
+
+              <div className="flex flex-col gap-3 p-4 md:hidden">
+                {services.status === 'loading' ? (
+                  Array.from({ length: 3 }).map((_, index) => (
+                    // eslint-disable-next-line react/no-array-index-key -- cards de skeleton não têm identidade própria
+                    <div
+                      key={index}
+                      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-5 w-16" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {Array.from({ length: 4 }).map((__, cellIndex) => (
+                          // eslint-disable-next-line react/no-array-index-key -- cards de skeleton não têm identidade própria
+                          <Skeleton key={cellIndex} className="h-8 w-full" />
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                ) : paginatedCultos.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted">
+                    Nenhum culto encontrado para esta origem.
+                  </p>
                 ) : (
-                  <TableBody>
-                    {paginatedCultos.map((service) => (
-                      <TableRow key={service.id}>
-                        <TableCell>
+                  paginatedCultos.map((service) => (
+                    <div
+                      key={service.id}
+                      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-ink">
                           {new Date(service.serviceDate).toLocaleDateString(
                             'pt-BR',
                             { timeZone: 'UTC' },
                           )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={service.importJobId ? 'info' : 'neutral'}
-                          >
-                            {service.importJobId ? 'Planilha' : 'Manual'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatBRL(service.totalOfferings)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatBRL(service.totalTithes)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatBRL(service.totalExpenses)}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">
-                          {formatBRL(service.netTotal)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => void handleExportCulto(service)}
-                              aria-label="Exportar lançamento de culto para planilha"
-                              className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
-                            >
-                              <Download
-                                size={18}
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openEditCulto(service)}
-                              aria-label="Editar lançamento de culto"
-                              className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
-                            >
-                              <Pencil
-                                size={18}
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => requestDeleteCulto(service)}
-                              aria-label="Excluir lançamento de culto"
-                              className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
-                            >
-                              <Trash2
-                                size={18}
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
+                        </span>
+                        <Badge
+                          variant={service.importJobId ? 'info' : 'neutral'}
+                        >
+                          {service.importJobId ? 'Planilha' : 'Manual'}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                        <div className="flex flex-col">
+                          <span className="text-xs text-muted">Ofertas</span>
+                          <span className="tabular-nums text-ink">
+                            {formatBRL(service.totalOfferings)}
+                          </span>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-xs text-muted">Dízimos</span>
+                          <span className="tabular-nums text-ink">
+                            {formatBRL(service.totalTithes)}
+                          </span>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-xs text-muted">Despesas</span>
+                          <span className="tabular-nums text-ink">
+                            {formatBRL(service.totalExpenses)}
+                          </span>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-xs text-muted">Líquido</span>
+                          <span className="font-semibold tabular-nums text-ink">
+                            {formatBRL(service.netTotal)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-1.5 border-t border-border pt-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleExportCulto(service)}
+                          aria-label="Exportar lançamento de culto para planilha"
+                          className={ICON_BUTTON_CLASS}
+                        >
+                          <Download
+                            size={18}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditCulto(service)}
+                          aria-label="Editar lançamento de culto"
+                          className={ICON_BUTTON_CLASS}
+                        >
+                          <Pencil
+                            size={18}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => requestDeleteCulto(service)}
+                          aria-label="Excluir lançamento de culto"
+                          className={ICON_BUTTON_DANGER_CLASS}
+                        >
+                          <Trash2
+                            size={18}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  ))
                 )}
-              </Table>
+              </div>
               {services.status === 'success' ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4 dark:border-zinc-800">
-                  <div className="flex items-center gap-2 text-sm text-muted dark:text-zinc-400">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4">
+                  <div className="flex items-center gap-2 text-sm text-muted">
                     <span>Linhas por página</span>
                     <Select
                       value={String(cultoPageSize)}
@@ -416,7 +559,7 @@ export function LancamentosSection({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-ink dark:text-zinc-300">
+                  <div className="flex items-center gap-3 text-sm text-ink">
                     <span>
                       Página {cultoCurrentPage} de {cultoTotalPages}
                     </span>
@@ -428,7 +571,7 @@ export function LancamentosSection({
                         }
                         disabled={cultoCurrentPage <= 1}
                         aria-label="Página anterior"
-                        className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        className={ICON_BUTTON_CLASS}
                       >
                         <ChevronLeft
                           size={18}
@@ -445,7 +588,7 @@ export function LancamentosSection({
                         }
                         disabled={cultoCurrentPage >= cultoTotalPages}
                         aria-label="Próxima página"
-                        className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        className={ICON_BUTTON_CLASS}
                       >
                         <ChevronRight
                           size={18}
@@ -491,116 +634,227 @@ export function LancamentosSection({
               }
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Mês/Ano</TableHead>
-                  <TableHead>Origem</TableHead>
-                  <TableHead className="text-right">Total Entradas</TableHead>
-                  <TableHead className="text-right">Total Saídas</TableHead>
-                  <TableHead className="text-right">Saldo Final</TableHead>
-                  <TableHead className="text-right">Cota</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell>
-                    {MONTHS[report.report.month - 1]}/{report.report.year}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        report.report.generatedFrom === 'manual'
-                          ? 'neutral'
-                          : 'info'
-                      }
-                    >
-                      {report.report.generatedFrom === 'manual'
-                        ? 'Manual'
-                        : report.report.generatedFrom === 'imported'
-                          ? 'Planilha'
-                          : 'Agregado dos cultos'}
-                    </Badge>
-                    {report.report.isStale ? (
-                      <Badge variant="warning" className="ml-1.5">
-                        Dessincronizado
-                      </Badge>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {formatBRL(report.report.totalIncome)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {formatBRL(report.report.totalExpenses)}
-                  </TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {formatBRL(report.report.finalBalance)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1.5">
+            <>
+              {/* Desktop: tabela. Mobile (<md): card único — mesmo raciocínio
+               * da tabela de Cultos acima (ver specs/data-tables.md). Só um
+               * relatório por período, mas as 7 colunas ainda não cabem numa
+               * tela de 320px sem scroll horizontal. */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mês/Ano</TableHead>
+                      <TableHead>Origem</TableHead>
+                      <TableHead className="text-right">
+                        Total Entradas
+                      </TableHead>
+                      <TableHead className="text-right">Total Saídas</TableHead>
+                      <TableHead className="text-right">Saldo Final</TableHead>
+                      <TableHead className="text-right">Cota</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>
+                        {MONTHS[report.report.month - 1]}/{report.report.year}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            report.report.generatedFrom === 'manual'
+                              ? 'neutral'
+                              : 'info'
+                          }
+                        >
+                          {report.report.generatedFrom === 'manual'
+                            ? 'Manual'
+                            : report.report.generatedFrom === 'imported'
+                              ? 'Planilha'
+                              : 'Agregado dos cultos'}
+                        </Badge>
+                        {report.report.isStale ? (
+                          <Badge variant="warning" className="ml-1.5">
+                            Dessincronizado
+                          </Badge>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatBRL(report.report.totalIncome)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatBRL(report.report.totalExpenses)}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold">
+                        {formatBRL(report.report.finalBalance)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Badge
+                            variant={
+                              report.report.budgetQuoteRate === 0.19
+                                ? 'warning'
+                                : 'neutral'
+                            }
+                          >
+                            {report.report.budgetQuoteRate * 100}%
+                          </Badge>
+                          {formatBRL(report.report.budgetQuoteAmount)}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (report.report)
+                                void handleExportRelatorio(report.report)
+                            }}
+                            aria-label="Exportar relatório mensal para planilha"
+                            className={ICON_BUTTON_CLASS}
+                          >
+                            <Download
+                              size={18}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              report.report && openEditRelatorio(report.report)
+                            }
+                            aria-label="Editar relatório mensal"
+                            className={ICON_BUTTON_CLASS}
+                          >
+                            <Pencil
+                              size={18}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              report.report &&
+                              requestDeleteRelatorio(report.report)
+                            }
+                            aria-label="Excluir relatório mensal"
+                            className={ICON_BUTTON_DANGER_CLASS}
+                          >
+                            <Trash2
+                              size={18}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+
+              <div className="p-4 md:hidden">
+                <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-ink">
+                      {MONTHS[report.report.month - 1]}/{report.report.year}
+                    </span>
+                    <div className="flex items-center gap-1.5">
                       <Badge
                         variant={
-                          report.report.budgetQuoteRate === 0.19
-                            ? 'warning'
-                            : 'neutral'
+                          report.report.generatedFrom === 'manual'
+                            ? 'neutral'
+                            : 'info'
                         }
                       >
-                        {report.report.budgetQuoteRate * 100}%
+                        {report.report.generatedFrom === 'manual'
+                          ? 'Manual'
+                          : report.report.generatedFrom === 'imported'
+                            ? 'Planilha'
+                            : 'Agregado dos cultos'}
                       </Badge>
-                      {formatBRL(report.report.budgetQuoteAmount)}
+                      {report.report.isStale ? (
+                        <Badge variant="warning">Dessincronizado</Badge>
+                      ) : null}
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (report.report)
-                            void handleExportRelatorio(report.report)
-                        }}
-                        aria-label="Exportar relatório mensal para planilha"
-                        className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
-                      >
-                        <Download
-                          size={18}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          report.report && openEditRelatorio(report.report)
-                        }
-                        aria-label="Editar relatório mensal"
-                        className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:bg-subtle"
-                      >
-                        <Pencil
-                          size={18}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          report.report && requestDeleteRelatorio(report.report)
-                        }
-                        aria-label="Excluir relatório mensal"
-                        className="flex h-8 w-8 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
-                      >
-                        <Trash2
-                          size={18}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                      </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                    <div className="flex flex-col">
+                      <span className="text-xs text-muted">Total Entradas</span>
+                      <span className="tabular-nums text-ink">
+                        {formatBRL(report.report.totalIncome)}
+                      </span>
                     </div>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+                    <div className="flex flex-col">
+                      <span className="text-xs text-muted">Total Saídas</span>
+                      <span className="tabular-nums text-ink">
+                        {formatBRL(report.report.totalExpenses)}
+                      </span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-xs text-muted">Saldo Final</span>
+                      <span className="font-semibold tabular-nums text-ink">
+                        {formatBRL(report.report.finalBalance)}
+                      </span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-xs text-muted">Cota</span>
+                      <span className="flex items-center gap-1.5 tabular-nums text-ink">
+                        <Badge
+                          variant={
+                            report.report.budgetQuoteRate === 0.19
+                              ? 'warning'
+                              : 'neutral'
+                          }
+                        >
+                          {report.report.budgetQuoteRate * 100}%
+                        </Badge>
+                        {formatBRL(report.report.budgetQuoteAmount)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-1.5 border-t border-border pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (report.report)
+                          void handleExportRelatorio(report.report)
+                      }}
+                      aria-label="Exportar relatório mensal para planilha"
+                      className={ICON_BUTTON_CLASS}
+                    >
+                      <Download
+                        size={18}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        report.report && openEditRelatorio(report.report)
+                      }
+                      aria-label="Editar relatório mensal"
+                      className={ICON_BUTTON_CLASS}
+                    >
+                      <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        report.report && requestDeleteRelatorio(report.report)
+                      }
+                      aria-label="Excluir relatório mensal"
+                      className={ICON_BUTTON_DANGER_CLASS}
+                    >
+                      <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
           )}
         </Card>
       )}

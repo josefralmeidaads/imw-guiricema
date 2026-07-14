@@ -32,6 +32,29 @@ module.exports = {
         danger: 'rgb(var(--danger) / <alpha-value>)',
         info: 'rgb(var(--info) / <alpha-value>)',
         ink: 'rgb(var(--ink) / <alpha-value>)', // texto principal
+        // --- Tokens adicionados na Fase 2 do redesign shadcn.io (tema "Blue") ---
+        // Mesmo padrão RGB-canais dos acima (habilita opacidade: bg-primary/15,
+        // ring-ring/40, etc.). Valores em src/index.css (:root/.dark). Ainda NÃO
+        // consumidos por nenhuma tela — só disponíveis: primary/accent/ring/input/
+        // popover para os componentes shadcn; chart-1..5 para gráficos (migração
+        // dos módulos é Fase 4/5); sidebar-* para o shell (migração é Fase 3).
+        primary: 'rgb(var(--primary) / <alpha-value>)',
+        'primary-foreground': 'rgb(var(--primary-foreground) / <alpha-value>)',
+        accent: 'rgb(var(--accent) / <alpha-value>)',
+        'accent-foreground': 'rgb(var(--accent-foreground) / <alpha-value>)',
+        ring: 'rgb(var(--ring) / <alpha-value>)',
+        input: 'rgb(var(--input) / <alpha-value>)',
+        popover: 'rgb(var(--popover) / <alpha-value>)',
+        'popover-foreground': 'rgb(var(--popover-foreground) / <alpha-value>)',
+        'chart-1': 'rgb(var(--chart-1) / <alpha-value>)',
+        'chart-2': 'rgb(var(--chart-2) / <alpha-value>)',
+        'chart-3': 'rgb(var(--chart-3) / <alpha-value>)',
+        'chart-4': 'rgb(var(--chart-4) / <alpha-value>)',
+        'chart-5': 'rgb(var(--chart-5) / <alpha-value>)',
+        'sidebar-background': 'rgb(var(--sidebar-background) / <alpha-value>)',
+        'sidebar-foreground': 'rgb(var(--sidebar-foreground) / <alpha-value>)',
+        'sidebar-active': 'rgb(var(--sidebar-active) / <alpha-value>)',
+        'sidebar-border': 'rgb(var(--sidebar-border) / <alpha-value>)',
         // O @imw/ui-kit é compartilhado entre site e admin: seus componentes
         // (Button, Badge, Card, Skeleton, EmptyState, ErrorFallback) referenciam
         // as classes `ink`/`gold`/`terracotta`/`parchment`/`sage` no CSS deles.
@@ -47,11 +70,14 @@ module.exports = {
         sage: '#16A34A', // reaproveita a cor de sucesso em Badge variant="sage"
       },
       fontFamily: {
-        // Admin usa só Inter — Fraunces/Space Mono são exclusivos da identidade
-        // visual do site público (ver apps/site/tailwind.config.js).
-        sans: ['"Inter"', 'sans-serif'],
-        display: ['"Inter"', 'sans-serif'],
-        mono: ['"Inter"', 'sans-serif'],
+        // Fase 2 do redesign shadcn.io: fonte trocada de Inter para Roboto
+        // (tema "Blue" do preset b1avsYXFi, decisão de identidade confirmada
+        // pelo usuário). Webfont carregado em index.html (pesos 400/500/600/700).
+        // Fraunces/Space Mono continuam exclusivos da identidade do site público
+        // (ver apps/site/tailwind.config.js) — a troca aqui é só do admin.
+        sans: ['"Roboto"', 'sans-serif'],
+        display: ['"Roboto"', 'sans-serif'],
+        mono: ['"Roboto"', 'sans-serif'],
       },
       // Animações de entrada/saída dos primitivos Radix novos do @imw/ui-kit
       // (Sheet, AlertDialog, Toast — ver Select/Tabs que não precisam de

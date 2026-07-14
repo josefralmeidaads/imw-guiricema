@@ -49,6 +49,7 @@ import {
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 
+import { Breadcrumbs } from '../../components/breadcrumbs'
 import { useAuth } from '../auth/auth-context'
 import { ChangePasswordSheet } from './components/change-password-sheet'
 import { CreateUserSheet } from './components/create-user-sheet'
@@ -93,6 +94,23 @@ const ROLE_ICONS: Record<UserRole, typeof ShieldCheck> = {
   financial_manager: HandCoins,
   user_music: Camera,
 }
+
+/** Ações de linha/card (editar, trocar senha, excluir/reativar, remover por
+ *  completo) — mesma forma usada em `midia-schedule-table.tsx` (Fase 4) e
+ *  `posts-section.tsx`/`lancamentos-section.tsx` (Fase 5): `h-7 w-7
+ *  rounded-md`, nunca mais o `h-10 w-10` antigo desta tela. */
+const ICON_BUTTON_CLASS =
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50'
+const ICON_BUTTON_DANGER_CLASS =
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-ink'
+const ICON_BUTTON_SUCCESS_CLASS =
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-success/40 hover:bg-success/10 hover:text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+/** "Remover por completo" fica com o fundo de perigo já visível (não só no
+ *  hover) — é a única ação irreversível da tela, precisa se distinguir das
+ *  demais mesmo em repouso (ver apps/admin/src/modules/users/CLAUDE.md,
+ *  "Dois botões de exclusão — não confundir visualmente"). */
+const ICON_BUTTON_DANGER_SOLID_CLASS =
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-danger/40 bg-danger/10 text-danger shadow-sm transition-all hover:bg-danger/20 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-danger/10'
 
 function formatLastLogin(iso: string | null): string {
   if (!iso) return 'Nunca acessou'
@@ -143,6 +161,187 @@ function SectionCardHeader({
   )
 }
 
+/** Avatar circular com iniciais — mesma forma no cabeçalho da linha (tabela
+ *  desktop) e no card mobile. */
+function UserAvatar({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-subtle text-xs font-semibold text-ink"
+    >
+      {initialsOf(name)}
+    </span>
+  )
+}
+
+function UserRoleBadges({ user }: { user: AdminUserDto }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {user.role === null ? (
+        <Badge variant="warning">
+          <Clock
+            size={14}
+            strokeWidth={1.75}
+            className="mr-1 inline-block"
+            aria-hidden="true"
+          />
+          Pendente
+        </Badge>
+      ) : (
+        <Badge
+          className="rounded-full"
+          style={{
+            backgroundColor: `${ROLE_ACCENT_COLORS[user.role]}1F`,
+            color: ROLE_ACCENT_COLORS[user.role],
+          }}
+        >
+          {(() => {
+            const RoleIcon = ROLE_ICONS[user.role]
+            return (
+              <RoleIcon
+                size={14}
+                strokeWidth={1.75}
+                className="mr-1 inline-block"
+                aria-hidden="true"
+              />
+            )
+          })()}
+          {ROLE_OPTIONS.find((option) => option.value === user.role)?.label ??
+            user.role}
+        </Badge>
+      )}
+      {!user.isActive ? (
+        <Badge variant="neutral">
+          <UserX
+            size={14}
+            strokeWidth={1.75}
+            className="mr-1 inline-block"
+            aria-hidden="true"
+          />
+          Inativo
+        </Badge>
+      ) : null}
+    </div>
+  )
+}
+
+interface UserRoleSelectProps {
+  user: AdminUserDto
+  isSelf: boolean
+  onRoleChange: (id: string, role: UserRole) => void
+  className?: string
+}
+
+function UserRoleSelect({
+  user,
+  isSelf,
+  onRoleChange,
+  className,
+}: UserRoleSelectProps) {
+  return (
+    <Select
+      value={user.role ?? ''}
+      onValueChange={(value) => onRoleChange(user.id, value as UserRole)}
+      disabled={isSelf}
+    >
+      <SelectTrigger
+        className={className}
+        aria-label={`Alterar perfil de ${user.name}`}
+      >
+        <SelectValue placeholder="Selecionar perfil" />
+      </SelectTrigger>
+      <SelectContent>
+        {ROLE_OPTIONS.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+interface UserRowIconActionsProps {
+  user: AdminUserDto
+  isSelf: boolean
+  onEdit: (user: AdminUserDto) => void
+  onChangePassword: (user: AdminUserDto) => void
+  onDelete: (user: AdminUserDto) => void
+  onReactivate: (id: string) => void
+  onHardDelete: (user: AdminUserDto) => void
+}
+
+/**
+ * Botões de ação por linha/card (editar contato, trocar senha, excluir ou
+ * reativar, remover por completo) — extraído porque é reusado, idêntico, na
+ * tabela desktop e no card mobile (Fase 5 do redesign shadcn.io). Os dois
+ * botões de exclusão continuam visualmente distintos (ver
+ * apps/admin/src/modules/users/CLAUDE.md): "Excluir" (reversível) só fica
+ * vermelho no hover, "Remover por completo" (irreversível) já nasce com o
+ * fundo de perigo visível.
+ */
+function UserRowIconActions({
+  user,
+  isSelf,
+  onEdit,
+  onChangePassword,
+  onDelete,
+  onReactivate,
+  onHardDelete,
+}: UserRowIconActionsProps) {
+  return (
+    <div className="flex flex-wrap justify-end gap-1.5">
+      <button
+        type="button"
+        onClick={() => onEdit(user)}
+        aria-label={`Editar contato de ${user.name}`}
+        className={ICON_BUTTON_CLASS}
+      >
+        <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => onChangePassword(user)}
+        aria-label={`Trocar senha de ${user.name}`}
+        disabled={isSelf}
+        className={ICON_BUTTON_CLASS}
+      >
+        <KeyRound size={18} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      {user.isActive ? (
+        <button
+          type="button"
+          onClick={() => onDelete(user)}
+          aria-label={`Excluir ${user.name}`}
+          disabled={isSelf}
+          className={ICON_BUTTON_DANGER_CLASS}
+        >
+          <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onReactivate(user.id)}
+          aria-label={`Reativar ${user.name}`}
+          className={ICON_BUTTON_SUCCESS_CLASS}
+        >
+          <RotateCcw size={18} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => onHardDelete(user)}
+        aria-label={`Remover ${user.name} por completo`}
+        title="Remover por completo (irreversível)"
+        disabled={isSelf}
+        className={ICON_BUTTON_DANGER_SOLID_CLASS}
+      >
+        <UserRoundX size={18} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
 function UsersTableSkeleton() {
   return (
     <TableBody>
@@ -168,11 +367,31 @@ function UsersTableSkeleton() {
             <Skeleton className="h-4 w-32" />
           </TableCell>
           <TableCell>
-            <Skeleton className="ml-auto h-8 w-40" />
+            <Skeleton className="ml-auto h-7 w-32" />
           </TableCell>
         </TableRow>
       ))}
     </TableBody>
+  )
+}
+
+function UsersMobileSkeletonList() {
+  return (
+    <>
+      {Array.from({ length: 4 }).map((_, index) => (
+        // eslint-disable-next-line react/no-array-index-key -- cards de skeleton não têm identidade própria
+        <div
+          key={index}
+          className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm"
+        >
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-40" />
+          </div>
+          <Skeleton className="h-5 w-20" />
+        </div>
+      ))}
+    </>
   )
 }
 
@@ -237,7 +456,11 @@ export function UsersPage() {
           : 'Nenhum usuário cadastrado ainda.'
 
   return (
-    <section className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
+      <Breadcrumbs
+        items={[{ label: 'Painel', href: '/' }, { label: 'Usuários' }]}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-ink">Usuários</h2>
@@ -249,7 +472,7 @@ export function UsersPage() {
         <Button
           type="button"
           onClick={() => setIsCreateSheetOpen(true)}
-          className="rounded-lg shadow-sm"
+          className="h-10 rounded-lg px-4 py-0 shadow-sm"
         >
           <UserPlus size={18} strokeWidth={1.75} aria-hidden="true" />
           Novo usuário
@@ -307,203 +530,149 @@ export function UsersPage() {
           />
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>E-mail</TableHead>
-                  <TableHead>Perfil</TableHead>
-                  <TableHead>Último acesso</TableHead>
-                  <TableHead>Telefone</TableHead>
-                  <TableHead className="text-right">Ação</TableHead>
-                </TableRow>
-              </TableHeader>
-              {status === 'loading' ? (
-                <UsersTableSkeleton />
-              ) : (
-                <TableBody>
-                  {users.map((user) => {
-                    const RoleIcon = user.role ? ROLE_ICONS[user.role] : null
-                    return (
-                      <TableRow key={user.id}>
-                        <TableCell className="font-medium text-ink">
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              aria-hidden="true"
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-subtle text-xs font-semibold text-ink"
-                            >
-                              {initialsOf(user.name)}
-                            </span>
-                            {user.name}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-muted">
-                          {user.email}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {user.role === null ? (
-                              <Badge variant="warning">
-                                <Clock
-                                  size={14}
-                                  strokeWidth={1.75}
-                                  className="mr-1 inline-block"
-                                  aria-hidden="true"
-                                />
-                                Pendente
-                              </Badge>
-                            ) : (
-                              <Badge
-                                className="rounded-full"
-                                style={{
-                                  backgroundColor: `${ROLE_ACCENT_COLORS[user.role]}1F`,
-                                  color: ROLE_ACCENT_COLORS[user.role],
-                                }}
-                              >
-                                {RoleIcon ? (
-                                  <RoleIcon
-                                    size={14}
-                                    strokeWidth={1.75}
-                                    className="mr-1 inline-block"
-                                    aria-hidden="true"
-                                  />
-                                ) : null}
-                                {ROLE_OPTIONS.find(
-                                  (option) => option.value === user.role,
-                                )?.label ?? user.role}
-                              </Badge>
-                            )}
-                            {!user.isActive ? (
-                              <Badge variant="neutral">
-                                <UserX
-                                  size={14}
-                                  strokeWidth={1.75}
-                                  className="mr-1 inline-block"
-                                  aria-hidden="true"
-                                />
-                                Inativo
-                              </Badge>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-muted">
-                          {formatLastLogin(user.lastLoginAt)}
-                        </TableCell>
-                        <TableCell className="text-muted">
-                          {user.phone ? e164ToPhoneInput(user.phone) : '—'}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-2">
-                            <Select
-                              value={user.role ?? ''}
-                              onValueChange={(value) =>
-                                handleRoleChange(user.id, value as UserRole)
-                              }
-                              disabled={user.id === loggedInUser?.id}
-                            >
-                              <SelectTrigger
+            {/* Desktop: tabela completa. Mobile (<md): cards empilhados —
+             * mesmo padrão de `posts-section.tsx`/`lancamentos-section.tsx`
+             * (Fase 5) e `MidiaScheduleMobileList` (Fase 4), evitando uma
+             * tabela de 6 colunas com scroll horizontal ilegível em telas
+             * pequenas (ver specs/data-tables.md). */}
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nome</TableHead>
+                    <TableHead>E-mail</TableHead>
+                    <TableHead>Perfil</TableHead>
+                    <TableHead>Último acesso</TableHead>
+                    <TableHead>Telefone</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                {status === 'loading' ? (
+                  <UsersTableSkeleton />
+                ) : (
+                  <TableBody>
+                    {users.map((user) => {
+                      const isSelf = user.id === loggedInUser?.id
+                      return (
+                        <TableRow key={user.id}>
+                          <TableCell className="font-medium text-ink">
+                            <div className="flex items-center gap-2.5">
+                              <UserAvatar name={user.name} />
+                              {user.name}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-muted">
+                            {user.email}
+                          </TableCell>
+                          <TableCell>
+                            <UserRoleBadges user={user} />
+                          </TableCell>
+                          <TableCell className="text-muted">
+                            {formatLastLogin(user.lastLoginAt)}
+                          </TableCell>
+                          <TableCell className="text-muted">
+                            {user.phone ? e164ToPhoneInput(user.phone) : '—'}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-end gap-2">
+                              <UserRoleSelect
+                                user={user}
+                                isSelf={isSelf}
+                                onRoleChange={handleRoleChange}
                                 className="w-44"
-                                aria-label={`Alterar perfil de ${user.name}`}
-                              >
-                                <SelectValue placeholder="Selecionar perfil" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {ROLE_OPTIONS.map((option) => (
-                                  <SelectItem
-                                    key={option.value}
-                                    value={option.value}
-                                  >
-                                    {option.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <button
-                              type="button"
-                              onClick={() => setEditingUser(user)}
-                              aria-label={`Editar contato de ${user.name}`}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md"
-                            >
-                              <Pencil
-                                size={18}
-                                strokeWidth={1.75}
-                                aria-hidden="true"
                               />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPasswordUser(user)}
-                              aria-label={`Trocar senha de ${user.name}`}
-                              disabled={user.id === loggedInUser?.id}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              <KeyRound
-                                size={18}
-                                strokeWidth={1.75}
-                                aria-hidden="true"
+                              <UserRowIconActions
+                                user={user}
+                                isSelf={isSelf}
+                                onEdit={setEditingUser}
+                                onChangePassword={setPasswordUser}
+                                onDelete={setUserToDelete}
+                                onReactivate={handleReactivate}
+                                onHardDelete={setUserToHardDelete}
                               />
-                            </button>
-                            {user.isActive ? (
-                              <button
-                                type="button"
-                                onClick={() => setUserToDelete(user)}
-                                aria-label={`Excluir ${user.name}`}
-                                disabled={user.id === loggedInUser?.id}
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-ink"
-                              >
-                                <Trash2
-                                  size={18}
-                                  strokeWidth={1.75}
-                                  aria-hidden="true"
-                                />
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleReactivate(user.id)}
-                                aria-label={`Reativar ${user.name}`}
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-success/40 hover:bg-success/10 hover:text-success"
-                              >
-                                <RotateCcw
-                                  size={18}
-                                  strokeWidth={1.75}
-                                  aria-hidden="true"
-                                />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setUserToHardDelete(user)}
-                              aria-label={`Remover ${user.name} por completo`}
-                              title="Remover por completo (irreversível)"
-                              disabled={user.id === loggedInUser?.id}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-danger/40 bg-danger/10 text-danger shadow-sm transition-all hover:bg-danger/20 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-danger/10"
-                            >
-                              <UserRoundX
-                                size={18}
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                )}
+              </Table>
+            </div>
+
+            <div className="flex flex-col gap-3 p-4 md:hidden">
+              {status === 'loading' ? (
+                <UsersMobileSkeletonList />
+              ) : (
+                users.map((user) => {
+                  const isSelf = user.id === loggedInUser?.id
+                  return (
+                    <div
+                      key={user.id}
+                      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <UserAvatar name={user.name} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-ink">
+                            {user.name}
+                          </p>
+                          <p className="truncate text-sm text-muted">
+                            {user.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      <UserRoleBadges user={user} />
+
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                        <div className="flex flex-col">
+                          <span className="text-xs text-muted">
+                            Último acesso
+                          </span>
+                          <span className="text-ink">
+                            {formatLastLogin(user.lastLoginAt)}
+                          </span>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-xs text-muted">Telefone</span>
+                          <span className="text-ink">
+                            {user.phone ? e164ToPhoneInput(user.phone) : '—'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2 border-t border-border pt-2">
+                        <UserRoleSelect
+                          user={user}
+                          isSelf={isSelf}
+                          onRoleChange={handleRoleChange}
+                        />
+                        <UserRowIconActions
+                          user={user}
+                          isSelf={isSelf}
+                          onEdit={setEditingUser}
+                          onChangePassword={setPasswordUser}
+                          onDelete={setUserToDelete}
+                          onReactivate={handleReactivate}
+                          onHardDelete={setUserToHardDelete}
+                        />
+                      </div>
+                    </div>
+                  )
+                })
               )}
-            </Table>
-            {status === 'success' && users.length > 0 ? (
-              <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink">
-                <UserCheck size={14} strokeWidth={1.75} aria-hidden="true" />
-                {activeCount} usuário(s) ativo(s)
-                {inactiveCount > 0
-                  ? `, ${inactiveCount} inativo(s)`
-                  : ''} de {users.length} no total.
-              </CardFooter>
-            ) : null}
+            </div>
           </>
         )}
+        {status === 'success' && users.length > 0 ? (
+          <CardFooter className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-medium text-ink">
+            <UserCheck size={14} strokeWidth={1.75} aria-hidden="true" />
+            {activeCount} usuário(s) ativo(s)
+            {inactiveCount > 0 ? `, ${inactiveCount} inativo(s)` : ''} de{' '}
+            {users.length} no total.
+          </CardFooter>
+        ) : null}
       </Card>
 
       <AlertDialog
@@ -529,6 +698,6 @@ export function UsersPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </div>
   )
 }

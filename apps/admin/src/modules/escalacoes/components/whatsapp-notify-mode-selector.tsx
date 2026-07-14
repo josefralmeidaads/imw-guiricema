@@ -152,7 +152,7 @@ export function WhatsAppNotifyModeSelector({
               aria-pressed={active}
               onClick={() => onModeChange(option.value)}
               className={cn(
-                'flex flex-col items-start gap-2 rounded-xl border px-5 py-4 text-left transition-colors',
+                'flex flex-col items-start gap-2 rounded-xl border px-5 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 active
                   ? 'border-info/50 bg-info/10 text-ink'
                   : 'border-border bg-surface text-ink hover:bg-subtle',
@@ -233,7 +233,7 @@ export function WhatsAppNotifyModeSelector({
                   aria-pressed={active}
                   onClick={() => onAttachmentFormatChange?.(option.value)}
                   className={cn(
-                    'rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors',
+                    'rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     active
                       ? 'border-info/50 bg-info/10 text-ink'
                       : 'border-border bg-surface text-ink hover:bg-subtle',

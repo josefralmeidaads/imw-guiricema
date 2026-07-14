@@ -19,6 +19,7 @@ import { SchedulePersonCapabilityEntity } from './entities/schedule-person-capab
 import { ServiceExpenseEntity } from './entities/service-expense.entity'
 import { TitheEntryEntity } from './entities/tithe-entry.entity'
 import { UserEntity } from './entities/user.entity'
+import { WebauthnCredentialEntity } from './entities/webauthn-credential.entity'
 import { WorshipServiceEntity } from './entities/worship-service.entity'
 import { CreateFinanceiroTables1700000000000 } from './migrations/1700000000000-CreateFinanceiroTables'
 import { CreateCoreTables1700000000001 } from './migrations/1700000000001-CreateCoreTables'
@@ -31,6 +32,7 @@ import { CreateScheduleAssignmentTable1700000000007 } from './migrations/1700000
 import { CreateSchedulePersonCapabilityTable1700000000008 } from './migrations/1700000000008-CreateSchedulePersonCapabilityTable'
 import { AddPhoneAndGenderToUser1700000000009 } from './migrations/1700000000009-AddPhoneAndGenderToUser'
 import { AddDeletedAtToUser1700000000010 } from './migrations/1700000000010-AddDeletedAtToUser'
+import { CreateWebauthnCredentialTable1700000000011 } from './migrations/1700000000011-CreateWebauthnCredentialTable'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -71,6 +73,7 @@ export const AppDataSource = new DataSource({
     AnalyticsSummaryEntity,
     ScheduleAssignmentEntity,
     SchedulePersonCapabilityEntity,
+    WebauthnCredentialEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -84,5 +87,6 @@ export const AppDataSource = new DataSource({
     CreateSchedulePersonCapabilityTable1700000000008,
     AddPhoneAndGenderToUser1700000000009,
     AddDeletedAtToUser1700000000010,
+    CreateWebauthnCredentialTable1700000000011,
   ],
 })

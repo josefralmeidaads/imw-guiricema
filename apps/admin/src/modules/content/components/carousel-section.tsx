@@ -9,11 +9,12 @@ import {
   AlertDialogTitle,
   Button,
   Card,
+  Checkbox,
   EmptyState,
   ErrorFallback,
   Skeleton,
 } from '@imw/ui-kit'
-import { GripVertical, ImageOff, Plus, Trash2 } from 'lucide-react'
+import { GripVertical, ImageOff, Pencil, Plus, Trash2 } from 'lucide-react'
 import { type DragEvent, useEffect, useState } from 'react'
 
 import type { UseCarouselImagesResult } from '../hooks/use-carousel-images'
@@ -22,6 +23,14 @@ import { buildReorderPayload } from '../lib/reorder'
 import { useContentUiStore } from '../store'
 import type { CarouselImageDto } from '../types'
 import { CarouselFormSheet } from './carousel-form-sheet'
+
+/** Ações de linha (editar/remover) — mesma forma usada em
+ * `midia-schedule-table.tsx` (Fase 4) e `lancamentos-section.tsx`/
+ * `posts-section.tsx` (Fase 5): `h-7 w-7 rounded-md`. */
+const ICON_BUTTON_CLASS =
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const ICON_BUTTON_DANGER_CLASS =
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function CarouselItemMeta({
   item,
@@ -57,7 +66,7 @@ function CarouselListSkeleton() {
         // eslint-disable-next-line react/no-array-index-key -- linhas de skeleton não têm identidade própria
         <div
           key={index}
-          className="flex items-center gap-3 rounded-md border border-border p-3"
+          className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm"
         >
           <Skeleton className="h-4 w-4" />
           <Skeleton className="h-11 w-16 rounded-md" />
@@ -145,7 +154,7 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
   }
 
   return (
-    <section className="mt-9 flex flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-ink">Carousel da home</h2>
@@ -153,7 +162,11 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
             Arraste para reordenar as imagens exibidas no carousel público.
           </p>
         </div>
-        <Button type="button" onClick={openCreateCarouselImage}>
+        <Button
+          type="button"
+          onClick={openCreateCarouselImage}
+          className="h-10 rounded-lg px-4 py-0 shadow-sm"
+        >
           <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
           Adicionar imagem
         </Button>
@@ -181,7 +194,7 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
             }
           />
         ) : (
-          <div className="flex flex-col gap-2 p-4">
+          <div className="flex flex-col gap-2.5 p-4">
             {localItems.map((item, index) => (
               <div
                 key={item.id}
@@ -191,58 +204,75 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
                 onDrop={(event) => event.preventDefault()}
                 onDragEnd={handleDragEnd}
                 className={
-                  'flex cursor-grab items-center gap-3 rounded-md border border-border bg-surface p-3 active:cursor-grabbing' +
+                  'flex cursor-grab flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm active:cursor-grabbing sm:flex-row sm:items-center' +
                   (draggingId === item.id ? ' opacity-40' : '')
                 }
               >
-                <span
-                  className="font-mono text-xs text-muted"
-                  aria-hidden="true"
-                >
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <GripVertical
-                  size={16}
-                  strokeWidth={1.75}
-                  className="text-muted/70"
-                  aria-hidden="true"
-                />
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt=""
-                    className="h-11 w-16 flex-shrink-0 rounded-md object-cover"
+                {/* Grupo "mídia": ordem + handle de arrastar + miniatura +
+                 * meta — empilha em coluna única em telas < sm; permanece
+                 * inline a partir daí. */}
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span
+                    className="shrink-0 font-mono text-xs text-muted"
+                    aria-hidden="true"
+                  >
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <GripVertical
+                    size={16}
+                    strokeWidth={1.75}
+                    className="shrink-0 text-muted"
+                    aria-hidden="true"
                   />
-                ) : (
-                  <div className="h-11 w-16 flex-shrink-0 rounded-md bg-gradient-to-br from-info/50 to-ink/40" />
-                )}
-                <CarouselItemMeta item={item} posts={posts.posts} />
-                <label className="flex items-center gap-1.5 text-xs text-muted">
-                  <input
-                    type="checkbox"
-                    checked={item.isActive}
-                    onChange={() =>
-                      void carousel.toggleCarouselImageActive(item)
-                    }
-                    className="h-3.5 w-3.5 rounded-sm border-ink/30"
-                  />
-                  Ativo
-                </label>
-                <button
-                  type="button"
-                  onClick={() => openEditCarouselImage(item)}
-                  className="rounded-sm border border-border px-2 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle"
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => requestDeleteCarouselImage(item)}
-                  aria-label="Remover imagem"
-                  className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm border border-border text-ink transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
-                >
-                  <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                </button>
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt=""
+                      className="h-11 w-16 flex-shrink-0 rounded-md object-cover"
+                    />
+                  ) : (
+                    <div className="h-11 w-16 flex-shrink-0 rounded-md bg-gradient-to-br from-info/50 to-ink/40" />
+                  )}
+                  <CarouselItemMeta item={item} posts={posts.posts} />
+                </div>
+
+                {/* Grupo "ações": toggle Ativo + editar/remover — mesma
+                 * altura/raio dos demais botões de ícone do redesign (ver
+                 * ICON_BUTTON_CLASS acima). */}
+                <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 sm:border-t-0 sm:pt-0">
+                  <label className="flex items-center gap-1.5 text-xs text-muted">
+                    <Checkbox
+                      checked={item.isActive}
+                      onCheckedChange={() =>
+                        void carousel.toggleCarouselImageActive(item)
+                      }
+                      aria-label={
+                        item.isActive
+                          ? `Desativar imagem ${index + 1} do carousel`
+                          : `Ativar imagem ${index + 1} do carousel`
+                      }
+                    />
+                    Ativo
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditCarouselImage(item)}
+                      aria-label={`Editar imagem ${index + 1} do carousel`}
+                      className={ICON_BUTTON_CLASS}
+                    >
+                      <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => requestDeleteCarouselImage(item)}
+                      aria-label="Remover imagem"
+                      className={ICON_BUTTON_DANGER_CLASS}
+                    >
+                      <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
               </div>
             ))}
           </div>

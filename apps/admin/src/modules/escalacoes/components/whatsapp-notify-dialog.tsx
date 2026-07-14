@@ -202,7 +202,7 @@ export function WhatsAppNotifyDialog({
                 type="button"
                 disabled={isSending}
                 onClick={() => setStage('mode')}
-                className="mr-auto rounded-md px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle disabled:pointer-events-none disabled:opacity-50"
+                className="mr-auto rounded-md px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
               >
                 Voltar
               </button>
@@ -218,7 +218,7 @@ export function WhatsAppNotifyDialog({
                 type="button"
                 disabled={isSending}
                 onClick={() => void handleConfirm()}
-                className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
               >
                 {isSending ? 'Enviando…' : 'Enviar'}
               </button>
@@ -246,7 +246,7 @@ export function WhatsAppNotifyDialog({
                 type="button"
                 disabled={!canContinueFromModeStage}
                 onClick={() => setStage('confirm')}
-                className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
               >
                 Continuar
               </button>
