@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest'
 
 import { globalErrorHandler } from '../../../../shared-kernel/http/error-handler'
 import {
+  FakeContentAdminDirectory,
+  FakeEmailSender,
   FakePostCommentRepository,
   FakePostLikeRepository,
 } from '../../../../test-utils/fakes/engagement.fakes'
@@ -72,7 +74,13 @@ async function buildApp() {
     ),
   )
   const commentController = new CommentController(
-    new CreateCommentUseCase(postRepository, postCommentRepository),
+    new CreateCommentUseCase(
+      postRepository,
+      postCommentRepository,
+      new FakeContentAdminDirectory(),
+      new FakeEmailSender(),
+      'http://localhost:5174',
+    ),
     new ListApprovedCommentsUseCase(postRepository, postCommentRepository),
   )
   const commentModerationController = new CommentModerationController(

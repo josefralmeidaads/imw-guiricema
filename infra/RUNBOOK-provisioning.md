@@ -133,6 +133,8 @@ Google Client ID/Secret: reaproveite o já existente do Google Cloud Console (ve
 CORS_ORIGIN=https://imwguiricema.com.br,https://admin.imwguiricema.com.br
 ```
 
+`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM` e `ADMIN_URL`: opcionais (ver `specs/comment-moderation-notification.md`) — habilitam o e-mail de aviso pro `content_admin`/`super_admin` quando um visitante comenta um post. Sem essas variáveis a API sobe normalmente e só essa notificação fica desligada (erro isolado, nunca derruba o boot nem o fluxo de comentário). Os valores de `SMTP_*` vêm das configurações SMTP de uma conta de e-mail já existente no seu plano de hospedagem Hostinger (hPanel → **E-mails** → a conta que você quer usar como remetente → **Configurar cliente de e-mail** ou **Detalhes de configuração**, normalmente algo como host `smtp.hostinger.com`, porta `587`, usuário = o próprio endereço de e-mail, senha = a senha dessa caixa) — não há placeholder a copiar aqui, você precisa consultar o painel real. `ADMIN_URL` é a URL de produção do admin (ex: `https://admin.imwguiricema.com.br`), usada só para montar o link dentro do e-mail. Pode configurar agora ou deixar para depois do primeiro deploy — não bloqueia nada.
+
 Escreva tudo em `/opt/imw-guiricema/.env` (ainda sem `docker-compose.prod.yml` para consumir — isso vem na próxima etapa, fora deste runbook):
 ```bash
 nano /opt/imw-guiricema/.env

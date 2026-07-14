@@ -61,10 +61,12 @@ import { ListApprovedCommentsUseCase } from '../modules/engagement/application/u
 import { ListCommentsForModerationUseCase } from '../modules/engagement/application/use-cases/list-comments-for-moderation.use-case'
 import { ModerateCommentUseCase } from '../modules/engagement/application/use-cases/moderate-comment.use-case'
 import { ToggleLikeUseCase } from '../modules/engagement/application/use-cases/toggle-like.use-case'
+import type { ContentAdminDirectoryPort } from '../modules/engagement/domain/services/content-admin-directory.port'
 import {
   PostCommentTypeOrmRepository,
   PostLikeTypeOrmRepository,
 } from '../modules/engagement/infrastructure/typeorm'
+import { ContentAdminDirectoryTypeOrmAdapter } from '../modules/engagement/infrastructure/typeorm/content-admin-directory.typeorm-adapter'
 import { CommentController } from '../modules/engagement/presentation/controllers/comment.controller'
 import { CommentModerationController } from '../modules/engagement/presentation/controllers/comment-moderation.controller'
 import { LikeController } from '../modules/engagement/presentation/controllers/like.controller'
@@ -154,8 +156,11 @@ import {
 import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
 import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
 import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
+import { NodemailerSmtpAdapter } from './infrastructure/nodemailer-smtp.adapter'
 import { TwilioWhatsAppAdapter } from './infrastructure/twilio-whatsapp.adapter'
+import { UnconfiguredEmailSenderAdapter } from './infrastructure/unconfigured-email-sender.adapter'
 import { UnconfiguredWhatsAppSenderAdapter } from './infrastructure/unconfigured-whatsapp-sender.adapter'
+import type { EmailSenderPort } from './services/email-sender.port'
 import type { WhatsAppSenderPort } from './services/whatsapp-sender.port'
 import { WebSocketJobRegistry } from './websocket/websocket-job-registry'
 
@@ -345,6 +350,32 @@ export function registerRoutes(
   // entity Post.
   const postLikeRepository = new PostLikeTypeOrmRepository(dataSource)
   const postCommentRepository = new PostCommentTypeOrmRepository(dataSource)
+  const contentAdminDirectory: ContentAdminDirectoryPort =
+    new ContentAdminDirectoryTypeOrmAdapter(dataSource)
+
+  // E-mail (ver specs/comment-moderation-notification.md, "Decisão: e-mail
+  // via SMTP") — sem as 3 variáveis, cai no adapter "não configurado" pra
+  // não derrubar o boot da API inteira, mesmo princípio do
+  // UnconfiguredWhatsAppSenderAdapter do Twilio mais abaixo. Diferente do
+  // Twilio, e-mail aqui é opcional por padrão (não é `:?` obrigatório em
+  // produção) — a feature é um bônus de proatividade, não bloqueia nada se
+  // ausente.
+  const smtpHost = process.env.SMTP_HOST
+  const smtpUser = process.env.SMTP_USER
+  const smtpPassword = process.env.SMTP_PASSWORD
+  const smtpPort = Number(process.env.SMTP_PORT ?? '587')
+  const smtpFrom = process.env.SMTP_FROM ?? smtpUser
+  const adminUrl = process.env.ADMIN_URL ?? 'http://localhost:5174'
+  const emailSender: EmailSenderPort =
+    smtpHost && smtpUser && smtpPassword && smtpFrom
+      ? new NodemailerSmtpAdapter(
+          smtpHost,
+          smtpPort,
+          smtpUser,
+          smtpPassword,
+          smtpFrom,
+        )
+      : new UnconfiguredEmailSenderAdapter()
 
   const likeController = new LikeController(
     new ToggleLikeUseCase(postRepository, postLikeRepository),
@@ -355,7 +386,13 @@ export function registerRoutes(
     ),
   )
   const commentController = new CommentController(
-    new CreateCommentUseCase(postRepository, postCommentRepository),
+    new CreateCommentUseCase(
+      postRepository,
+      postCommentRepository,
+      contentAdminDirectory,
+      emailSender,
+      adminUrl,
+    ),
     new ListApprovedCommentsUseCase(postRepository, postCommentRepository),
   )
   const commentModerationController = new CommentModerationController(

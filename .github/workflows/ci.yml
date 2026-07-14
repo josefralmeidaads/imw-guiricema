@@ -3,6 +3,11 @@ name: CI
 # Path filters: mudança em packages/shared (contrato compartilhado) dispara
 # lint/typecheck/test/build dos 3 apps; mudança isolada num app só roda o
 # pipeline daquele app (ver docs/00-plano-mestre-imw-guiricema.md, seção 3).
+# Mudança só em arquivo de config/dependência da raiz (package.json,
+# pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json, turbo.json) não
+# batia em nenhum desses filtros e pulava TODOS os jobs de app — gap real
+# encontrado ao mesclar um fix(deps) que só tocou package.json/pnpm-lock.yaml
+# na raiz (PR #25/#26). O filtro "root" abaixo cobre esse caso.
 on:
   push:
     branches: [main, homolog]
@@ -19,17 +24,23 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      shared: ${{ steps.filter.outputs.shared }}
-      ui-kit: ${{ steps.filter.outputs.ui-kit }}
-      site: ${{ steps.filter.outputs.site }}
-      admin: ${{ steps.filter.outputs.admin }}
-      api: ${{ steps.filter.outputs.api }}
+      shared: ${{ steps.filter.outputs.shared == 'true' || steps.filter.outputs.root == 'true' }}
+      ui-kit: ${{ steps.filter.outputs.ui-kit == 'true' || steps.filter.outputs.root == 'true' }}
+      site: ${{ steps.filter.outputs.site == 'true' || steps.filter.outputs.root == 'true' }}
+      admin: ${{ steps.filter.outputs.admin == 'true' || steps.filter.outputs.root == 'true' }}
+      api: ${{ steps.filter.outputs.api == 'true' || steps.filter.outputs.root == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
         with:
           filters: |
+            root:
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'tsconfig.base.json'
+              - 'turbo.json'
             shared:
               - 'packages/shared/**'
             ui-kit:
