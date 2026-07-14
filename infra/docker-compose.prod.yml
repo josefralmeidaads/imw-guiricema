@@ -94,6 +94,20 @@ services:
       # edita aqui e no destino do volume "whatsapp_web_session" logo abaixo
       # (os dois precisam bater).
       WHATSAPP_WEB_SESSION_DIR: /app/apps/api/.wwebjs_auth
+      # Opcionais (sem :?): ausência não derruba a API inteira, só a
+      # notificação por e-mail de comentário pendente de moderação falha
+      # isolada (ver specs/comment-moderation-notification.md, regra de
+      # "erro isolado"). SMTP da conta de e-mail já existente no plano de
+      # hospedagem Hostinger — não é um provedor transacional novo.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      # Base pro link de moderação no corpo do e-mail acima. Também opcional
+      # (default http://localhost:5174 no código) — só afeta o texto do
+      # e-mail, nunca o boot da API.
+      ADMIN_URL: ${ADMIN_URL:-}
     # Loopback-only: ver nota de design no topo do arquivo.
     ports: ["127.0.0.1:3000:3000"]
     volumes:
