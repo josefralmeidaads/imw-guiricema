@@ -9,6 +9,7 @@ import {
 } from 'react'
 
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
+import { trackClick } from '../../lib/analytics'
 
 interface Particle {
   id: number
@@ -81,6 +82,7 @@ export function Hero() {
   }
 
   function scrollToEvents() {
+    trackClick('hero-cta')
     document
       .getElementById(EVENTS_SECTION_ID)
       ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })

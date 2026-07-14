@@ -7,12 +7,15 @@ import 'dotenv/config'
 
 import { DataSource } from 'typeorm'
 
+import { AnalyticsClickSummaryEntity } from './entities/analytics-click-summary.entity'
 import { AnalyticsSummaryEntity } from './entities/analytics-summary.entity'
 import { CarouselImageEntity } from './entities/carousel-image.entity'
 import { FinancialAuditLogEntity } from './entities/financial-audit-log.entity'
 import { ImportJobEntity } from './entities/import-job.entity'
 import { MonthlyReportEntity } from './entities/monthly-report.entity'
 import { PostEntity } from './entities/post.entity'
+import { PostCommentEntity } from './entities/post-comment.entity'
+import { PostLikeEntity } from './entities/post-like.entity'
 import { RefreshTokenEntity } from './entities/refresh-token.entity'
 import { ScheduleAssignmentEntity } from './entities/schedule-assignment.entity'
 import { SchedulePersonCapabilityEntity } from './entities/schedule-person-capability.entity'
@@ -33,6 +36,14 @@ import { CreateSchedulePersonCapabilityTable1700000000008 } from './migrations/1
 import { AddPhoneAndGenderToUser1700000000009 } from './migrations/1700000000009-AddPhoneAndGenderToUser'
 import { AddDeletedAtToUser1700000000010 } from './migrations/1700000000010-AddDeletedAtToUser'
 import { CreateWebauthnCredentialTable1700000000011 } from './migrations/1700000000011-CreateWebauthnCredentialTable'
+import { AddUniqueVisitorCountToAnalyticsSummary1700000000012 } from './migrations/1700000000012-AddUniqueVisitorCountToAnalyticsSummary'
+import { CreateAnalyticsClickSummaryTable1700000000013 } from './migrations/1700000000013-CreateAnalyticsClickSummaryTable'
+// 1700000000012/1700000000013 já reivindicados em paralelo pelo trabalho de
+// analytics acima (ver comentário nos arquivos vazios
+// 1700000000012-CreatePostLikeTable.ts/1700000000013-CreatePostCommentTable.ts)
+// — engagement (ver specs/post-engagement.md) usa 014/015.
+import { CreatePostLikeTable1700000000014 } from './migrations/1700000000014-CreatePostLikeTable'
+import { CreatePostCommentTable1700000000015 } from './migrations/1700000000015-CreatePostCommentTable'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -74,6 +85,9 @@ export const AppDataSource = new DataSource({
     ScheduleAssignmentEntity,
     SchedulePersonCapabilityEntity,
     WebauthnCredentialEntity,
+    AnalyticsClickSummaryEntity,
+    PostLikeEntity,
+    PostCommentEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -88,5 +102,9 @@ export const AppDataSource = new DataSource({
     AddPhoneAndGenderToUser1700000000009,
     AddDeletedAtToUser1700000000010,
     CreateWebauthnCredentialTable1700000000011,
+    AddUniqueVisitorCountToAnalyticsSummary1700000000012,
+    CreateAnalyticsClickSummaryTable1700000000013,
+    CreatePostLikeTable1700000000014,
+    CreatePostCommentTable1700000000015,
   ],
 })

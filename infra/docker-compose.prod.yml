@@ -18,7 +18,7 @@
 # Variáveis esperadas em ".env" (mesma pasta deste arquivo, chmod 600,
 # criado no runbook de provisionamento — nunca versionado):
 #   POSTGRES_PASSWORD, JWT_SECRET, GOOGLE_CLIENT_ID, WEBAUTHN_RP_ID,
-#   WEBAUTHN_ORIGIN
+#   WEBAUTHN_ORIGIN, CORS_ORIGIN
 # Variável esperada no ambiente do shell no momento do `docker compose up`
 # (setada pelo infra/deploy.sh, não fica salva em arquivo):
 #   IMAGE_TAG — SHA do commit cuja imagem deve subir (ou tag anterior, em
@@ -74,6 +74,13 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID no .env de /opt/imw-guiricema}
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:?defina WEBAUTHN_RP_ID no .env de /opt/imw-guiricema}
       WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:?defina WEBAUTHN_ORIGIN no .env de /opt/imw-guiricema}
+      # Lista de origens permitidas (separadas por vírgula), lida em
+      # apps/api/src/shared-kernel/http/build-app.ts. Sem valor aqui, o
+      # fallback do código é `origin: true` — com `credentials: true` isso
+      # reflete QUALQUER Origin da requisição (CORS efetivamente aberto).
+      # Obrigatória: nunca deixar cair nesse fallback em produção, ainda mais
+      # agora que existem rotas públicas de escrita (like/comment em posts).
+      CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no .env de /opt/imw-guiricema, ex https://imwguiricema.com.br,https://admin.imwguiricema.com.br}
       PORT: "3000"
       # Opcionais (sem :?): ausência não derruba a API inteira, só a feature
       # de notificação de escala por WhatsApp falha isolada (ver

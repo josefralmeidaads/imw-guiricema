@@ -128,6 +128,11 @@ openssl rand -base64 24
 ```
 Google Client ID/Secret: reaproveite o já existente do Google Cloud Console (ver `specs/cadastro-usuario-google-oauth.md`) adicionando a URL de produção (`https://admin.seudominio.com.br`) nas origens autorizadas, ou crie um client OAuth separado para produção — decisão sua.
 
+`CORS_ORIGIN`: lista de origens permitidas separadas por vírgula (sem espaço, sem barra final), lida por `apps/api/src/shared-kernel/http/build-app.ts`. Não é opcional — sem essa variável o `docker-compose.prod.yml` recusa subir a API (`:?` obrigatório), justamente para nunca cair no fallback `origin: true` do código, que com `credentials: true` aceita qualquer Origin. Valor de produção:
+```
+CORS_ORIGIN=https://imwguiricema.com.br,https://admin.imwguiricema.com.br
+```
+
 Escreva tudo em `/opt/imw-guiricema/.env` (ainda sem `docker-compose.prod.yml` para consumir — isso vem na próxima etapa, fora deste runbook):
 ```bash
 nano /opt/imw-guiricema/.env

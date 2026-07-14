@@ -1,12 +1,33 @@
 import { EmptyState, ErrorFallback, Skeleton } from '@imw/ui-kit'
 import { Church, Newspaper } from 'lucide-react'
-import type { MouseEvent as ReactMouseEvent } from 'react'
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+} from 'react'
 
 import { Reveal } from '../../components/reveal'
 import { useApiResource } from '../../hooks/use-api-resource'
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
+import { trackClick } from '../../lib/analytics'
 import { apiClient } from '../../lib/api-client'
+import { usePostModalStore } from '../../store/post-modal.store'
 import type { PostResponse } from '../../types/api'
+
+/**
+ * `<article>` não é nativamente focável/acionável por teclado — cada card
+ * abre o modal de curtir/comentar no clique (ver
+ * specs/post-engagement-site-ui.md), então precisa de `role="button"` +
+ * `tabIndex` + Enter/Espaço equivalendo ao clique.
+ */
+function handleCardKeyDown(
+  event: ReactKeyboardEvent<HTMLElement>,
+  onActivate: () => void,
+) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    onActivate()
+  }
+}
 
 async function fetchNews(): Promise<PostResponse[]> {
   const { data } = await apiClient.get<PostResponse[]>('/posts', {
@@ -57,9 +78,22 @@ interface FeaturedNewsCardProps {
 
 /** Primeira notícia da lista — card maior, editorial, sem tilt 3D (fica reservado aos cards secundários). */
 function FeaturedNewsCard({ post }: FeaturedNewsCardProps) {
+  const openPost = usePostModalStore((state) => state.openPost)
+
+  function handleActivate() {
+    trackClick('news-card-featured')
+    openPost(post.id)
+  }
+
   return (
     <Reveal>
-      <article className="group grid overflow-hidden rounded-xl border border-ink/10 bg-white shadow-[0_24px_54px_-28px_rgba(27,37,64,0.5)] md:grid-cols-2">
+      <article
+        className="group grid overflow-hidden rounded-xl border border-ink/10 bg-white shadow-[0_24px_54px_-28px_rgba(27,37,64,0.5)] md:grid-cols-2"
+        role="button"
+        tabIndex={0}
+        onClick={handleActivate}
+        onKeyDown={(event) => handleCardKeyDown(event, handleActivate)}
+      >
         <div className="relative h-64 overflow-hidden md:h-full">
           {post.coverImageUrl ? (
             <img
@@ -95,6 +129,7 @@ interface NewsCardProps {
 
 function NewsCard({ post, delayMs }: NewsCardProps) {
   const reducedMotion = useReducedMotion()
+  const openPost = usePostModalStore((state) => state.openPost)
 
   function handleMouseMove(event: ReactMouseEvent<HTMLElement>) {
     if (reducedMotion) return
@@ -108,13 +143,22 @@ function NewsCard({ post, delayMs }: NewsCardProps) {
     event.currentTarget.style.transform = ''
   }
 
+  function handleActivate() {
+    trackClick('news-card')
+    openPost(post.id)
+  }
+
   return (
     <Reveal delayMs={delayMs}>
       <article
         className="news-card overflow-hidden rounded-lg border border-ink/10 bg-white p-4 shadow-[0_14px_30px_-22px_rgba(27,37,64,0.4)] transition-shadow duration-300 hover:shadow-[0_18px_36px_-18px_rgba(27,37,64,0.5)]"
         style={{ transformStyle: 'preserve-3d' }}
+        role="button"
+        tabIndex={0}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
+        onClick={handleActivate}
+        onKeyDown={(event) => handleCardKeyDown(event, handleActivate)}
       >
         <div className="h-40 w-full overflow-hidden rounded-md">
           {post.coverImageUrl ? (

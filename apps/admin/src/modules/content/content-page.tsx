@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '../../components/breadcrumbs'
 import { CarouselSection } from './components/carousel-section'
+import { CommentModerationSection } from './components/comment-moderation-section'
 import { PostsSection } from './components/posts-section'
 import { useCarouselImages } from './hooks/use-carousel-images'
 import { usePosts } from './hooks/use-posts'
@@ -16,6 +17,12 @@ import { usePosts } from './hooks/use-posts'
  * `Breadcrumbs` (Fase 5 do redesign shadcn.io) segue o mesmo padrão de
  * `financeiro-page.tsx`/`midia-schedule-page.tsx`: renderizado pelo CONTEÚDO
  * da página, não pelo `DashboardLayout`.
+ *
+ * `CommentModerationSection` (ver specs/comment-moderation-admin.md) é a
+ * terceira seção empilhada — mesmo padrão de `PostsSection`/
+ * `CarouselSection`, cada uma com seu próprio hook de dados. Reaproveita
+ * `posts` (já buscado acima) só para casar `postId` com o título do post,
+ * sem precisar de uma terceira chamada a `GET /admin/posts`.
  */
 export function ContentPage() {
   const posts = usePosts()
@@ -28,6 +35,7 @@ export function ContentPage() {
       />
       <PostsSection posts={posts} />
       <CarouselSection carousel={carousel} posts={posts} />
+      <CommentModerationSection posts={posts} />
     </div>
   )
 }

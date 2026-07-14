@@ -7,6 +7,11 @@ export interface AnalyticsSummary {
   path: string
   visitCount: number
   totalTimeSeconds: number
+  // null = ainda não foi drenado nenhum SET de visitantes únicos pra essa
+  // combinação path+date (ver UniqueVisitorCounterPort) — distinto de 0,
+  // que significaria "drenado, mas o SET estava vazio". Ver
+  // specs/analytics-engagement-tracking.md.
+  uniqueVisitorCount: number | null
   date: Date
   createdAt: Date
 }
@@ -19,4 +24,16 @@ export interface PendingVisitCounter {
   date: string
   visitCountDelta: number
   totalTimeSecondsDelta: number
+}
+
+/** Uma linha agregada de cliques por (path, label, date), ver
+ * specs/analytics-engagement-tracking.md. Sempre anônimo por definição —
+ * apps/site nunca autentica, diferente de AnalyticsSummary. */
+export interface AnalyticsClickSummary {
+  id: string
+  path: string
+  label: string
+  date: Date
+  clickCount: number
+  createdAt: Date
 }

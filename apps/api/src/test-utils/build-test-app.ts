@@ -9,6 +9,8 @@ import {
 } from 'fastify-type-provider-zod'
 
 import { GetAnalyticsSummaryUseCase } from '../modules/analytics/application/use-cases/get-analytics-summary.use-case'
+import { GetTopClicksUseCase } from '../modules/analytics/application/use-cases/get-top-clicks.use-case'
+import { RecordClickUseCase } from '../modules/analytics/application/use-cases/record-click.use-case'
 import { RecordVisitUseCase } from '../modules/analytics/application/use-cases/record-visit.use-case'
 import { AnalyticsController } from '../modules/analytics/presentation/controllers/analytics.controller'
 import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
@@ -85,7 +87,10 @@ import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentati
 import { globalErrorHandler } from '../shared-kernel/http/error-handler'
 import { WebSocketJobRegistry } from '../shared-kernel/websocket/websocket-job-registry'
 import {
+  FakeAnalyticsClickSummaryRepository,
   FakeAnalyticsSummaryRepository,
+  FakeClickCounterAdapter,
+  FakeUniqueVisitorCounterAdapter,
   FakeVisitCounterAdapter,
 } from './fakes/analytics.fakes'
 import {
@@ -146,6 +151,9 @@ export interface TestApp {
   imageStorage: FakeImageStorageAdapter
   analyticsSummaryRepository: FakeAnalyticsSummaryRepository
   visitCounterPort: FakeVisitCounterAdapter
+  uniqueVisitorCounterPort: FakeUniqueVisitorCounterAdapter
+  clickCounterPort: FakeClickCounterAdapter
+  analyticsClickSummaryRepository: FakeAnalyticsClickSummaryRepository
   scheduleAssignmentRepository: FakeScheduleAssignmentRepository
   userDirectoryPort: FakeUserDirectoryPort
   scheduleCapabilityRepository: FakeSchedulePersonCapabilityRepository
@@ -317,13 +325,20 @@ export async function buildTestApp(
   )
 
   const analyticsSummaryRepository = new FakeAnalyticsSummaryRepository()
+  const analyticsClickSummaryRepository =
+    new FakeAnalyticsClickSummaryRepository()
   const visitCounterPort = new FakeVisitCounterAdapter()
+  const uniqueVisitorCounterPort = new FakeUniqueVisitorCounterAdapter()
+  const clickCounterPort = new FakeClickCounterAdapter()
   const analyticsController = new AnalyticsController(
-    new RecordVisitUseCase(visitCounterPort),
+    new RecordVisitUseCase(visitCounterPort, uniqueVisitorCounterPort),
     new GetAnalyticsSummaryUseCase(
       analyticsSummaryRepository,
       visitCounterPort,
+      uniqueVisitorCounterPort,
     ),
+    new RecordClickUseCase(clickCounterPort),
+    new GetTopClicksUseCase(clickCounterPort, analyticsClickSummaryRepository),
   )
 
   const scheduleAssignmentRepository = new FakeScheduleAssignmentRepository()
@@ -471,6 +486,9 @@ export async function buildTestApp(
     imageStorage,
     analyticsSummaryRepository,
     visitCounterPort,
+    uniqueVisitorCounterPort,
+    clickCounterPort,
+    analyticsClickSummaryRepository,
     scheduleAssignmentRepository,
     userDirectoryPort,
     scheduleCapabilityRepository,

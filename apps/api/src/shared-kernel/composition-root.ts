@@ -5,9 +5,16 @@ import type { Redis } from 'ioredis'
 import type { DataSource } from 'typeorm'
 
 import { GetAnalyticsSummaryUseCase } from '../modules/analytics/application/use-cases/get-analytics-summary.use-case'
+import { GetTopClicksUseCase } from '../modules/analytics/application/use-cases/get-top-clicks.use-case'
+import { RecordClickUseCase } from '../modules/analytics/application/use-cases/record-click.use-case'
 import { RecordVisitUseCase } from '../modules/analytics/application/use-cases/record-visit.use-case'
+import { RedisClickCounterAdapter } from '../modules/analytics/infrastructure/redis/redis-click-counter.adapter'
+import { RedisUniqueVisitorCounterAdapter } from '../modules/analytics/infrastructure/redis/redis-unique-visitor-counter.adapter'
 import { RedisVisitCounterAdapter } from '../modules/analytics/infrastructure/redis/redis-visit-counter.adapter'
-import { AnalyticsSummaryTypeOrmRepository } from '../modules/analytics/infrastructure/typeorm'
+import {
+  AnalyticsClickSummaryTypeOrmRepository,
+  AnalyticsSummaryTypeOrmRepository,
+} from '../modules/analytics/infrastructure/typeorm'
 import { AnalyticsController } from '../modules/analytics/presentation/controllers/analytics.controller'
 import { registerAnalyticsRoutes } from '../modules/analytics/presentation/routes/analytics.routes'
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
@@ -48,6 +55,20 @@ import { GetContentFreshnessUseCase } from '../modules/content-freshness/applica
 import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
 import { ContentFreshnessController } from '../modules/content-freshness/presentation/controllers/content-freshness.controller'
 import { registerContentFreshnessRoutes } from '../modules/content-freshness/presentation/routes/content-freshness.routes'
+import { CreateCommentUseCase } from '../modules/engagement/application/use-cases/create-comment.use-case'
+import { GetPostEngagementUseCase } from '../modules/engagement/application/use-cases/get-post-engagement.use-case'
+import { ListApprovedCommentsUseCase } from '../modules/engagement/application/use-cases/list-approved-comments.use-case'
+import { ListCommentsForModerationUseCase } from '../modules/engagement/application/use-cases/list-comments-for-moderation.use-case'
+import { ModerateCommentUseCase } from '../modules/engagement/application/use-cases/moderate-comment.use-case'
+import { ToggleLikeUseCase } from '../modules/engagement/application/use-cases/toggle-like.use-case'
+import {
+  PostCommentTypeOrmRepository,
+  PostLikeTypeOrmRepository,
+} from '../modules/engagement/infrastructure/typeorm'
+import { CommentController } from '../modules/engagement/presentation/controllers/comment.controller'
+import { CommentModerationController } from '../modules/engagement/presentation/controllers/comment-moderation.controller'
+import { LikeController } from '../modules/engagement/presentation/controllers/like.controller'
+import { registerEngagementRoutes } from '../modules/engagement/presentation/routes/engagement.routes'
 import { CreateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-schedule-assignment.use-case'
 import { DeleteScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-schedule-assignment.use-case'
 import { ExportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-schedule-assignments.use-case'
@@ -312,6 +333,42 @@ export function registerRoutes(
     new GetContentFreshnessUseCase(contentFreshnessRepository),
   )
   registerContentFreshnessRoutes(app, contentFreshnessController)
+
+  // engagement — curtidas/comentários públicos de post (ver
+  // specs/post-engagement.md). Módulo separado de posts-events pelo MESMO
+  // motivo de content-freshness acima: RBAC completamente diferente da
+  // leitura pública/escrita content_admin de posts-events (aqui tem
+  // escrita pública anônima + moderação) e rate-limit próprio por rota
+  // (primeira vez no projeto, ver registerEngagementRoutes). Depende só de
+  // PostRepository.findById (reaproveita a MESMA instância `postRepository`
+  // de posts-events acima) pra checar existência do post — nunca duplica a
+  // entity Post.
+  const postLikeRepository = new PostLikeTypeOrmRepository(dataSource)
+  const postCommentRepository = new PostCommentTypeOrmRepository(dataSource)
+
+  const likeController = new LikeController(
+    new ToggleLikeUseCase(postRepository, postLikeRepository),
+    new GetPostEngagementUseCase(
+      postRepository,
+      postLikeRepository,
+      postCommentRepository,
+    ),
+  )
+  const commentController = new CommentController(
+    new CreateCommentUseCase(postRepository, postCommentRepository),
+    new ListApprovedCommentsUseCase(postRepository, postCommentRepository),
+  )
+  const commentModerationController = new CommentModerationController(
+    new ListCommentsForModerationUseCase(postCommentRepository),
+    new ModerateCommentUseCase(postCommentRepository),
+  )
+  registerEngagementRoutes(
+    app,
+    tokenService,
+    likeController,
+    commentController,
+    commentModerationController,
+  )
 
   // uploads — POST /uploads/images (ver specs/upload-imagens-posts.md),
   // protegida por requireRole('content_admin', 'super_admin'), nunca
@@ -582,19 +639,27 @@ export function registerRoutes(
   )
 
   // analytics — POST /analytics/track (semi-pública) e GET /analytics/summary
-  // (super_admin), ver specs/analytics-backend.md. Reusa a conexão `redis`
-  // compartilhada (operações simples de hash, não precisa da conexão
+  // (super_admin), ver specs/analytics-backend.md e
+  // specs/analytics-engagement-tracking.md. Reusa a conexão `redis`
+  // compartilhada (operações simples de hash/set, não precisa da conexão
   // dedicada do BullMQ acima).
   const analyticsSummaryRepository = new AnalyticsSummaryTypeOrmRepository(
     dataSource,
   )
+  const analyticsClickSummaryRepository =
+    new AnalyticsClickSummaryTypeOrmRepository(dataSource)
   const visitCounterPort = new RedisVisitCounterAdapter(redis)
+  const uniqueVisitorCounterPort = new RedisUniqueVisitorCounterAdapter(redis)
+  const clickCounterPort = new RedisClickCounterAdapter(redis)
   const analyticsController = new AnalyticsController(
-    new RecordVisitUseCase(visitCounterPort),
+    new RecordVisitUseCase(visitCounterPort, uniqueVisitorCounterPort),
     new GetAnalyticsSummaryUseCase(
       analyticsSummaryRepository,
       visitCounterPort,
+      uniqueVisitorCounterPort,
     ),
+    new RecordClickUseCase(clickCounterPort),
+    new GetTopClicksUseCase(clickCounterPort, analyticsClickSummaryRepository),
   )
   registerAnalyticsRoutes(app, tokenService, analyticsController)
 }
