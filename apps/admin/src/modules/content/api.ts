@@ -2,6 +2,8 @@ import type {
   CreateCarouselImageDto,
   CreatePostDto,
   ImageUploadResponseDto,
+  ModerateCommentDto,
+  PostCommentStatus,
   PublishPostDto,
   ReorderCarouselDto,
   UpdateCarouselImageDto,
@@ -9,7 +11,7 @@ import type {
 } from '@imw/shared'
 
 import { apiClient } from '../../lib/api-client'
-import type { CarouselImageDto, PostDto } from './types'
+import type { AdminCommentDto, CarouselImageDto, PostDto } from './types'
 
 /** Wrappers finos sobre `apiClient` — sem lógica, só os endpoints prontos do
  * backend (ver apps/api/src/modules/posts-events/presentation/routes). */
@@ -106,4 +108,31 @@ export async function reorderCarouselImagesRequest(
 
 export async function deleteCarouselImageRequest(id: string): Promise<void> {
   await apiClient.delete(`/carousel-images/${id}`)
+}
+
+/**
+ * Fila de moderação (ver apps/api/src/modules/engagement/presentation/
+ * routes/engagement.routes.ts) — mesmo backend do módulo `engagement`, mas
+ * sem vazar esse boundary pro front (ver specs/comment-moderation-admin.md,
+ * "Onde vive"): para quem modera, é só mais uma call do módulo de conteúdo.
+ * Ordenado por `createdAt` ASC (mais antigo primeiro) já pelo backend.
+ */
+export async function fetchAdminComments(
+  status: PostCommentStatus,
+): Promise<AdminCommentDto[]> {
+  const { data } = await apiClient.get<AdminCommentDto[]>('/admin/comments', {
+    params: { status },
+  })
+  return data
+}
+
+export async function moderateCommentRequest(
+  id: string,
+  payload: ModerateCommentDto,
+): Promise<AdminCommentDto> {
+  const { data } = await apiClient.patch<AdminCommentDto>(
+    `/admin/comments/${id}`,
+    payload,
+  )
+  return data
 }

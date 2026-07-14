@@ -2,9 +2,12 @@ import { Skeleton } from '@imw/ui-kit'
 import { lazy, Suspense } from 'react'
 
 import { NewContentBanner } from './components/new-content-banner'
+import { PostEngagementModal } from './components/post-engagement-modal'
 import { ArchDivider } from './features/home/arch-divider'
 import { Hero } from './features/home/hero'
 import { Marquee } from './features/home/marquee'
+import { usePageViewTracking } from './hooks/use-page-view-tracking'
+import { useTimeOnPageBeacon } from './hooks/use-time-on-page-beacon'
 
 // Abaixo da dobra: code-split para não pesar o bundle inicial (Hero/Marquee
 // carregam direto, ver apps/site/CLAUDE.md "Performance é prioridade").
@@ -26,9 +29,13 @@ function SectionSkeleton() {
 }
 
 export function App() {
+  usePageViewTracking()
+  useTimeOnPageBeacon()
+
   return (
     <div className="min-h-screen bg-parchment">
       <NewContentBanner />
+      <PostEngagementModal />
       <Hero />
       <Marquee />
       <ArchDivider />

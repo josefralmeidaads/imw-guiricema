@@ -22,6 +22,18 @@ export {
   CardTitle,
 } from './components/card'
 export { Checkbox, type CheckboxProps } from './components/checkbox'
+export {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from './components/dialog'
 export { Dropzone, type DropzoneProps } from './components/dropzone'
 export { EmptyState, type EmptyStateProps } from './components/empty-state'
 export {

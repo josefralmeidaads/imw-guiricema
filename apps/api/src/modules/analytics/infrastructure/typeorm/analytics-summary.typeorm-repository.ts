@@ -6,6 +6,7 @@ import type {
   AnalyticsSummaryRepository,
   FindAnalyticsSummaryFilter,
   UpsertIncrementInput,
+  UpsertReplaceUniqueVisitorCountInput,
 } from '../../domain/repositories/analytics.repository'
 import { toDomainAnalyticsSummary } from './mappers'
 
@@ -84,6 +85,35 @@ export class AnalyticsSummaryTypeOrmRepository implements AnalyticsSummaryReposi
         totalTimeSecondsDelta,
         date.toISOString().slice(0, 10),
       ],
+    )
+  }
+
+  /**
+   * REPLACE, não increment (ver UniqueVisitorCounterPort) — `unique_visitor_
+   * count` é sempre gravado na linha ANÔNIMA (user_id NULL) da combinação
+   * path+date: visitante único é um conceito de tráfego público (ver
+   * specs/analytics-engagement-tracking.md), não da dimensão userId usada
+   * por uso interno autenticado do dashboard (que pode ter sua própria
+   * linha separada pra mesma combinação path+date, ver índice único
+   * funcional da migration 1700000000005). Mesmo sentinel de userId nulo
+   * do upsertIncrement acima — precisa bater com a expressão do índice.
+   */
+  async upsertReplaceUniqueVisitorCount({
+    path,
+    date,
+    count,
+  }: UpsertReplaceUniqueVisitorCountInput): Promise<void> {
+    await this.dataSource.query(
+      `
+      INSERT INTO "analytics_summary"
+        ("id", "user_id", "path", "visit_count", "total_time_seconds", "unique_visitor_count", "date", "created_at")
+      VALUES
+        (gen_random_uuid(), NULL, $1, 0, 0, $2, $3, now())
+      ON CONFLICT (COALESCE("user_id", '${ANONYMOUS_USER_SENTINEL}'::uuid), "path", "date")
+      DO UPDATE SET
+        "unique_visitor_count" = EXCLUDED."unique_visitor_count"
+      `,
+      [path, count, date.toISOString().slice(0, 10)],
     )
   }
 }

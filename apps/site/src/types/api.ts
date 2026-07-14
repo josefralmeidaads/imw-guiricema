@@ -1,5 +1,6 @@
 import type {
   ContentFreshnessResponseDto,
+  PostCommentStatus,
   PostStatus,
   PostType,
 } from '@imw/shared'
@@ -25,6 +26,40 @@ export interface PostResponse {
   authorId: string
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * Shape da resposta HTTP pública de `GET /posts/:id/engagement`, espelhando
+ * `PostEngagementSummary`
+ * (`apps/api/src/modules/engagement/application/use-cases/get-post-engagement.use-case.ts`).
+ * Ver specs/post-engagement.md.
+ */
+export interface PostEngagementResponse {
+  likeCount: number
+  likedByVisitor: boolean
+  commentCount: number
+}
+
+/** Shape da resposta HTTP de `POST /posts/:id/like` — toggle. */
+export interface ToggleLikeResponse {
+  liked: boolean
+}
+
+/**
+ * Shape da resposta HTTP de `GET /posts/:id/comments` e
+ * `POST /posts/:id/comments`, espelhando
+ * `apps/api/src/modules/engagement/presentation/mappers/to-http.ts`
+ * (`commentToHttp` — nunca expõe `visitorId`).
+ */
+export interface PostCommentResponse {
+  id: string
+  postId: string
+  authorName: string
+  content: string
+  status: PostCommentStatus
+  createdAt: string
+  moderatedAt: string | null
+  moderatedBy: string | null
 }
 
 /** Shape da resposta HTTP pública de `/carousel-images`. */

@@ -24,6 +24,12 @@ export class AnalyticsSummaryEntity {
   @Column({ name: 'total_time_seconds', type: 'int', default: 0 })
   totalTimeSeconds!: number
 
+  // null = ainda não foi drenado nenhum SET de visitantes únicos pra essa
+  // combinação path+date (ver UniqueVisitorCounterPort,
+  // specs/analytics-engagement-tracking.md) — REPLACE, não increment.
+  @Column({ name: 'unique_visitor_count', type: 'int', nullable: true })
+  uniqueVisitorCount!: number | null
+
   @Index()
   @Column({ type: 'date' })
   date!: Date

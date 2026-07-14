@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   CalendarDays,
   FileText,
   LayoutDashboard,
@@ -56,7 +57,7 @@ function SidebarSection({
  * menos um item dela é visível ao perfil (ex.: "Conteúdo" some para quem não é
  * content_admin/super_admin), sem nunca mover um item para um perfil que não
  * o tinha. Item "Financeiro" segue exclusivo de financial_manager/super_admin,
- * "Usuários" de super_admin, e Escalações de
+ * "Usuários"/"Analytics" de super_admin, e Escalações de
  * content_admin/super_admin/user_music (ver apps/admin/CLAUDE.md, "RBAC").
  */
 export function SidebarNav() {
@@ -67,11 +68,15 @@ export function SidebarNav() {
   const canSeeFinanceiro =
     user?.role === 'financial_manager' || user?.role === 'super_admin'
   const canSeeUsuarios = user?.role === 'super_admin'
+  // Dado de tráfego é sensível o bastante pra ficar restrito a super_admin,
+  // mesmo padrão de dado financeiro (ver specs/analytics-admin-dashboard.md
+  // e o requireRole('super_admin') em GET /analytics/summary|top-clicks).
+  const canSeeAnalytics = user?.role === 'super_admin'
   const canSeeEscalacoes =
     user?.role === 'content_admin' ||
     user?.role === 'super_admin' ||
     user?.role === 'user_music'
-  const canSeeGestao = canSeeFinanceiro || canSeeUsuarios
+  const canSeeGestao = canSeeFinanceiro || canSeeUsuarios || canSeeAnalytics
 
   return (
     <nav className="flex flex-1 flex-col gap-0.5">
@@ -96,6 +101,13 @@ export function SidebarNav() {
           ) : null}
           {canSeeUsuarios ? (
             <SidebarNavItem to="/usuarios" icon={Users} label="Usuários" />
+          ) : null}
+          {canSeeAnalytics ? (
+            <SidebarNavItem
+              to="/analytics"
+              icon={BarChart3}
+              label="Analytics"
+            />
           ) : null}
         </SidebarSection>
       ) : null}
