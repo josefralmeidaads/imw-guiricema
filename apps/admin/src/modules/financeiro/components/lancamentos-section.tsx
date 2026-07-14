@@ -75,15 +75,15 @@ const ORIGIN_FILTER_LABELS: Record<OriginFilter, string> = {
  * relatório mensal só uma vez por mês), recebendo `h-10` via className pra
  * bater com a mesma altura das secundárias. */
 const TOOLBAR_BUTTON_CLASS =
-  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
+  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
 
 /** Ações de linha (exportar/editar/excluir) e navegação de página — mesma
  * forma de `midia-schedule-table.tsx` (Fase 4): `h-7 w-7 rounded-md`, nunca
  * mais o `h-8 w-8 rounded-sm` antigo. */
 const ICON_BUTTON_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-sm'
+  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-sm'
 const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md'
+  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 /** Dispara o download de um blob via link temporário — padrão simples sem dependências extras. */
 function downloadBlob(blob: Blob, fileName: string): void {

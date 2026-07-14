@@ -43,7 +43,7 @@ export function MobileNav() {
         <button
           type="button"
           aria-label="Abrir menu de navegação"
-          className="flex items-center justify-center rounded-lg p-2 text-muted transition-colors hover:bg-subtle hover:text-ink motion-reduce:transition-none md:hidden"
+          className="flex items-center justify-center rounded-lg p-2 text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none md:hidden"
         >
           <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>

@@ -105,7 +105,7 @@ export function HardDeleteUserDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md"
+            className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Cancelar
           </button>
@@ -113,7 +113,7 @@ export function HardDeleteUserDialog({
             type="button"
             disabled={!nameMatches || isSubmitting}
             onClick={() => void handleConfirm()}
-            className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
           >
             {isSubmitting ? 'Removendo…' : 'Remover por completo'}
           </button>

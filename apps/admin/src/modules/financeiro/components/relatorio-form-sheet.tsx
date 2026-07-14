@@ -421,7 +421,7 @@ export function RelatorioFormSheet({
               ) : null}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="report-tithes-total">Dízimos</Label>
                 <Input
@@ -478,7 +478,7 @@ export function RelatorioFormSheet({
 
           <section className="flex flex-col gap-3">
             <h3 className="text-sm font-semibold text-ink">Saídas</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {EXPENSE_FIELDS.map((key) => (
                 <div key={key} className="flex flex-col gap-1.5">
                   <Label htmlFor={`report-expense-${key}`}>
@@ -540,7 +540,7 @@ export function RelatorioFormSheet({
             <button
               type="button"
               onClick={closeRelatorioSheet}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Cancelar
             </button>

@@ -46,7 +46,7 @@ function ModuleShortcutCard({ shortcut }: { shortcut: ModuleShortcut }) {
   return (
     <Link
       to={shortcut.to}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <span
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"

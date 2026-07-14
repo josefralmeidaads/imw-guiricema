@@ -212,7 +212,7 @@ export function CultoFormSheet({
 
           <section className="flex flex-col gap-3">
             <h3 className="text-sm font-semibold text-ink">Ofertas</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="culto-offerings-culto">Ofertas de Culto</Label>
                 <Input
@@ -468,7 +468,7 @@ export function CultoFormSheet({
             <button
               type="button"
               onClick={closeCultoSheet}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Cancelar
             </button>

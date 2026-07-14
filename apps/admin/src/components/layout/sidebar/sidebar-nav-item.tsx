@@ -49,7 +49,7 @@ export function SidebarNavItem({
       title={label}
       className={({ isActive }) => {
         const base =
-          'relative flex items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out motion-reduce:transition-none motion-reduce:hover:translate-x-0'
+          'relative flex items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-x-0'
         return isActive
           ? `${base} bg-subtle text-sidebar-foreground shadow-sm`
           : `${base} text-muted hover:translate-x-0.5 hover:bg-subtle hover:text-sidebar-foreground`

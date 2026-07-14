@@ -100,17 +100,17 @@ const ROLE_ICONS: Record<UserRole, typeof ShieldCheck> = {
  *  `posts-section.tsx`/`lancamentos-section.tsx` (Fase 5): `h-7 w-7
  *  rounded-md`, nunca mais o `h-10 w-10` antigo desta tela. */
 const ICON_BUTTON_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50'
 const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-ink'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-ink'
 const ICON_BUTTON_SUCCESS_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-success/40 hover:bg-success/10 hover:text-success'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-success/40 hover:bg-success/10 hover:text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 /** "Remover por completo" fica com o fundo de perigo já visível (não só no
  *  hover) — é a única ação irreversível da tela, precisa se distinguir das
  *  demais mesmo em repouso (ver apps/admin/src/modules/users/CLAUDE.md,
  *  "Dois botões de exclusão — não confundir visualmente"). */
 const ICON_BUTTON_DANGER_SOLID_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-danger/40 bg-danger/10 text-danger shadow-sm transition-all hover:bg-danger/20 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-danger/10'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-danger/40 bg-danger/10 text-danger shadow-sm transition-all hover:bg-danger/20 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-danger/10'
 
 function formatLastLogin(iso: string | null): string {
   if (!iso) return 'Nunca acessou'

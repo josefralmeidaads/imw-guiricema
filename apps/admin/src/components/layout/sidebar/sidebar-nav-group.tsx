@@ -54,7 +54,7 @@ export function SidebarNavGroup({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           className={
-            'relative flex items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out motion-reduce:transition-none motion-reduce:hover:translate-x-0' +
+            'relative flex items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-x-0' +
             (isActiveGroup
               ? ' bg-subtle text-sidebar-foreground shadow-sm'
               : ' text-muted hover:translate-x-0.5 hover:bg-subtle hover:text-sidebar-foreground')

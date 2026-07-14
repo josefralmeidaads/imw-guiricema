@@ -87,7 +87,7 @@ function downloadBlob(blob: Blob, fileName: string): void {
  * ui-kit em vez desta classe (é a ação primária/destacada), mas recebe
  * `h-10` via className pra bater com a mesma altura. */
 const TOOLBAR_BUTTON_CLASS =
-  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
+  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
 
 function ScheduleTableSkeleton() {
   return (

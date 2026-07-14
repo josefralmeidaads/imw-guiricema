@@ -137,7 +137,7 @@ export function WhatsAppWebStatusIndicator({
           type="button"
           onClick={onReconnect}
           disabled={isReconnecting}
-          className="flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
+          className="flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         >
           <RefreshCw
             size={16}
@@ -154,7 +154,7 @@ export function WhatsAppWebStatusIndicator({
             type="button"
             onClick={() => setDisconnectDialogOpen(true)}
             disabled={isDisconnecting}
-            className="flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm"
+            className="flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
             <LogOut
               size={16}

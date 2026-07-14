@@ -47,6 +47,12 @@ export function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-bg">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:border-border focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Pular para o conteúdo
+      </a>
       <Sidebar>
         <div className="flex flex-col p-4">
           <div className="mb-4 flex items-center justify-between gap-2 border-b border-sidebar-border pb-4">
@@ -86,7 +92,7 @@ export function DashboardLayout() {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden sm:inline">Sair</span>
@@ -94,7 +100,7 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-6">
+        <main id="main-content" role="main" className="flex-1 p-6">
           <Outlet />
         </main>
       </div>

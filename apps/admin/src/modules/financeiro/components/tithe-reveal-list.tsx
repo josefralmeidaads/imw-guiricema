@@ -70,7 +70,7 @@ export function TitheRevealList({ tithes }: TitheRevealListProps) {
                     ? `Ocultar nome de ${tithe.donorName}`
                     : 'Revelar nome do dizimista'
                 }
-                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:bg-subtle hover:text-ink"
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {isRevealed ? (
                   <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />

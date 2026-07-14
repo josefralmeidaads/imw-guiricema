@@ -130,7 +130,7 @@ function ImportJobRow({ job, onDismiss }: ImportJobRowProps) {
               type="button"
               onClick={onDismiss}
               aria-label="Dispensar da fila"
-              className="flex h-6 w-6 items-center justify-center rounded-sm text-muted transition-colors hover:bg-subtle hover:text-ink"
+              className="flex h-6 w-6 items-center justify-center rounded-sm text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -365,7 +365,7 @@ export function ImportPanel({
           type="button"
           onClick={closeImportPanel}
           aria-label="Fechar painel de importação"
-          className="flex h-8 w-8 items-center justify-center rounded-sm text-muted transition-colors hover:bg-subtle hover:text-ink"
+          className="flex h-8 w-8 items-center justify-center rounded-sm text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X size={18} strokeWidth={1.75} aria-hidden="true" />
         </button>

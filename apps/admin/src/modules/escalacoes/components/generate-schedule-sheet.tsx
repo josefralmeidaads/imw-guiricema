@@ -384,7 +384,7 @@ export function GenerateScheduleSheet({
                           )
                         }
                         aria-label={`Remover dupla ${index + 1}`}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Trash2
                           size={15}
@@ -480,7 +480,7 @@ export function GenerateScheduleSheet({
                 onClick={() =>
                   setPairingRows((prev) => [...prev, createEmptyPairingRow()])
                 }
-                className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md"
+                className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar dupla
@@ -534,7 +534,7 @@ export function GenerateScheduleSheet({
                           )
                         }
                         aria-label={`Remover exclusão ${index + 1}`}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Trash2
                           size={15}
@@ -607,7 +607,7 @@ export function GenerateScheduleSheet({
                     createEmptyExclusionRow(),
                   ])
                 }
-                className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md"
+                className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar exclusão
@@ -643,7 +643,7 @@ export function GenerateScheduleSheet({
                     )
                   }
                   aria-label="Remover data"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -652,7 +652,7 @@ export function GenerateScheduleSheet({
             <button
               type="button"
               onClick={() => setSaturdayDates((prev) => [...prev, ''])}
-              className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md"
+              className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
               <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
               Adicionar sábado
@@ -718,7 +718,7 @@ export function GenerateScheduleSheet({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="flex-1 rounded-lg border border-border bg-surface px-6 py-3 text-sm font-medium text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md"
+            className="flex-1 rounded-lg border border-border bg-surface px-6 py-3 text-sm font-medium text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Cancelar
           </button>

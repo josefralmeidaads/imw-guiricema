@@ -41,9 +41,9 @@ const TABS: { value: PostsTab; label: string }[] = [
  * `midia-schedule-table.tsx` (Fase 4) e `lancamentos-section.tsx` (Fase 5):
  * `h-7 w-7 rounded-md`, nunca mais o `h-8 w-8 rounded-sm` antigo desta tela. */
 const ICON_BUTTON_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md'
+  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md'
+  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function formatEventDate(iso: string | null): string {
   if (!iso) return '—'

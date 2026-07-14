@@ -37,7 +37,7 @@ const MODULE_ACCENT_COLOR = '#0891B2'
  *  "Excluir" soft): vermelho só no hover, nunca em repouso. Reusada entre a
  *  tabela desktop e o card mobile abaixo. */
 const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString('pt-BR')

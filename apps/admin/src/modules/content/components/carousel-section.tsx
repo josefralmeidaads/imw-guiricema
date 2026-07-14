@@ -28,9 +28,9 @@ import { CarouselFormSheet } from './carousel-form-sheet'
  * `midia-schedule-table.tsx` (Fase 4) e `lancamentos-section.tsx`/
  * `posts-section.tsx` (Fase 5): `h-7 w-7 rounded-md`. */
 const ICON_BUTTON_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function CarouselItemMeta({
   item,

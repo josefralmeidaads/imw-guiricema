@@ -121,7 +121,7 @@ export function MidiaScheduleMobileList({
               type="button"
               onClick={() => toggleExpanded(group.serviceDate)}
               aria-expanded={isExpanded}
-              className="flex w-full items-center justify-between gap-2 p-3.5 text-left transition-colors hover:bg-subtle"
+              className="flex w-full items-center justify-between gap-2 p-3.5 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <div className="flex items-center gap-2.5">
                 <CalendarDays
@@ -232,7 +232,7 @@ export function MidiaScheduleMobileList({
                             type="button"
                             onClick={() => openEdit(assignment)}
                             aria-label="Editar escalação"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle"
+                            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <Pencil
                               size={14}
@@ -244,7 +244,7 @@ export function MidiaScheduleMobileList({
                             type="button"
                             onClick={() => requestDelete(assignment)}
                             aria-label="Excluir escalação"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
+                            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <Trash2
                               size={14}

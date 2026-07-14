@@ -413,7 +413,7 @@ function KpiCard({
 }: KpiCardProps) {
   return (
     <Card
-      className="rounded-xl border-t-[3px] border-border shadow-sm transition hover:-translate-y-0.5 hover:shadow-2xl"
+      className="rounded-xl border-t-[3px] border-border shadow-sm transition hover:-translate-y-0.5 hover:shadow-2xl motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       style={{ borderTopColor: accentColor }}
     >
       <CardHeader className="flex-row items-start justify-between gap-2 pb-1">
