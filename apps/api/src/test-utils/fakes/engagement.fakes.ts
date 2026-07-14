@@ -10,6 +10,11 @@ import type {
   PostLikeRepository,
   ToggleLikeResult,
 } from '../../modules/engagement/domain/repositories/engagement.repository'
+import type { ContentAdminDirectoryPort } from '../../modules/engagement/domain/services/content-admin-directory.port'
+import type {
+  EmailMessageInput,
+  EmailSenderPort,
+} from '../../shared-kernel/services/email-sender.port'
 
 /**
  * Implementação em memória de PostLikeRepository — usada só em testes de
@@ -113,5 +118,44 @@ export class FakePostCommentRepository implements PostCommentRepository {
 
   seed(comment: PostComment): void {
     this.comments.set(comment.id, comment)
+  }
+}
+
+/**
+ * Fake de ContentAdminDirectoryPort — lista fixa injetada pelo teste (ver
+ * apps/api/src/modules/engagement/domain/services/content-admin-directory.port.ts).
+ * Default vazio: testes que não se importam com notificação não precisam
+ * seedar nada.
+ */
+export class FakeContentAdminDirectory implements ContentAdminDirectoryPort {
+  constructor(private emails: string[] = []) {}
+
+  async listActiveContentAdminEmails(): Promise<string[]> {
+    return this.emails
+  }
+
+  setEmails(emails: string[]): void {
+    this.emails = emails
+  }
+}
+
+/**
+ * Fake de EmailSenderPort — guarda os e-mails enviados em memória pra
+ * asserção nos testes. `failFor` permite simular falha isolada de um
+ * destinatário específico (testa o Promise.allSettled do use case).
+ */
+export class FakeEmailSender implements EmailSenderPort {
+  readonly sent: EmailMessageInput[] = []
+  private failFor: Set<string> = new Set()
+
+  async send(input: EmailMessageInput): Promise<void> {
+    if (this.failFor.has(input.to)) {
+      throw new Error(`Falha simulada ao enviar e-mail para ${input.to}`)
+    }
+    this.sent.push(input)
+  }
+
+  setFailFor(emails: string[]): void {
+    this.failFor = new Set(emails)
   }
 }
