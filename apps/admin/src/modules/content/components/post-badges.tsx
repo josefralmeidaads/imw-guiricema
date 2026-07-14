@@ -1,4 +1,4 @@
-import type { PostStatus, PostType } from '@imw/shared'
+import type { PostCommentStatus, PostStatus, PostType } from '@imw/shared'
 import { Badge } from '@imw/ui-kit'
 
 const STATUS_LABEL: Record<PostStatus, string> = {
@@ -29,4 +29,28 @@ const TYPE_VARIANT: Record<PostType, 'info' | 'warning'> = {
 /** Azul = evento, âmbar = notícia (ver skill content-crud-conventions). */
 export function PostTypeBadge({ type }: { type: PostType }) {
   return <Badge variant={TYPE_VARIANT[type]}>{TYPE_LABEL[type]}</Badge>
+}
+
+const COMMENT_STATUS_LABEL: Record<PostCommentStatus, string> = {
+  pending: 'Pendente',
+  approved: 'Aprovado',
+  rejected: 'Rejeitado',
+}
+
+const COMMENT_STATUS_VARIANT: Record<
+  PostCommentStatus,
+  'warning' | 'success' | 'neutral'
+> = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'neutral',
+}
+
+/** Âmbar = pendente, verde = aprovado, cinza neutro = rejeitado (ver specs/comment-moderation-admin.md). */
+export function CommentStatusBadge({ status }: { status: PostCommentStatus }) {
+  return (
+    <Badge variant={COMMENT_STATUS_VARIANT[status]}>
+      {COMMENT_STATUS_LABEL[status]}
+    </Badge>
+  )
 }

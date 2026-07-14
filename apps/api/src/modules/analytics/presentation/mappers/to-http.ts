@@ -7,6 +7,7 @@ export function analyticsSummaryToHttp(summary: AnalyticsSummary) {
     path: summary.path,
     visitCount: summary.visitCount,
     totalTimeSeconds: summary.totalTimeSeconds,
+    uniqueVisitorCount: summary.uniqueVisitorCount,
     date: summary.date,
   }
 }

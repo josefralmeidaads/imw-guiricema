@@ -27,6 +27,31 @@ module.exports = {
         sans: ['"Inter"', 'sans-serif'],
         mono: ['"Space Mono"', 'monospace'],
       },
+      // Animação de entrada/saída do `Dialog` novo de @imw/ui-kit (modal de
+      // curtir/comentar, ver specs/post-engagement-site-ui.md). O ui-kit não
+      // tem build/config Tailwind próprio, então cada app que usa o
+      // componente declara as keyframes que precisa (mesmo raciocínio já
+      // documentado em packages/ui-kit/CLAUDE.md para as cores). Chaveadas
+      // pelo atributo `data-state` que o Radix já expõe. Espelha
+      // apps/admin/tailwind.config.js (mesmos nomes/timings).
+      keyframes: {
+        'overlay-show': { from: { opacity: '0' }, to: { opacity: '1' } },
+        'overlay-hide': { from: { opacity: '1' }, to: { opacity: '0' } },
+        'dialog-show': {
+          from: { opacity: '0', transform: 'translate(-50%, -48%) scale(0.96)' },
+          to: { opacity: '1', transform: 'translate(-50%, -50%) scale(1)' },
+        },
+        'dialog-hide': {
+          from: { opacity: '1', transform: 'translate(-50%, -50%) scale(1)' },
+          to: { opacity: '0', transform: 'translate(-50%, -48%) scale(0.96)' },
+        },
+      },
+      animation: {
+        'overlay-show': 'overlay-show 150ms ease-out',
+        'overlay-hide': 'overlay-hide 150ms ease-in',
+        'dialog-show': 'dialog-show 150ms ease-out',
+        'dialog-hide': 'dialog-hide 150ms ease-in',
+      },
     },
   },
   plugins: [],

@@ -21,6 +21,12 @@ const FinanceiroPlaceholderPage = lazy(
   () => import('./modules/financeiro/financeiro-page'),
 )
 
+// `content_admin`/`financial_manager`/`user_music` nunca devem baixar o
+// chunk de analytics (Recharts é pesado, mesmo raciocínio do financeiro
+// acima) — só `super_admin` passa no `RoleGuard` abaixo, e o `React.lazy`
+// só dispara o `import()` quando o componente é de fato renderizado.
+const AnalyticsPage = lazy(() => import('./modules/analytics/analytics-page'))
+
 const MidiaSchedulePage = lazy(
   () => import('./modules/escalacoes/midia-schedule-page'),
 )
@@ -93,6 +99,17 @@ export function AppRouter() {
           element={
             <RoleGuard allow={['super_admin']}>
               <UsersPage />
+            </RoleGuard>
+          }
+        />
+
+        <Route
+          path="/analytics"
+          element={
+            <RoleGuard allow={['super_admin']}>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <AnalyticsPage />
+              </Suspense>
             </RoleGuard>
           }
         />

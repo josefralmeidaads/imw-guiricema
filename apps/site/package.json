@@ -14,7 +14,8 @@
     "axios": "^1.7.0",
     "lucide-react": "^0.441.0",
     "@imw/shared": "workspace:*",
-    "@imw/ui-kit": "workspace:*"
+    "@imw/ui-kit": "workspace:*",
+    "zustand": "^4.5.0"
   },
   "devDependencies": {
     "vite": "^5.4.0",

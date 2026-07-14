@@ -6,14 +6,33 @@ import {
   ChevronRight,
   MapPin,
 } from 'lucide-react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { Reveal } from '../../components/reveal'
 import { useApiResource } from '../../hooks/use-api-resource'
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
+import { trackClick } from '../../lib/analytics'
 import { apiClient } from '../../lib/api-client'
 import { formatEventDate, formatEventDateParts } from '../../lib/format-date'
+import { usePostModalStore } from '../../store/post-modal.store'
 import type { PostResponse } from '../../types/api'
+
+/**
+ * `<article>`/`<div>` de card não são nativamente focáveis/acionáveis por
+ * teclado — cada card abre o modal de curtir/comentar no clique (ver
+ * specs/post-engagement-site-ui.md), então precisa de `role="button"` +
+ * `tabIndex` + Enter/Espaço equivalendo ao clique.
+ */
+function handleCardKeyDown(
+  event: ReactKeyboardEvent<HTMLElement>,
+  onActivate: () => void,
+) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    onActivate()
+  }
+}
 
 async function fetchEvents(): Promise<PostResponse[]> {
   const { data } = await apiClient.get<PostResponse[]>('/posts', {
@@ -33,6 +52,7 @@ async function fetchEvents(): Promise<PostResponse[]> {
 export default function EventsCarousel() {
   const { status, data, refetch } = useApiResource(fetchEvents, [])
   const reducedMotion = useReducedMotion()
+  const openPost = usePostModalStore((state) => state.openPost)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const cardRefs = useRef<Array<HTMLElement | null>>([])
 
@@ -184,7 +204,21 @@ export default function EventsCarousel() {
 
       {status === 'success' && featured && (
         <Reveal className="mb-12">
-          <div className="grid overflow-hidden rounded-xl border border-gold/25 bg-ink shadow-[0_28px_60px_-30px_rgba(27,37,64,0.6)] md:grid-cols-[1.1fr_1fr]">
+          <div
+            className="grid overflow-hidden rounded-xl border border-gold/25 bg-ink shadow-[0_28px_60px_-30px_rgba(27,37,64,0.6)] md:grid-cols-[1.1fr_1fr]"
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              trackClick('event-card-featured')
+              openPost(featured.id)
+            }}
+            onKeyDown={(event) =>
+              handleCardKeyDown(event, () => {
+                trackClick('event-card-featured')
+                openPost(featured.id)
+              })
+            }
+          >
             <div
               className="relative h-56 overflow-hidden bg-gradient-to-br from-ink-soft to-ink bg-cover bg-center md:h-full"
               style={
@@ -256,6 +290,18 @@ export default function EventsCarousel() {
                 }}
                 className="event-card relative flex-shrink-0 basis-[280px] overflow-hidden rounded-md border border-ink/10 bg-white shadow-sm"
                 style={{ scrollSnapAlign: 'center' }}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  trackClick('event-card')
+                  openPost(post.id)
+                }}
+                onKeyDown={(event) =>
+                  handleCardKeyDown(event, () => {
+                    trackClick('event-card')
+                    openPost(post.id)
+                  })
+                }
               >
                 <div
                   className="event-cover relative h-[150px] overflow-hidden bg-gradient-to-br from-sage to-ink-soft bg-cover bg-center"

@@ -1,4 +1,4 @@
-import type { PostStatus, PostType } from '@imw/shared'
+import type { PostCommentStatus, PostStatus, PostType } from '@imw/shared'
 
 /**
  * Formatos de resposta da API (JSON — datas chegam como string ISO, nunca
@@ -34,4 +34,22 @@ export interface CarouselImageDto {
   order: number
   isActive: boolean
   createdAt: string
+}
+
+/**
+ * Espelha `commentToHttp` em
+ * apps/api/src/modules/engagement/presentation/mappers/to-http.ts — nunca
+ * expõe `visitorId` (privacidade do visitante, ver specs/post-engagement.md).
+ * `moderatedAt`/`moderatedBy` só vêm preenchidos depois da primeira
+ * moderação; um comentário `pending` sempre tem os dois `null`.
+ */
+export interface AdminCommentDto {
+  id: string
+  postId: string
+  authorName: string
+  content: string
+  status: PostCommentStatus
+  createdAt: string
+  moderatedAt: string | null
+  moderatedBy: string | null
 }
