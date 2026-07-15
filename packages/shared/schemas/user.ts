@@ -92,3 +92,22 @@ export const updateUserPasswordSchema = z.object({
   password: z.string().min(8, 'Senha deve ter no mínimo 8 caracteres'),
 })
 export type UpdateUserPasswordDto = z.infer<typeof updateUserPasswordSchema>
+
+// POST /auth/forgot-password (ver specs/esqueci-minha-senha.md) — resposta
+// HTTP é sempre idêntica exista ou não a conta com este e-mail (sem
+// enumeração de e-mail), então este schema só valida formato, nunca
+// existência.
+export const forgotPasswordSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+})
+export type ForgotPasswordDto = z.infer<typeof forgotPasswordSchema>
+
+// POST /auth/reset-password (ver specs/esqueci-minha-senha.md) — mesma
+// regra de força de senha de registerUserSchema/updateUserPasswordSchema,
+// nunca duplicar/reinventar aqui. `token` vem da query string do link de
+// e-mail, repassado pelo front no body desta rota.
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, 'Token é obrigatório'),
+  password: z.string().min(8, 'Senha deve ter no mínimo 8 caracteres'),
+})
+export type ResetPasswordDto = z.infer<typeof resetPasswordSchema>

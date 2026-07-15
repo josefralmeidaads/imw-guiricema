@@ -1,16 +1,19 @@
 import { randomUUID } from 'node:crypto'
 
 import type {
+  PasswordResetToken,
   RefreshToken,
   User,
   UserRole,
   WebauthnCredential,
 } from '../../modules/auth/domain/entities/auth.entities'
 import type {
+  CreatePasswordResetTokenInput,
   CreateRefreshTokenInput,
   CreateUserInput,
   CreateWebauthnCredentialInput,
   HardDeleteUserInput,
+  PasswordResetTokenRepository,
   RefreshTokenRepository,
   UpdateUserProfileInput,
   UserRepository,
@@ -222,6 +225,64 @@ export class FakeRefreshTokenRepository implements RefreshTokenRepository {
   }
 
   add(token: RefreshToken): void {
+    this.tokens.set(token.id, token)
+  }
+}
+
+/**
+ * Implementação em memória de PasswordResetTokenRepository — mesmo espírito
+ * de FakeRefreshTokenRepository acima. `consumeIfActive` replica a MESMA
+ * semântica atômica do repositório TypeORM real (ver
+ * password-reset-token.typeorm-repository.ts): só o primeiro chamador para
+ * um dado token não-usado-e-não-expirado recebe `true`.
+ */
+export class FakePasswordResetTokenRepository implements PasswordResetTokenRepository {
+  private readonly tokens: Map<string, PasswordResetToken>
+
+  constructor(seed: PasswordResetToken[] = []) {
+    this.tokens = new Map(seed.map((token) => [token.id, token]))
+  }
+
+  async create(
+    input: CreatePasswordResetTokenInput,
+  ): Promise<PasswordResetToken> {
+    const token: PasswordResetToken = {
+      id: randomUUID(),
+      userId: input.userId,
+      tokenHash: input.tokenHash,
+      expiresAt: input.expiresAt,
+      used: false,
+      createdAt: new Date(),
+    }
+    this.tokens.set(token.id, token)
+    return token
+  }
+
+  async findByTokenHash(tokenHash: string): Promise<PasswordResetToken | null> {
+    for (const token of this.tokens.values()) {
+      if (token.tokenHash === tokenHash) return token
+    }
+    return null
+  }
+
+  async consumeIfActive(id: string): Promise<boolean> {
+    const token = this.tokens.get(id)
+    if (!token || token.used || token.expiresAt.getTime() <= Date.now()) {
+      return false
+    }
+    this.tokens.set(id, { ...token, used: true })
+    return true
+  }
+
+  async invalidateAllForUser(userId: string): Promise<void> {
+    for (const token of this.tokens.values()) {
+      if (token.userId === userId && !token.used) {
+        this.tokens.set(token.id, { ...token, used: true })
+      }
+    }
+  }
+
+  add(token: PasswordResetToken): void {
     this.tokens.set(token.id, token)
   }
 }

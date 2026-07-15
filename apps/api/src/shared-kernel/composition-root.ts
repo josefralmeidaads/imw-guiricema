@@ -20,6 +20,7 @@ import { registerAnalyticsRoutes } from '../modules/analytics/presentation/route
 import { CreateUserUseCase } from '../modules/auth/application/use-cases/create-user.use-case'
 import { DeleteUserUseCase } from '../modules/auth/application/use-cases/delete-user.use-case'
 import { DeleteWebauthnCredentialUseCase } from '../modules/auth/application/use-cases/delete-webauthn-credential.use-case'
+import { ForgotPasswordUseCase } from '../modules/auth/application/use-cases/forgot-password.use-case'
 import { GoogleLoginUseCase } from '../modules/auth/application/use-cases/google-login.use-case'
 import { HardDeleteUserUseCase } from '../modules/auth/application/use-cases/hard-delete-user.use-case'
 import { ListUsersUseCase } from '../modules/auth/application/use-cases/list-users.use-case'
@@ -29,6 +30,7 @@ import { LogoutUseCase } from '../modules/auth/application/use-cases/logout.use-
 import { ReactivateUserUseCase } from '../modules/auth/application/use-cases/reactivate-user.use-case'
 import { RefreshSessionUseCase } from '../modules/auth/application/use-cases/refresh-session.use-case'
 import { RegisterUserUseCase } from '../modules/auth/application/use-cases/register-user.use-case'
+import { ResetPasswordUseCase } from '../modules/auth/application/use-cases/reset-password.use-case'
 import { StartWebauthnAuthenticationUseCase } from '../modules/auth/application/use-cases/start-webauthn-authentication.use-case'
 import { StartWebauthnRegistrationUseCase } from '../modules/auth/application/use-cases/start-webauthn-registration.use-case'
 import { UpdateUserPasswordUseCase } from '../modules/auth/application/use-cases/update-user-password.use-case'
@@ -41,14 +43,17 @@ import { BcryptPasswordHasher } from '../modules/auth/infrastructure/security/bc
 import { GoogleOAuth2IdTokenVerifier } from '../modules/auth/infrastructure/security/google-oauth2-id-token-verifier'
 import { JwtTokenService } from '../modules/auth/infrastructure/security/jwt-token.service'
 import {
+  PasswordResetTokenTypeOrmRepository,
   RefreshTokenTypeOrmRepository,
   UserTypeOrmRepository,
   WebauthnCredentialTypeOrmRepository,
 } from '../modules/auth/infrastructure/typeorm'
 import { AuthController } from '../modules/auth/presentation/controllers/auth.controller'
+import { PasswordResetController } from '../modules/auth/presentation/controllers/password-reset.controller'
 import { UserManagementController } from '../modules/auth/presentation/controllers/user-management.controller'
 import { WebauthnController } from '../modules/auth/presentation/controllers/webauthn.controller'
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
+import { registerPasswordResetRoutes } from '../modules/auth/presentation/routes/password-reset.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
 import { registerWebauthnRoutes } from '../modules/auth/presentation/routes/webauthn.routes'
 import { GetContentFreshnessUseCase } from '../modules/content-freshness/application/use-cases/get-content-freshness.use-case'
@@ -189,9 +194,40 @@ export function registerRoutes(
     throw new Error('GOOGLE_CLIENT_ID não definida')
   }
 
+  // E-mail (ver specs/comment-moderation-notification.md, "Decisão: e-mail
+  // via SMTP") — sem as 3 variáveis, cai no adapter "não configurado" pra
+  // não derrubar o boot da API inteira, mesmo princípio do
+  // UnconfiguredWhatsAppSenderAdapter do Twilio mais abaixo. Diferente do
+  // Twilio, e-mail aqui é opcional por padrão (não é `:?` obrigatório em
+  // produção) — a feature é um bônus de proatividade, não bloqueia nada se
+  // ausente. Declarado ANTES do bloco `auth` (movido pra cá com a feature
+  // esqueci-minha-senha, ver specs/esqueci-minha-senha.md) porque
+  // ForgotPasswordUseCase também precisa de `emailSender`/`adminUrl` — a
+  // MESMA instância de NodemailerSmtpAdapter é reaproveitada por
+  // CreateCommentUseCase mais abaixo, nunca uma segunda instância.
+  const smtpHost = process.env.SMTP_HOST
+  const smtpUser = process.env.SMTP_USER
+  const smtpPassword = process.env.SMTP_PASSWORD
+  const smtpPort = Number(process.env.SMTP_PORT ?? '587')
+  const smtpFrom = process.env.SMTP_FROM ?? smtpUser
+  const adminUrl = process.env.ADMIN_URL ?? 'http://localhost:5174'
+  const emailSender: EmailSenderPort =
+    smtpHost && smtpUser && smtpPassword && smtpFrom
+      ? new NodemailerSmtpAdapter(
+          smtpHost,
+          smtpPort,
+          smtpUser,
+          smtpPassword,
+          smtpFrom,
+        )
+      : new UnconfiguredEmailSenderAdapter()
+
   // auth
   const userRepository = new UserTypeOrmRepository(dataSource)
   const refreshTokenRepository = new RefreshTokenTypeOrmRepository(dataSource)
+  const passwordResetTokenRepository = new PasswordResetTokenTypeOrmRepository(
+    dataSource,
+  )
   const passwordHasher = new BcryptPasswordHasher()
   const tokenService = new JwtTokenService(jwtSecret)
   const googleIdTokenVerifier = new GoogleOAuth2IdTokenVerifier(googleClientId)
@@ -223,6 +259,28 @@ export function registerRoutes(
     ),
   )
   registerAuthRoutes(app, authController)
+
+  // "Esqueci minha senha" (ver specs/esqueci-minha-senha.md) — controller
+  // separado de AuthController de propósito (nenhum dos 2 use cases emite
+  // sessão, ver password-reset.controller.ts). Rotas públicas com rate
+  // limit por rota (ver password-reset.routes.ts).
+  const passwordResetController = new PasswordResetController(
+    new ForgotPasswordUseCase(
+      userRepository,
+      passwordResetTokenRepository,
+      tokenService,
+      emailSender,
+      adminUrl,
+    ),
+    new ResetPasswordUseCase(
+      passwordResetTokenRepository,
+      userRepository,
+      refreshTokenRepository,
+      passwordHasher,
+      tokenService,
+    ),
+  )
+  registerPasswordResetRoutes(app, passwordResetController)
 
   // gestão de usuários (GET/POST /admin/users, PATCH /admin/users/:id/role,
   // PATCH /admin/users/:id/password, DELETE /admin/users/:id, PATCH
@@ -353,30 +411,9 @@ export function registerRoutes(
   const contentAdminDirectory: ContentAdminDirectoryPort =
     new ContentAdminDirectoryTypeOrmAdapter(dataSource)
 
-  // E-mail (ver specs/comment-moderation-notification.md, "Decisão: e-mail
-  // via SMTP") — sem as 3 variáveis, cai no adapter "não configurado" pra
-  // não derrubar o boot da API inteira, mesmo princípio do
-  // UnconfiguredWhatsAppSenderAdapter do Twilio mais abaixo. Diferente do
-  // Twilio, e-mail aqui é opcional por padrão (não é `:?` obrigatório em
-  // produção) — a feature é um bônus de proatividade, não bloqueia nada se
-  // ausente.
-  const smtpHost = process.env.SMTP_HOST
-  const smtpUser = process.env.SMTP_USER
-  const smtpPassword = process.env.SMTP_PASSWORD
-  const smtpPort = Number(process.env.SMTP_PORT ?? '587')
-  const smtpFrom = process.env.SMTP_FROM ?? smtpUser
-  const adminUrl = process.env.ADMIN_URL ?? 'http://localhost:5174'
-  const emailSender: EmailSenderPort =
-    smtpHost && smtpUser && smtpPassword && smtpFrom
-      ? new NodemailerSmtpAdapter(
-          smtpHost,
-          smtpPort,
-          smtpUser,
-          smtpPassword,
-          smtpFrom,
-        )
-      : new UnconfiguredEmailSenderAdapter()
-
+  // `emailSender`/`adminUrl` já declarados acima, antes do bloco `auth`
+  // (ver comentário lá — reaproveitados aqui pela MESMA instância, nunca
+  // um segundo NodemailerSmtpAdapter).
   const likeController = new LikeController(
     new ToggleLikeUseCase(postRepository, postLikeRepository),
     new GetPostEngagementUseCase(

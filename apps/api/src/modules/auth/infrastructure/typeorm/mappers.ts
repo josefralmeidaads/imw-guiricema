@@ -1,7 +1,9 @@
+import type { PasswordResetTokenEntity } from '../../../../database/entities/password-reset-token.entity'
 import type { RefreshTokenEntity } from '../../../../database/entities/refresh-token.entity'
 import type { UserEntity } from '../../../../database/entities/user.entity'
 import type { WebauthnCredentialEntity } from '../../../../database/entities/webauthn-credential.entity'
 import type {
+  PasswordResetToken,
   RefreshToken,
   User,
   WebauthnCredential,
@@ -30,6 +32,19 @@ export function toDomainRefreshToken(entity: RefreshTokenEntity): RefreshToken {
     tokenHash: entity.tokenHash,
     expiresAt: entity.expiresAt,
     revoked: entity.revoked,
+  }
+}
+
+export function toDomainPasswordResetToken(
+  entity: PasswordResetTokenEntity,
+): PasswordResetToken {
+  return {
+    id: entity.id,
+    userId: entity.userId,
+    tokenHash: entity.tokenHash,
+    expiresAt: entity.expiresAt,
+    used: entity.used,
+    createdAt: entity.createdAt,
   }
 }
 

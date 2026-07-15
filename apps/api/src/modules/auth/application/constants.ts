@@ -6,3 +6,11 @@
  * refresh-session.use-case.ts.
  */
 export const REFRESH_TOKEN_TTL_DAYS = 7
+
+/**
+ * TTL do token de reset de senha (minutos) — ver
+ * specs/esqueci-minha-senha.md, "Decisão: token de uso único em tabela
+ * Postgres própria, não Redis". Mais curto que sessão, mais longo que um
+ * desafio de WebAuthn — tempo realista pra abrir o e-mail.
+ */
+export const PASSWORD_RESET_TOKEN_TTL_MINUTES = 30
