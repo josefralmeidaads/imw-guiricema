@@ -87,11 +87,13 @@ Entregue: inventários, specs, agentes, skills, análise do preset. Zero código
 - Depende de: Fases 2-3.
 
 ### Fase 5 — Demais páginas autenticadas
-- Financeiro (`dashboard-section.tsx` etc.), Conteúdo, Usuários, Segurança, Home. Formulários,
-  tabelas, estados. Migração incremental de `packages/ui-kit` só nas telas tocadas.
+- Financeiro (`dashboard-section.tsx` etc.), Conteúdo, Usuários, Segurança, Home, Analytics.
+  Formulários, tabelas, estados. Migração incremental de `packages/ui-kit` só nas telas tocadas.
 - Dono: `frontend-refactor-specialist` + especialistas de domínio (`financeiro-specialist`,
   `content-specialist`, `users-specialist`) para o comportamento.
 - Depende de: Fases 2-4.
+- **Plano de execução detalhado**: `specs/admin-redesign-fase-5-demais-paginas.md` (fases 5.0-5.7,
+  decisões de design, riscos, quality gates).
 
 ### Fase 6 — Responsividade + acessibilidade + performance + testes + regressão
 - Passada transversal. Ver `specs/responsiveness.md`, `specs/accessibility.md`,

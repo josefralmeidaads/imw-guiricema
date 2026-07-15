@@ -26,11 +26,18 @@ export const buttonVariants = cva(
         secondary:
           'bg-terracotta text-parchment hover:-translate-y-0.5 hover:brightness-110',
         outline:
-          'border-border bg-surface text-ink hover:bg-subtle disabled:hover:bg-surface',
+          'rounded-lg border-border bg-surface text-ink hover:bg-subtle disabled:hover:bg-surface',
         subtle:
-          'border-transparent bg-transparent text-muted hover:bg-subtle hover:text-ink disabled:hover:bg-transparent',
+          'rounded-lg border-transparent bg-transparent text-muted hover:bg-subtle hover:text-ink disabled:hover:bg-transparent',
         destructive:
-          'border-border bg-surface text-ink hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-ink',
+          'rounded-lg border-border bg-surface text-ink hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-ink',
+        // `dark`: par de alto-contraste bg-ink/text-bg (mesmo par que
+        // TooltipContent já usa). A sombra do hover reusa a MESMA variável
+        // --ink do preenchimento (em vez de uma cor de sombra fixa) para que
+        // ela sempre acompanhe a cor real do fundo do botão, em qualquer
+        // tema — no dark, --ink resolve para um tom claro, e a sombra
+        // acompanha automaticamente sem precisar de override dark: separado.
+        dark: 'rounded-lg bg-ink text-bg hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-10px_rgb(var(--ink)/0.45)] disabled:hover:shadow-none',
       },
       size: {
         default: 'text-sm px-6 py-3',

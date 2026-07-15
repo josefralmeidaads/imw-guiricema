@@ -3,6 +3,7 @@ import {
   CardContent,
   EmptyState,
   ErrorFallback,
+  SectionCardHeader,
   Skeleton,
 } from '@imw/ui-kit'
 import { Inbox, TrendingUp } from 'lucide-react'
@@ -25,7 +26,6 @@ import {
   VISITS_CHART_COLOR_LIGHT,
 } from '../lib/colors'
 import { resolveViewState } from '../lib/view-state'
-import { SectionCardHeader } from './section-card-header'
 
 /** Um item já normalizado para o tooltip customizado — nunca depende dos
  * tipos genéricos internos do Recharts (mesmo critério de
@@ -92,7 +92,7 @@ export function VisitsTrendChart({ summary }: VisitsTrendChartProps) {
   const viewState = resolveViewState(summary.status, summary.rows.length === 0)
 
   return (
-    <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
+    <Card className="group rounded-xl border-border shadow-sm transition hover:shadow-xl">
       <SectionCardHeader
         icon={TrendingUp}
         accentColor={VISITS_ACCENT_COLOR}

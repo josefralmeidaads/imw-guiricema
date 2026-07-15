@@ -6,12 +6,14 @@ import {
 } from '@imw/shared'
 import {
   Button,
+  Card,
   Checkbox,
   Combobox,
   type ComboboxOption,
   Dropzone,
   Input,
   Label,
+  SectionCardHeader,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -19,6 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@imw/ui-kit'
+import { ImageIcon, Link2 } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
@@ -28,6 +31,15 @@ import type { CarouselImageDto, PostDto } from '../types'
 
 /** Sentinela de UI para "nenhum post vinculado" — o Combobox/Select do design system não aceita `value=""` para itens. */
 const NO_LINKED_POST = 'none'
+
+/**
+ * Mesmos dois hex de `post-form-sheet.tsx` (ver comentário lá) — teal para a
+ * seção de mídia bruta, roxo para a seção que decide como o item aparece no
+ * carousel público, mantendo os dois Sheets do módulo com a mesma linguagem
+ * de cor mesmo sem um `MODULE_ACCENT_COLOR` compartilhado ainda.
+ */
+const MEDIA_ACCENT_COLOR = '#0D9488'
+const DISPLAY_ACCENT_COLOR = '#7C3AED'
 
 function buildDefaultValues(
   item: CarouselImageDto | null,
@@ -133,75 +145,97 @@ export function CarouselFormSheet({
         <form
           onSubmit={onSubmit}
           noValidate
-          className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1"
+          className="flex flex-1 flex-col gap-6 overflow-y-auto pr-1"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="carousel-image-url">Imagem</Label>
-            <Controller
-              control={control}
-              name="imageUrl"
-              render={({ field }) => (
-                <Dropzone
-                  id="carousel-image-url"
-                  value={field.value || null}
-                  onUpload={async (file) => {
-                    const { url } = await uploadImageRequest(file)
-                    field.onChange(url)
-                    return url
-                  }}
-                />
-              )}
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={ImageIcon}
+              accentColor={MEDIA_ACCENT_COLOR}
+              title="Imagem"
+              description="Arquivo e legenda exibidos no carousel da página inicial do site."
             />
-            {errors.imageUrl ? (
-              <p className="text-sm text-danger">{errors.imageUrl.message}</p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="carousel-caption">Legenda</Label>
-            <Input
-              id="carousel-caption"
-              {...register('caption', {
-                setValueAs: (v: string) => (v.trim() === '' ? null : v),
-              })}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="carousel-linked-post">Post vinculado</Label>
-            <Controller
-              control={control}
-              name="linkedPostId"
-              render={({ field }) => (
-                <Combobox
-                  id="carousel-linked-post"
-                  options={postOptions}
-                  value={field.value ?? NO_LINKED_POST}
-                  onChange={(value) =>
-                    field.onChange(value === NO_LINKED_POST ? null : value)
-                  }
-                  searchPlaceholder="Buscar post…"
-                  emptyText="Nenhum post encontrado."
+            <div className="flex flex-col gap-4 p-4 pt-0">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="carousel-image-url">Imagem</Label>
+                <Controller
+                  control={control}
+                  name="imageUrl"
+                  render={({ field }) => (
+                    <Dropzone
+                      id="carousel-image-url"
+                      value={field.value || null}
+                      onUpload={async (file) => {
+                        const { url } = await uploadImageRequest(file)
+                        field.onChange(url)
+                        return url
+                      }}
+                    />
+                  )}
                 />
-              )}
-            />
-          </div>
+                {errors.imageUrl ? (
+                  <p className="text-sm text-danger">
+                    {errors.imageUrl.message}
+                  </p>
+                ) : null}
+              </div>
 
-          <Controller
-            control={control}
-            name="isActive"
-            render={({ field }) => (
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={(checked) =>
-                    field.onChange(checked === true)
-                  }
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="carousel-caption">Legenda</Label>
+                <Input
+                  id="carousel-caption"
+                  {...register('caption', {
+                    setValueAs: (v: string) => (v.trim() === '' ? null : v),
+                  })}
                 />
-                Ativo
-              </label>
-            )}
-          />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={Link2}
+              accentColor={DISPLAY_ACCENT_COLOR}
+              title="Vínculo e exibição"
+              description="Post opcional para o clique da imagem levar e se ela está ativa no carousel público."
+            />
+            <div className="flex flex-col gap-4 p-4 pt-0">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="carousel-linked-post">Post vinculado</Label>
+                <Controller
+                  control={control}
+                  name="linkedPostId"
+                  render={({ field }) => (
+                    <Combobox
+                      id="carousel-linked-post"
+                      options={postOptions}
+                      value={field.value ?? NO_LINKED_POST}
+                      onChange={(value) =>
+                        field.onChange(value === NO_LINKED_POST ? null : value)
+                      }
+                      searchPlaceholder="Buscar post…"
+                      emptyText="Nenhum post encontrado."
+                    />
+                  )}
+                />
+              </div>
+
+              <Controller
+                control={control}
+                name="isActive"
+                render={({ field }) => (
+                  <label className="flex items-center gap-2 text-sm text-ink">
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(checked) =>
+                        field.onChange(checked === true)
+                      }
+                    />
+                    Ativo
+                  </label>
+                )}
+              />
+            </div>
+          </Card>
 
           <SheetFooter>
             <Button
@@ -214,7 +248,7 @@ export function CarouselFormSheet({
             </Button>
             <Button
               type="submit"
-              variant="secondary"
+              variant="dark"
               className="flex-1"
               disabled={isSubmitting}
             >

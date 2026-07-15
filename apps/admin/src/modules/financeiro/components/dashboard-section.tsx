@@ -8,7 +8,7 @@ import {
   CardTitle,
   EmptyState,
   ErrorFallback,
-  Separator,
+  SectionCardHeader,
   Skeleton,
   Table,
   TableBody,
@@ -447,39 +447,11 @@ function KpiCard({
   )
 }
 
-/**
- * Header padronizado de card de dado (tabela ou gráfico) — mesmo badge de
- * ícone que `KpiCard` já usa, mas com um divisor entre o bloco do título e a
- * descrição (ver skill `shadcn-dashboard-conventions`, checklist "Título vs.
- * subtítulo do card").
- */
-function SectionCardHeader({
-  icon: Icon,
-  accentColor,
-  title,
-  description,
-}: {
-  icon: LucideIcon
-  accentColor: string
-  title: string
-  description: ReactNode
-}) {
-  return (
-    <CardHeader className="gap-0">
-      <div className="flex items-center gap-2 pb-3">
-        <span
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
-          style={{ backgroundColor: `${accentColor}1F`, color: accentColor }}
-        >
-          <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-        </span>
-        <CardTitle className="text-ink">{title}</CardTitle>
-      </div>
-      <Separator />
-      <CardDescription className="pt-2">{description}</CardDescription>
-    </CardHeader>
-  )
-}
+// `SectionCardHeader` local foi promovido para `@imw/ui-kit` na Fase 5.0 do
+// redesign (ver specs/admin-redesign-fase-5-demais-paginas.md) — esta era a
+// cópia menos completa das 4 que existiam (sem `shadow-sm`/hover-scale no
+// ícone). A versão compartilhada ganha esse hover automaticamente quando o
+// `Card` consumidor tem a classe `group` — upgrade visual real, não neutro.
 
 interface TrendChartStat {
   label: string
@@ -900,7 +872,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
+        <Card className="group rounded-xl border-border shadow-sm transition hover:shadow-xl">
           <SectionCardHeader
             icon={TrendingUp}
             accentColor={INCOME_ACCENT_COLOR}
@@ -960,7 +932,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
             {formatBRL(incomeLines.reduce((sum, line) => sum + line.amount, 0))}
           </CardFooter>
         </Card>
-        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
+        <Card className="group rounded-xl border-border shadow-sm transition hover:shadow-xl">
           <SectionCardHeader
             icon={TrendingDown}
             accentColor={EXPENSE_ACCENT_COLOR}
@@ -1158,7 +1130,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
+        <Card className="group rounded-xl border-border shadow-sm transition hover:shadow-xl">
           <SectionCardHeader
             icon={PieChartIcon}
             accentColor={INCOME_ACCENT_COLOR}
@@ -1246,7 +1218,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
+        <Card className="group rounded-xl border-border shadow-sm transition hover:shadow-xl">
           <SectionCardHeader
             icon={PieChartIcon}
             accentColor={EXPENSE_ACCENT_COLOR}
@@ -1344,7 +1316,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         </Card>
       </div>
 
-      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
+      <Card className="group rounded-xl border-border shadow-sm transition hover:shadow-xl">
         <SectionCardHeader
           icon={Receipt}
           accentColor={NEUTRAL_ACCENT_COLOR}
@@ -1449,7 +1421,7 @@ export function DashboardSection({ services, report }: DashboardSectionProps) {
         ) : null}
       </Card>
 
-      <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
+      <Card className="group rounded-xl border-border shadow-sm transition hover:shadow-xl">
         <SectionCardHeader
           icon={HandCoins}
           accentColor={INCOME_ACCENT_COLOR}

@@ -2,11 +2,9 @@ import type { WebauthnCredentialSummaryDto } from '@imw/shared'
 import {
   Button,
   Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   EmptyState,
   ErrorFallback,
+  SectionCardHeader,
   Skeleton,
   Table,
   TableBody,
@@ -16,7 +14,6 @@ import {
   TableRow,
 } from '@imw/ui-kit'
 import { Fingerprint, ShieldCheck, Trash2 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useState } from 'react'
 
 import { Breadcrumbs } from '../../components/breadcrumbs'
@@ -46,34 +43,6 @@ function formatDate(iso: string): string {
 function formatLastUsed(iso: string | null): string {
   if (!iso) return 'Nunca usado'
   return new Date(iso).toLocaleString('pt-BR')
-}
-
-/** Mesmo padrão visual de SectionCardHeader em modules/users/users-page.tsx — definido localmente aqui, único consumidor no módulo. */
-function SectionCardHeader({
-  title,
-  description,
-}: {
-  title: string
-  description: ReactNode
-}) {
-  return (
-    <CardHeader className="gap-0">
-      <div className="flex items-center gap-2.5 border-b border-border pb-3">
-        <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-          style={{
-            backgroundColor: `${MODULE_ACCENT_COLOR}1F`,
-            color: MODULE_ACCENT_COLOR,
-          }}
-          aria-hidden="true"
-        >
-          <ShieldCheck size={18} strokeWidth={1.75} />
-        </span>
-        <CardTitle>{title}</CardTitle>
-      </div>
-      <CardDescription className="pt-2">{description}</CardDescription>
-    </CardHeader>
-  )
 }
 
 /** Dispositivo (avatar circular + apelido) — mesma forma no cabeçalho da
@@ -204,8 +173,10 @@ export function SecurityPage() {
         deleteCredential={deleteCredential}
       />
 
-      <Card className="overflow-hidden rounded-xl border-border shadow-sm transition-shadow hover:shadow-md">
+      <Card className="group overflow-hidden rounded-xl border-border shadow-sm transition-shadow hover:shadow-md">
         <SectionCardHeader
+          icon={ShieldCheck}
+          accentColor={MODULE_ACCENT_COLOR}
           title="Dispositivos com biometria cadastrada"
           description={headerDescription}
         />

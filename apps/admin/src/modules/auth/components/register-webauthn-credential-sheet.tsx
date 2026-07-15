@@ -93,8 +93,8 @@ export function RegisterWebauthnCredentialSheet({
           </button>
           <Button
             type="button"
-            variant="secondary"
-            className="flex-1 rounded-lg shadow-sm"
+            variant="dark"
+            className="flex-1"
             onClick={() => void handleSubmit()}
             disabled={isSubmitting || label.trim().length === 0}
           >

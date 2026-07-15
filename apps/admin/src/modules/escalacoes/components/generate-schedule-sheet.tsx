@@ -782,8 +782,8 @@ export function GenerateScheduleSheet({
           </Button>
           <Button
             type="button"
-            variant="secondary"
-            className="flex-1 rounded-lg shadow-sm"
+            variant="dark"
+            className="flex-1 shadow-sm"
             disabled={isSubmitting || eligibleUsers.length === 0}
             onClick={() => void handleConfirm()}
           >

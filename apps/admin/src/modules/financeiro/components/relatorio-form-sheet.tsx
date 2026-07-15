@@ -7,8 +7,10 @@ import {
 import {
   Badge,
   Button,
+  Card,
   Input,
   Label,
+  SectionCardHeader,
   Select,
   SelectContent,
   SelectItem,
@@ -21,11 +23,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@imw/ui-kit'
-import { Wand2 } from 'lucide-react'
+import { CalendarDays, TrendingDown, TrendingUp, Wand2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { fetchWorshipServices } from '../api'
+import {
+  EXPENSE_ACCENT_COLOR,
+  INCOME_ACCENT_COLOR,
+  NEUTRAL_ACCENT_COLOR,
+} from '../lib/category-colors'
 import { previewCotaOrcamentaria } from '../lib/cota-preview'
 import { formatBRL } from '../lib/money'
 import { useFinanceiroUiStore } from '../store'
@@ -358,175 +365,201 @@ export function RelatorioFormSheet({
           noValidate
           className="flex flex-1 flex-col gap-6 overflow-y-auto pr-1"
         >
-          <div className="flex gap-3">
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="report-month">Mês</Label>
-              <Controller
-                control={control}
-                name="month"
-                render={({ field }) => (
-                  <Select
-                    value={String(field.value)}
-                    onValueChange={(value) => field.onChange(Number(value))}
-                  >
-                    <SelectTrigger id="report-month">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {MONTHS.map((label, index) => (
-                        <SelectItem key={label} value={String(index + 1)}>
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
-            <div className="flex w-28 flex-col gap-1.5">
-              <Label htmlFor="report-year">Ano</Label>
-              <Input
-                id="report-year"
-                type="number"
-                {...register('year', { valueAsNumber: true })}
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="report-previous-balance">Saldo Anterior</Label>
-            <Input
-              id="report-previous-balance"
-              type="number"
-              step="0.01"
-              min="0"
-              {...register('previousBalance', { valueAsNumber: true })}
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={CalendarDays}
+              accentColor={NEUTRAL_ACCENT_COLOR}
+              title="Período e saldo anterior"
+              description="Mês/ano de referência do relatório e o saldo trazido do mês anterior."
             />
-          </div>
-
-          <section className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-ink">Entradas</h3>
-              {servicesForPeriod.length > 0 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handlePrefillFromServices}
-                  className="gap-1.5"
-                >
-                  <Wand2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                  {mode === 'create'
-                    ? 'Preencher a partir dos cultos lançados'
-                    : 'Recalcular a partir dos cultos lançados'}
-                </Button>
-              ) : null}
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="report-tithes-total">Dízimos</Label>
-                <Input
-                  id="report-tithes-total"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...register('tithesTotal', { valueAsNumber: true })}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="report-offerings-total">Ofertas</Label>
-                <Input
-                  id="report-offerings-total"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...register('offeringsTotal', { valueAsNumber: true })}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="report-special-offering-total">
-                  Oferta Especial
-                </Label>
-                <Input
-                  id="report-special-offering-total"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...register('specialOfferingTotal', { valueAsNumber: true })}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="report-missions-offering-total">
-                  Oferta Missões
-                </Label>
-                <Input
-                  id="report-missions-offering-total"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...register('missionsOfferingTotal', {
-                    valueAsNumber: true,
-                  })}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between rounded-md bg-subtle px-3 py-2 text-sm font-semibold text-ink">
-              <span>Total entradas</span>
-              <span>{formatBRL(totalIncome)}</span>
-            </div>
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-ink">Saídas</h3>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {EXPENSE_FIELDS.map((key) => (
-                <div key={key} className="flex flex-col gap-1.5">
-                  <Label htmlFor={`report-expense-${key}`}>
-                    {EXPENSE_LABELS[key]}
-                  </Label>
+            <div className="flex flex-col gap-4 p-4 pt-0">
+              <div className="flex gap-3">
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Label htmlFor="report-month">Mês</Label>
+                  <Controller
+                    control={control}
+                    name="month"
+                    render={({ field }) => (
+                      <Select
+                        value={String(field.value)}
+                        onValueChange={(value) => field.onChange(Number(value))}
+                      >
+                        <SelectTrigger id="report-month">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MONTHS.map((label, index) => (
+                            <SelectItem key={label} value={String(index + 1)}>
+                              {label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+                <div className="flex w-28 flex-col gap-1.5">
+                  <Label htmlFor="report-year">Ano</Label>
                   <Input
-                    id={`report-expense-${key}`}
+                    id="report-year"
+                    type="number"
+                    {...register('year', { valueAsNumber: true })}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="report-previous-balance">Saldo Anterior</Label>
+                <Input
+                  id="report-previous-balance"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...register('previousBalance', { valueAsNumber: true })}
+                />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={TrendingUp}
+              accentColor={INCOME_ACCENT_COLOR}
+              title="Entradas"
+              description="Dízimos, ofertas e as duas ofertas especiais do mês."
+            />
+            <div className="flex flex-col gap-3 p-4 pt-0">
+              {servicesForPeriod.length > 0 ? (
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handlePrefillFromServices}
+                    className="gap-1.5"
+                  >
+                    <Wand2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                    {mode === 'create'
+                      ? 'Preencher a partir dos cultos lançados'
+                      : 'Recalcular a partir dos cultos lançados'}
+                  </Button>
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="report-tithes-total">Dízimos</Label>
+                  <Input
+                    id="report-tithes-total"
                     type="number"
                     step="0.01"
                     min="0"
-                    {...register(`expenseBreakdown.${key}` as const, {
+                    {...register('tithesTotal', { valueAsNumber: true })}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="report-offerings-total">Ofertas</Label>
+                  <Input
+                    id="report-offerings-total"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    {...register('offeringsTotal', { valueAsNumber: true })}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="report-special-offering-total">
+                    Oferta Especial
+                  </Label>
+                  <Input
+                    id="report-special-offering-total"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    {...register('specialOfferingTotal', {
                       valueAsNumber: true,
                     })}
                   />
                 </div>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="report-cota">Cota Orçamentária</Label>
-                <Badge
-                  variant={cotaPreview.rate === 0.19 ? 'warning' : 'neutral'}
-                >
-                  {cotaPreview.rate * 100}%
-                </Badge>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="report-missions-offering-total">
+                    Oferta Missões
+                  </Label>
+                  <Input
+                    id="report-missions-offering-total"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    {...register('missionsOfferingTotal', {
+                      valueAsNumber: true,
+                    })}
+                  />
+                </div>
               </div>
-              <Input
-                id="report-cota"
-                type="text"
-                value={formatBRL(cotaPreview.amount)}
-                disabled
-                readOnly
-              />
-              <p className="text-xs text-muted">
-                Sempre recalculada no backend a partir de dízimos + ofertas do
-                mês — este valor é só uma prévia, nunca é aceito diretamente do
-                formulário.
-              </p>
-            </div>
 
-            <div className="flex items-center justify-between rounded-md bg-subtle px-3 py-2 text-sm font-semibold text-ink">
-              <span>Total saídas</span>
-              <span>{formatBRL(totalExpenses)}</span>
+              <div className="flex items-center justify-between rounded-md border border-border bg-surface px-3 py-2 text-sm font-semibold text-ink">
+                <span>Total entradas</span>
+                <span>{formatBRL(totalIncome)}</span>
+              </div>
             </div>
-          </section>
+          </Card>
+
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={TrendingDown}
+              accentColor={EXPENSE_ACCENT_COLOR}
+              title="Saídas"
+              description="As 12 categorias fixas de despesa administrativa, mais a Cota Orçamentária calculada."
+            />
+            <div className="flex flex-col gap-3 p-4 pt-0">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {EXPENSE_FIELDS.map((key) => (
+                  <div key={key} className="flex flex-col gap-1.5">
+                    <Label htmlFor={`report-expense-${key}`}>
+                      {EXPENSE_LABELS[key]}
+                    </Label>
+                    <Input
+                      id={`report-expense-${key}`}
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      {...register(`expenseBreakdown.${key}` as const, {
+                        valueAsNumber: true,
+                      })}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="report-cota">Cota Orçamentária</Label>
+                  <Badge
+                    variant={cotaPreview.rate === 0.19 ? 'warning' : 'neutral'}
+                  >
+                    {cotaPreview.rate * 100}%
+                  </Badge>
+                </div>
+                <Input
+                  id="report-cota"
+                  type="text"
+                  value={formatBRL(cotaPreview.amount)}
+                  disabled
+                  readOnly
+                />
+                <p className="text-xs text-muted">
+                  Sempre recalculada no backend a partir de dízimos + ofertas do
+                  mês — este valor é só uma prévia, nunca é aceito diretamente
+                  do formulário.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between rounded-md border border-border bg-surface px-3 py-2 text-sm font-semibold text-ink">
+                <span>Total saídas</span>
+                <span>{formatBRL(totalExpenses)}</span>
+              </div>
+            </div>
+          </Card>
 
           <div className="flex items-center justify-between rounded-md bg-success/10 px-4 py-3 text-base font-bold text-ink">
             <span>Saldo para o mês seguinte</span>
@@ -549,7 +582,7 @@ export function RelatorioFormSheet({
             </Button>
             <Button
               type="submit"
-              variant="secondary"
+              variant="dark"
               className="flex-1"
               disabled={isSubmitting}
             >

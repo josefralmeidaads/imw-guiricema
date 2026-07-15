@@ -69,6 +69,10 @@ export {
   PopoverTrigger,
 } from './components/popover'
 export {
+  SectionCardHeader,
+  type SectionCardHeaderProps,
+} from './components/section-card-header'
+export {
   Select,
   SelectContent,
   SelectGroup,

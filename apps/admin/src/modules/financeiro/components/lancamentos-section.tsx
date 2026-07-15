@@ -648,7 +648,7 @@ export function LancamentosSection({
               action={
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="dark"
                   onClick={openCreateRelatorio}
                 >
                   Criar relatório mensal
