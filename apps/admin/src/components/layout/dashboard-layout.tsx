@@ -95,7 +95,7 @@ export function DashboardLayout() {
               variant="outline"
               size="sm"
               onClick={() => void handleLogout()}
-              className="gap-1.5 rounded-md font-medium transition-colors"
+              className="gap-1.5 font-medium transition-colors"
             >
               <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden sm:inline">Sair</span>

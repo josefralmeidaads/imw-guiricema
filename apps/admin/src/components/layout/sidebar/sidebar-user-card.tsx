@@ -37,7 +37,7 @@ export function SidebarUserCard() {
   return (
     <div
       className={
-        'mt-4 overflow-hidden rounded-md bg-subtle transition-[width,opacity,padding] duration-300 ease-in-out motion-reduce:transition-none' +
+        'mt-4 overflow-hidden rounded-lg bg-subtle transition-[width,opacity,padding] duration-300 ease-in-out motion-reduce:transition-none' +
         (collapsed ? ' w-0 p-0 opacity-0' : ' w-auto p-3 opacity-100')
       }
     >

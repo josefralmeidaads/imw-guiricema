@@ -37,7 +37,11 @@ export function PendingApprovalPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
-      <Card className="w-full max-w-sm">
+      {/* rounded-md explícito: preserva o radius original desta tela travada
+          (specs/auth-visual-lock.md) mesmo com o default do Card (ui-kit)
+          tendo mudado para rounded-xl na Fase 5.0 do redesign — ver
+          specs/admin-redesign-fase-5-demais-paginas.md. */}
+      <Card className="w-full max-w-sm rounded-md">
         <CardHeader>
           <Clock
             className="mb-2 h-9 w-9 text-muted"
