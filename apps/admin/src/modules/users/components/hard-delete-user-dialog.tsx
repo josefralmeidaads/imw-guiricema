@@ -107,7 +107,7 @@ export function HardDeleteUserDialog({
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="rounded-lg shadow-sm transition-all hover:shadow-md"
+            className="shadow-sm transition-all hover:shadow-md"
           >
             Cancelar
           </Button>
@@ -123,7 +123,7 @@ export function HardDeleteUserDialog({
             variant="destructive"
             disabled={!nameMatches || isSubmitting}
             onClick={() => void handleConfirm()}
-            className="rounded-sm border-danger bg-danger text-white hover:border-danger hover:bg-danger hover:text-white hover:brightness-110 disabled:hover:border-danger disabled:hover:bg-danger disabled:hover:text-white"
+            className="rounded-lg border-danger bg-danger text-white shadow-sm hover:border-danger hover:bg-danger hover:text-white hover:shadow-md hover:brightness-110 disabled:hover:border-danger disabled:hover:bg-danger disabled:hover:text-white"
           >
             {isSubmitting ? 'Removendo…' : 'Remover por completo'}
           </Button>

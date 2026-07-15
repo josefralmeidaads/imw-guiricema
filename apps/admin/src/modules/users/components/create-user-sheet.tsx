@@ -7,8 +7,10 @@ import {
 } from '@imw/shared'
 import {
   Button,
+  Card,
   Input,
   Label,
+  SectionCardHeader,
   Select,
   SelectContent,
   SelectItem,
@@ -22,10 +24,18 @@ import {
   SheetTitle,
 } from '@imw/ui-kit'
 import axios from 'axios'
+import { IdCard, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { e164ToPhoneInput, phoneInputToE164 } from '../lib/phone-mask'
+
+/** Mesmo ciano de `MODULE_ACCENT_COLOR` em `users-page.tsx` — identidade
+ *  visual da tela de Usuários, reaproveitada aqui como `accentColor` das
+ *  seções do formulário (sem lib/colors.ts própria no módulo ainda, então o
+ *  hex é repetido em vez de importado — ver users-page.tsx se precisar
+ *  extrair no futuro). */
+const MODULE_ACCENT_COLOR = '#0891B2'
 
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'content_admin', label: 'Admin de conteúdo' },
@@ -123,126 +133,148 @@ export function CreateUserSheet({
           noValidate
           className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="new-user-name">Nome</Label>
-            <Input
-              id="new-user-name"
-              autoComplete="name"
-              {...register('name')}
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={IdCard}
+              accentColor={MODULE_ACCENT_COLOR}
+              title="Identificação"
+              description="Nome, e-mail e senha de acesso — a conta já nasce aprovada com esses dados."
             />
-            {errors.name ? (
-              <p className="text-sm text-danger">{errors.name.message}</p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="new-user-email">E-mail</Label>
-            <Input
-              id="new-user-email"
-              type="email"
-              autoComplete="email"
-              {...register('email')}
-            />
-            {errors.email ? (
-              <p className="text-sm text-danger">{errors.email.message}</p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="new-user-password">Senha</Label>
-            <Input
-              id="new-user-password"
-              type="password"
-              autoComplete="new-password"
-              {...register('password')}
-            />
-            {errors.password ? (
-              <p className="text-sm text-danger">{errors.password.message}</p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="new-user-role">Perfil</Label>
-            <Controller
-              control={control}
-              name="role"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="new-user-role">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ROLE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="new-user-phone">
-              Telefone (WhatsApp) — opcional
-            </Label>
-            <Controller
-              control={control}
-              name="phone"
-              render={({ field }) => (
+            <div className="flex flex-col gap-4 p-4 pt-0">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-user-name">Nome</Label>
                 <Input
-                  id="new-user-phone"
-                  inputMode="tel"
-                  placeholder="(99) 9 9999-9999"
-                  value={field.value ? e164ToPhoneInput(field.value) : ''}
-                  onChange={(event) => {
-                    const digits = event.target.value
-                      .replace(/\D/g, '')
-                      .slice(0, 11)
-                    field.onChange(
-                      digits ? phoneInputToE164(digits) : undefined,
-                    )
-                  }}
+                  id="new-user-name"
+                  autoComplete="name"
+                  {...register('name')}
                 />
-              )}
-            />
-            {errors.phone ? (
-              <p className="text-sm text-danger">{errors.phone.message}</p>
-            ) : null}
-          </div>
+                {errors.name ? (
+                  <p className="text-sm text-danger">{errors.name.message}</p>
+                ) : null}
+              </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="new-user-gender">Gênero — opcional</Label>
-            <Controller
-              control={control}
-              name="gender"
-              render={({ field }) => (
-                <Select
-                  value={field.value ?? GENDER_NOT_INFORMED}
-                  onValueChange={(value) =>
-                    field.onChange(
-                      value === GENDER_NOT_INFORMED ? undefined : value,
-                    )
-                  }
-                >
-                  <SelectTrigger id="new-user-gender">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={GENDER_NOT_INFORMED}>
-                      Não informado
-                    </SelectItem>
-                    {GENDER_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-user-email">E-mail</Label>
+                <Input
+                  id="new-user-email"
+                  type="email"
+                  autoComplete="email"
+                  {...register('email')}
+                />
+                {errors.email ? (
+                  <p className="text-sm text-danger">{errors.email.message}</p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-user-password">Senha</Label>
+                <Input
+                  id="new-user-password"
+                  type="password"
+                  autoComplete="new-password"
+                  {...register('password')}
+                />
+                {errors.password ? (
+                  <p className="text-sm text-danger">
+                    {errors.password.message}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </Card>
+
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={Settings2}
+              accentColor={MODULE_ACCENT_COLOR}
+              title="Acesso e contato"
+              description="Perfil de acesso e dados de contato usados na escala de Mídia."
             />
-          </div>
+            <div className="flex flex-col gap-4 p-4 pt-0">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-user-role">Perfil</Label>
+                <Controller
+                  control={control}
+                  name="role"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="new-user-role">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ROLE_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-user-phone">
+                  Telefone (WhatsApp) — opcional
+                </Label>
+                <Controller
+                  control={control}
+                  name="phone"
+                  render={({ field }) => (
+                    <Input
+                      id="new-user-phone"
+                      inputMode="tel"
+                      placeholder="(99) 9 9999-9999"
+                      value={field.value ? e164ToPhoneInput(field.value) : ''}
+                      onChange={(event) => {
+                        const digits = event.target.value
+                          .replace(/\D/g, '')
+                          .slice(0, 11)
+                        field.onChange(
+                          digits ? phoneInputToE164(digits) : undefined,
+                        )
+                      }}
+                    />
+                  )}
+                />
+                {errors.phone ? (
+                  <p className="text-sm text-danger">{errors.phone.message}</p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-user-gender">Gênero — opcional</Label>
+                <Controller
+                  control={control}
+                  name="gender"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value ?? GENDER_NOT_INFORMED}
+                      onValueChange={(value) =>
+                        field.onChange(
+                          value === GENDER_NOT_INFORMED ? undefined : value,
+                        )
+                      }
+                    >
+                      <SelectTrigger id="new-user-gender">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={GENDER_NOT_INFORMED}>
+                          Não informado
+                        </SelectItem>
+                        {GENDER_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+            </div>
+          </Card>
 
           {formError ? (
             <p role="alert" className="text-sm text-danger">
@@ -255,14 +287,14 @@ export function CreateUserSheet({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="flex-1 rounded-lg shadow-sm transition-all hover:shadow-md"
+              className="flex-1 shadow-sm transition-all hover:shadow-md"
             >
               Cancelar
             </Button>
             <Button
               type="submit"
-              variant="secondary"
-              className="flex-1 rounded-lg shadow-sm"
+              variant="dark"
+              className="flex-1 shadow-sm"
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Criando…' : 'Criar usuário'}

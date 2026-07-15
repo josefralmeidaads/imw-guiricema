@@ -11,10 +11,7 @@ import {
   Badge,
   Button,
   Card,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
   cn,
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +19,7 @@ import {
   DropdownMenuTrigger,
   EmptyState,
   ErrorFallback,
+  SectionCardHeader,
   Select,
   SelectContent,
   SelectItem,
@@ -55,7 +53,6 @@ import {
   Users,
   UserX,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useState } from 'react'
 
 import { Breadcrumbs } from '../../components/breadcrumbs'
@@ -131,43 +128,6 @@ function initialsOf(name: string): string {
   const first = parts[0]?.[0] ?? ''
   const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : ''
   return (first + last).toUpperCase()
-}
-
-/**
- * Header padronizado do card de dado — ícone em caixa de acento + título +
- * descrição, com divisor entre o bloco do título e a descrição (ver skill
- * `shadcn-dashboard-conventions`, checklist "Título vs. subtítulo do card").
- * Mesmo padrão visual de modules/escalacoes/components/section-card-header.tsx
- * e do SectionCardHeader local de
- * modules/financeiro/components/dashboard-section.tsx — definido localmente
- * aqui (em vez de extraído) porque esta tela é o único consumidor no módulo.
- */
-function SectionCardHeader({
-  icon: Icon,
-  accentColor,
-  title,
-  description,
-}: {
-  icon: typeof Users
-  accentColor: string
-  title: string
-  description: ReactNode
-}) {
-  return (
-    <CardHeader className="gap-0">
-      <div className="flex items-center gap-2.5 border-b border-border pb-3">
-        <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-          style={{ backgroundColor: `${accentColor}1F`, color: accentColor }}
-          aria-hidden="true"
-        >
-          <Icon size={18} strokeWidth={1.75} />
-        </span>
-        <CardTitle>{title}</CardTitle>
-      </div>
-      <CardDescription className="pt-2">{description}</CardDescription>
-    </CardHeader>
-  )
 }
 
 /** Avatar circular com iniciais — mesma forma no cabeçalho da linha (tabela
@@ -537,7 +497,7 @@ export function UsersPage() {
         hardDeleteUser={hardDeleteUser}
       />
 
-      <Card className="overflow-hidden rounded-xl border-border shadow-sm transition-shadow hover:shadow-md">
+      <Card className="group overflow-hidden rounded-xl border-border shadow-sm transition-shadow hover:shadow-md">
         <SectionCardHeader
           icon={Users}
           accentColor={MODULE_ACCENT_COLOR}

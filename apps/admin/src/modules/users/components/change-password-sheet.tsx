@@ -132,8 +132,8 @@ export function ChangePasswordSheet({
             </Button>
             <Button
               type="submit"
-              variant="secondary"
-              className="flex-1 rounded-lg shadow-sm"
+              variant="dark"
+              className="flex-1 shadow-sm"
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Salvando…' : 'Salvar senha'}
