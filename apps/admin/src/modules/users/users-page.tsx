@@ -15,6 +15,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  cn,
   EmptyState,
   ErrorFallback,
   Select,
@@ -29,6 +30,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@imw/ui-kit'
 import {
   Camera,
@@ -342,18 +346,27 @@ function UserRowIconActions({
           <RotateCcw size={18} strokeWidth={1.75} aria-hidden="true" />
         </Button>
       )}
-      <Button
-        type="button"
-        variant="destructive"
-        size="icon"
-        onClick={() => onHardDelete(user)}
-        aria-label={`Remover ${user.name} por completo`}
-        title="Remover por completo (irreversível)"
-        disabled={isSelf}
-        className={ICON_BUTTON_DANGER_SOLID_CLASS}
-      >
-        <UserRoundX size={18} strokeWidth={1.75} aria-hidden="true" />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex" tabIndex={0}>
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon"
+              onClick={() => onHardDelete(user)}
+              aria-label={`Remover ${user.name} por completo`}
+              disabled={isSelf}
+              className={cn(
+                ICON_BUTTON_DANGER_SOLID_CLASS,
+                isSelf && 'pointer-events-none',
+              )}
+            >
+              <UserRoundX size={18} strokeWidth={1.75} aria-hidden="true" />
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>Remover por completo (irreversível)</TooltipContent>
+      </Tooltip>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { Button } from '@imw/ui-kit'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@imw/ui-kit'
 import { Moon, Sun } from 'lucide-react'
 
 import { useThemeStore } from '../../store/theme.store'
@@ -17,20 +17,24 @@ export function ThemeToggle() {
   const label = isDark ? 'Ativar tema claro' : 'Ativar tema escuro'
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon"
-      onClick={toggleTheme}
-      aria-label={label}
-      title={label}
-      className="rounded-md"
-    >
-      {isDark ? (
-        <Sun size={18} strokeWidth={1.75} aria-hidden="true" />
-      ) : (
-        <Moon size={18} strokeWidth={1.75} aria-hidden="true" />
-      )}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={toggleTheme}
+          aria-label={label}
+          className="rounded-md"
+        >
+          {isDark ? (
+            <Sun size={18} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Moon size={18} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }

@@ -1,4 +1,12 @@
-import { Badge, Button, Checkbox, Skeleton } from '@imw/ui-kit'
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@imw/ui-kit'
 import {
   CalendarDays,
   ChevronDown,
@@ -169,17 +177,22 @@ export function MidiaScheduleMobileList({
                               {assignment.userName}
                             </span>
                             {assignment.userRemoved ? (
-                              <span
-                                title="Usuário removido — o nome exibido é um registro histórico da escala"
-                                className="flex shrink-0 cursor-help items-center"
-                              >
-                                <UserRoundX
-                                  size={14}
-                                  strokeWidth={1.75}
-                                  className="text-muted"
-                                  aria-hidden="true"
-                                />
-                              </span>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="flex shrink-0 cursor-help items-center">
+                                    <UserRoundX
+                                      size={14}
+                                      strokeWidth={1.75}
+                                      className="text-muted"
+                                      aria-hidden="true"
+                                    />
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Usuário removido — o nome exibido é um
+                                  registro histórico da escala
+                                </TooltipContent>
+                              </Tooltip>
                             ) : null}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

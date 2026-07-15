@@ -16,6 +16,7 @@ import {
   Card,
   CardFooter,
   Checkbox,
+  cn,
   EmptyState,
   ErrorFallback,
   Skeleton,
@@ -26,6 +27,9 @@ import {
   TableHeader,
   TableRow,
   toast,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@imw/ui-kit'
 import {
   CalendarDays,
@@ -378,28 +382,49 @@ export function MidiaScheduleTable({
                   `WhatsAppNotifyDialog` deixaram de ser renderizados. Ver
                   apps/admin/src/modules/escalacoes/CLAUDE.md. */}
               <div className="flex h-10 items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setWhatsAppWebDialogOpen(true)}
-                  disabled={
-                    assignments.length === 0 ||
-                    whatsAppWebStatus !== 'connected'
-                  }
-                  title={
-                    whatsAppWebStatus !== 'connected'
-                      ? 'Conecte a sessão do canal alternativo (escaneie o QR) antes de enviar'
-                      : undefined
-                  }
-                  className={TOOLBAR_BUTTON_CLASS}
-                >
-                  <MessageCircleMore
-                    size={18}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  Enviar por WhatsApp (canal alternativo)
-                </Button>
+                {whatsAppWebStatus !== 'connected' ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex" tabIndex={0}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled
+                          className={cn(
+                            TOOLBAR_BUTTON_CLASS,
+                            'pointer-events-none',
+                          )}
+                        >
+                          <MessageCircleMore
+                            size={18}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          Enviar por WhatsApp (canal alternativo)
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Conecte a sessão do canal alternativo (escaneie o QR)
+                      antes de enviar
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setWhatsAppWebDialogOpen(true)}
+                    disabled={assignments.length === 0}
+                    className={TOOLBAR_BUTTON_CLASS}
+                  >
+                    <MessageCircleMore
+                      size={18}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    Enviar por WhatsApp (canal alternativo)
+                  </Button>
+                )}
                 <WhatsAppWebStatusIndicator
                   status={whatsAppWebStatus}
                   onReconnect={() => void reconnectWhatsAppWeb()}
@@ -564,17 +589,22 @@ export function MidiaScheduleTable({
                                     {assignment.userName}
                                   </span>
                                   {assignment.userRemoved ? (
-                                    <span
-                                      title="Usuário removido — o nome exibido é um registro histórico da escala"
-                                      className="flex shrink-0 cursor-help items-center"
-                                    >
-                                      <UserRoundX
-                                        size={16}
-                                        strokeWidth={1.75}
-                                        className="text-muted"
-                                        aria-hidden="true"
-                                      />
-                                    </span>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <span className="flex shrink-0 cursor-help items-center">
+                                          <UserRoundX
+                                            size={16}
+                                            strokeWidth={1.75}
+                                            className="text-muted"
+                                            aria-hidden="true"
+                                          />
+                                        </span>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        Usuário removido — o nome exibido é um
+                                        registro histórico da escala
+                                      </TooltipContent>
+                                    </Tooltip>
                                   ) : null}
                                   <Badge
                                     className="rounded-full shadow-sm transition-colors"

@@ -1,4 +1,4 @@
-import { Button } from '@imw/ui-kit'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@imw/ui-kit'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 
 import { useSidebarStore } from '../../../store/sidebar.store'
@@ -13,20 +13,24 @@ export function SidebarTrigger() {
   const label = collapsed ? 'Expandir menu' : 'Recolher menu'
 
   return (
-    <Button
-      type="button"
-      variant="subtle"
-      size="icon"
-      onClick={toggleCollapsed}
-      aria-label={label}
-      title={label}
-      className="rounded-lg transition-all duration-200 ease-in-out hover:text-sidebar-foreground hover:shadow-sm motion-reduce:transition-none"
-    >
-      {collapsed ? (
-        <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden="true" />
-      ) : (
-        <PanelLeftClose size={20} strokeWidth={1.75} aria-hidden="true" />
-      )}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="subtle"
+          size="icon"
+          onClick={toggleCollapsed}
+          aria-label={label}
+          className="rounded-lg transition-all duration-200 ease-in-out hover:text-sidebar-foreground hover:shadow-sm motion-reduce:transition-none"
+        >
+          {collapsed ? (
+            <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <PanelLeftClose size={20} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }
