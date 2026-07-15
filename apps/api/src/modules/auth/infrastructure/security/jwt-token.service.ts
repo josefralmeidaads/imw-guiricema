@@ -45,4 +45,12 @@ export class JwtTokenService implements TokenService {
   hashRefreshTokenValue(value: string): string {
     return createHash('sha256').update(value).digest('hex')
   }
+
+  // Mesma entropia/hash de generateRefreshToken/hashRefreshTokenValue acima
+  // — token de reset de senha (ver specs/esqueci-minha-senha.md) não
+  // precisa de um algoritmo próprio, só de um contexto de uso diferente.
+  generatePasswordResetToken(): GeneratedRefreshToken {
+    const value = randomBytes(REFRESH_TOKEN_BYTES).toString('hex')
+    return { value, hash: this.hashRefreshTokenValue(value) }
+  }
 }

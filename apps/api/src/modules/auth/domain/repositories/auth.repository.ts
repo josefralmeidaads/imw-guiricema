@@ -1,4 +1,5 @@
 import type {
+  PasswordResetToken,
   RefreshToken,
   User,
   UserGender,
@@ -111,6 +112,34 @@ export interface RefreshTokenRepository {
   revokeIfActive(id: string): Promise<boolean>
   /** Usado quando um refresh token já revogado é reapresentado — indício de token roubado (ver RefreshSessionUseCase). */
   revokeAllForUser(userId: string): Promise<void>
+}
+
+export interface CreatePasswordResetTokenInput {
+  userId: string
+  tokenHash: string
+  expiresAt: Date
+}
+
+/**
+ * Fluxo "esqueci minha senha" (ver specs/esqueci-minha-senha.md).
+ */
+export interface PasswordResetTokenRepository {
+  create(input: CreatePasswordResetTokenInput): Promise<PasswordResetToken>
+  findByTokenHash(tokenHash: string): Promise<PasswordResetToken | null>
+  /**
+   * Consome atomicamente (`UPDATE ... WHERE id = ? AND used = false AND
+   * expires_at > now()`) e devolve se esta chamada foi quem de fato
+   * consumiu (`true`) — mesmo padrão de
+   * `RefreshTokenRepository.revokeIfActive`. Nunca fazer "ler used/expiresAt,
+   * decidir, depois marcar used" em passos separados: duas requisições de
+   * reset concorrentes com o mesmo token veriam ambas `used: false` na
+   * leitura e ambas trocariam a senha (ver ResetPasswordUseCase).
+   */
+  consumeIfActive(id: string): Promise<boolean>
+  /** ForgotPasswordUseCase — invalida qualquer token anterior não usado do
+   *  mesmo usuário antes de gerar um novo (nunca deixa 2 tokens válidos
+   *  simultâneos para a mesma pessoa). */
+  invalidateAllForUser(userId: string): Promise<void>
 }
 
 export interface CreateWebauthnCredentialInput {

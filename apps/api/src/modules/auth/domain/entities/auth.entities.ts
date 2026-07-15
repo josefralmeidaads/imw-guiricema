@@ -32,6 +32,21 @@ export interface RefreshToken {
 }
 
 /**
+ * Token de uso único do fluxo "esqueci minha senha" (ver
+ * specs/esqueci-minha-senha.md). Mesmo racional de `RefreshToken`: só o
+ * hash (sha256) existe fora da memória do processo que gerou o token —
+ * `tokenHash` nunca é o valor bruto enviado por e-mail.
+ */
+export interface PasswordResetToken {
+  id: string
+  userId: string
+  tokenHash: string
+  expiresAt: Date
+  used: boolean
+  createdAt: Date
+}
+
+/**
  * Login biométrico (WebAuthn/Passkeys) — ver specs/webauthn-biometric-login.md
  * e a skill webauthn-passkeys. Cada credencial pertence a um usuário e a um
  * dispositivo/navegador específico (um usuário pode ter várias).

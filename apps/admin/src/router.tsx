@@ -3,9 +3,11 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { DashboardLayout } from './components/layout/dashboard-layout'
 import { useAuth } from './modules/auth/auth-context'
+import { ForgotPasswordPage } from './modules/auth/forgot-password-page'
 import { LoginPage } from './modules/auth/login-page'
 import { PendingApprovalPage } from './modules/auth/pending-approval-page'
 import { RegisterPage } from './modules/auth/register-page'
+import { ResetPasswordPage } from './modules/auth/reset-password-page'
 import { RoleGuard } from './modules/auth/role-guard'
 import { SecurityPage } from './modules/auth/security-page'
 import { ContentPage } from './modules/content/content-page'
@@ -45,6 +47,8 @@ export function AppRouter() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/cadastro" element={<RegisterPage />} />
+      <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
+      <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
 
       {/* Rota irmã do DashboardLayout (não filha) — quem tem role: null nunca
           deve ver sidebar nem qualquer rota de módulo (ver

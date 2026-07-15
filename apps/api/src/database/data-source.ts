@@ -13,6 +13,7 @@ import { CarouselImageEntity } from './entities/carousel-image.entity'
 import { FinancialAuditLogEntity } from './entities/financial-audit-log.entity'
 import { ImportJobEntity } from './entities/import-job.entity'
 import { MonthlyReportEntity } from './entities/monthly-report.entity'
+import { PasswordResetTokenEntity } from './entities/password-reset-token.entity'
 import { PostEntity } from './entities/post.entity'
 import { PostCommentEntity } from './entities/post-comment.entity'
 import { PostLikeEntity } from './entities/post-like.entity'
@@ -44,6 +45,7 @@ import { CreateAnalyticsClickSummaryTable1700000000013 } from './migrations/1700
 // — engagement (ver specs/post-engagement.md) usa 014/015.
 import { CreatePostLikeTable1700000000014 } from './migrations/1700000000014-CreatePostLikeTable'
 import { CreatePostCommentTable1700000000015 } from './migrations/1700000000015-CreatePostCommentTable'
+import { CreatePasswordResetTokenTable1700000000016 } from './migrations/1700000000016-CreatePasswordResetTokenTable'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -88,6 +90,7 @@ export const AppDataSource = new DataSource({
     AnalyticsClickSummaryEntity,
     PostLikeEntity,
     PostCommentEntity,
+    PasswordResetTokenEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -106,5 +109,6 @@ export const AppDataSource = new DataSource({
     CreateAnalyticsClickSummaryTable1700000000013,
     CreatePostLikeTable1700000000014,
     CreatePostCommentTable1700000000015,
+    CreatePasswordResetTokenTable1700000000016,
   ],
 })

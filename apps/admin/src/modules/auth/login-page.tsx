@@ -141,7 +141,15 @@ export function LoginPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <AuthLabel htmlFor="password">Senha</AuthLabel>
+              <div className="flex items-center justify-between">
+                <AuthLabel htmlFor="password">Senha</AuthLabel>
+                <Link
+                  to="/esqueci-senha"
+                  className="text-xs text-white/50 transition-colors hover:text-white/80"
+                >
+                  Esqueci minha senha
+                </Link>
+              </div>
               <AuthPasswordInput
                 id="password"
                 autoComplete="current-password"
