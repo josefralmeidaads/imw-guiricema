@@ -19,6 +19,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 
+import { DatePicker } from '../../../components/date-picker'
 import { formatBRL } from '../lib/money'
 import { useFinanceiroUiStore } from '../store'
 import type { WorshipServiceDto } from '../types'
@@ -57,11 +58,6 @@ function toFormValues(service: WorshipServiceDto): CreateWorshipServiceDto {
       amount: expense.amount,
     })),
   }
-}
-
-function toDateInputValue(value: Date | undefined): string {
-  if (!value || Number.isNaN(value.getTime())) return ''
-  return value.toISOString().slice(0, 10)
 }
 
 interface CultoFormSheetProps {
@@ -189,17 +185,10 @@ export function CultoFormSheet({
               control={control}
               name="serviceDate"
               render={({ field }) => (
-                <Input
+                <DatePicker
                   id="culto-service-date"
-                  type="date"
-                  value={toDateInputValue(field.value)}
-                  onChange={(event) =>
-                    field.onChange(
-                      event.target.value
-                        ? new Date(event.target.value)
-                        : undefined,
-                    )
-                  }
+                  value={field.value}
+                  onChange={field.onChange}
                 />
               )}
             />
@@ -283,16 +272,18 @@ export function CultoFormSheet({
               <h3 className="text-sm font-semibold text-ink">
                 Dízimos por envelope
               </h3>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   appendTithe({ donorName: '', rol: '', amount: 0 })
                 }
-                className="flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                className="gap-1.5"
               >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar dizimista
-              </button>
+              </Button>
             </div>
 
             {titheFields.length === 0 ? (
@@ -340,14 +331,15 @@ export function CultoFormSheet({
                         })}
                       />
                     </div>
-                    <button
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="icon"
                       onClick={() => removeTithe(index)}
                       aria-label="Remover dizimista"
-                      className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
                     >
                       <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -364,8 +356,10 @@ export function CultoFormSheet({
               <h3 className="text-sm font-semibold text-ink">
                 Despesas do culto
               </h3>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   appendExpense({
                     description: '',
@@ -373,11 +367,11 @@ export function CultoFormSheet({
                     amount: 0,
                   })
                 }
-                className="flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                className="gap-1.5"
               >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar despesa
-              </button>
+              </Button>
             </div>
 
             {expenseFields.length === 0 ? (
@@ -411,17 +405,10 @@ export function CultoFormSheet({
                         control={control}
                         name={`expenses.${index}.expenseDate` as const}
                         render={({ field: dateField }) => (
-                          <Input
+                          <DatePicker
                             id={`expense-date-${field.id}`}
-                            type="date"
-                            value={toDateInputValue(dateField.value)}
-                            onChange={(event) =>
-                              dateField.onChange(
-                                event.target.value
-                                  ? new Date(event.target.value)
-                                  : undefined,
-                              )
-                            }
+                            value={dateField.value}
+                            onChange={dateField.onChange}
                           />
                         )}
                       />
@@ -440,14 +427,15 @@ export function CultoFormSheet({
                         })}
                       />
                     </div>
-                    <button
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="icon"
                       onClick={() => removeExpense(index)}
                       aria-label="Remover despesa"
-                      className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
                     >
                       <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -465,13 +453,14 @@ export function CultoFormSheet({
           </div>
 
           <SheetFooter>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={closeCultoSheet}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex-1"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               variant="secondary"

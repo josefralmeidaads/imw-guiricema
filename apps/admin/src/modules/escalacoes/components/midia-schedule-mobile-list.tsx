@@ -1,4 +1,4 @@
-import { Badge, Checkbox, Skeleton } from '@imw/ui-kit'
+import { Badge, Button, Checkbox, Skeleton } from '@imw/ui-kit'
 import {
   CalendarDays,
   ChevronDown,
@@ -228,30 +228,34 @@ export function MidiaScheduleMobileList({
                             }
                             aria-label={`Selecionar escalação de ${assignment.userName}`}
                           />
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="icon"
                             onClick={() => openEdit(assignment)}
                             aria-label="Editar escalação"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="h-7 w-7 rounded-md shadow-sm"
                           >
                             <Pencil
                               size={14}
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="destructive"
+                            size="icon"
                             onClick={() => requestDelete(assignment)}
                             aria-label="Excluir escalação"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="h-7 w-7 rounded-md shadow-sm"
                           >
                             <Trash2
                               size={14}
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                          </button>
+                          </Button>
                         </div>
                       ) : null}
                     </div>

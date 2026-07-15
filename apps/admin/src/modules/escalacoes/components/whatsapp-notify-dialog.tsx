@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Badge,
+  Button,
 } from '@imw/ui-kit'
 import { CheckCircle2, CircleAlert, CircleSlash } from 'lucide-react'
 import { useState } from 'react'
@@ -198,14 +199,15 @@ export function WhatsAppNotifyDialog({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <button
+              <Button
                 type="button"
+                variant="subtle"
                 disabled={isSending}
                 onClick={() => setStage('mode')}
-                className="mr-auto rounded-md px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                className="mr-auto rounded-md px-3 py-1.5 text-sm font-medium text-ink hover:bg-subtle"
               >
                 Voltar
-              </button>
+              </Button>
               <AlertDialogCancel disabled={isSending}>
                 Cancelar
               </AlertDialogCancel>
@@ -214,14 +216,15 @@ export function WhatsAppNotifyDialog({
                   derrubaria o diálogo antes de mostrar o resultado — este
                   botão precisa manter o diálogo aberto pra transicionar pro
                   estágio de resultado. */}
-              <button
+              <Button
                 type="button"
+                variant="destructive"
                 disabled={isSending}
                 onClick={() => void handleConfirm()}
-                className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                className="rounded-sm border-transparent bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-transparent hover:bg-danger hover:text-white hover:brightness-110"
               >
                 {isSending ? 'Enviando…' : 'Enviar'}
-              </button>
+              </Button>
             </AlertDialogFooter>
           </>
         ) : (
@@ -242,14 +245,15 @@ export function WhatsAppNotifyDialog({
             />
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <button
+              <Button
                 type="button"
+                variant="destructive"
                 disabled={!canContinueFromModeStage}
                 onClick={() => setStage('confirm')}
-                className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                className="rounded-sm border-transparent bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-transparent hover:bg-danger hover:text-white hover:brightness-110"
               >
                 Continuar
-              </button>
+              </Button>
             </AlertDialogFooter>
           </>
         )}

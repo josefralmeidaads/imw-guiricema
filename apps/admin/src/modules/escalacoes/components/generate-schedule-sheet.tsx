@@ -24,6 +24,7 @@ import {
 import { Ban, Plus, Shuffle, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { DatePicker } from '../../../components/date-picker'
 import { MONTHS } from '../lib/months'
 import { countPossiblePairings } from '../lib/pairing-count'
 import type { EligibleUserDto } from '../types'
@@ -112,7 +113,7 @@ export function GenerateScheduleSheet({
   const [capabilityByUser, setCapabilityByUser] = useState<
     Record<string, ScheduleFunctionCapability>
   >({})
-  const [saturdayDates, setSaturdayDates] = useState<string[]>([])
+  const [saturdayDates, setSaturdayDates] = useState<(Date | undefined)[]>([])
   const [overwrite, setOverwrite] = useState(false)
   const [pairingRows, setPairingRows] = useState<PairingRow[]>([])
   const [exclusionRows, setExclusionRows] = useState<ExclusionRow[]>([])
@@ -250,7 +251,7 @@ export function GenerateScheduleSheet({
           userId: user.id,
           capability: capabilityByUser[user.id] ?? 'both',
         })),
-        saturdayDates.filter(Boolean).map((date) => new Date(date)),
+        saturdayDates.filter((date): date is Date => date !== undefined),
         overwrite,
         pairings,
         pairingExclusions,
@@ -376,22 +377,24 @@ export function GenerateScheduleSheet({
                       <span className="text-xs font-medium text-muted">
                         Dupla {index + 1}
                       </span>
-                      <button
+                      <Button
                         type="button"
+                        variant="destructive"
+                        size="icon"
                         onClick={() =>
                           setPairingRows((prev) =>
                             prev.filter((r) => r.key !== row.key),
                           )
                         }
                         aria-label={`Remover dupla ${index + 1}`}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-8 w-8 rounded-md shadow-sm transition-all hover:shadow-md"
                       >
                         <Trash2
                           size={15}
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                      </button>
+                      </Button>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="flex flex-col gap-1.5">
@@ -475,16 +478,18 @@ export function GenerateScheduleSheet({
                 )
               })}
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   setPairingRows((prev) => [...prev, createEmptyPairingRow()])
                 }
-                className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="w-fit gap-1.5 rounded-md shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar dupla
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -526,22 +531,24 @@ export function GenerateScheduleSheet({
                       <span className="text-xs font-medium text-muted">
                         Exclusão {index + 1}
                       </span>
-                      <button
+                      <Button
                         type="button"
+                        variant="destructive"
+                        size="icon"
                         onClick={() =>
                           setExclusionRows((prev) =>
                             prev.filter((r) => r.key !== row.key),
                           )
                         }
                         aria-label={`Remover exclusão ${index + 1}`}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-8 w-8 rounded-md shadow-sm transition-all hover:shadow-md"
                       >
                         <Trash2
                           size={15}
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                      </button>
+                      </Button>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="flex flex-col gap-1.5">
@@ -599,19 +606,21 @@ export function GenerateScheduleSheet({
                 )
               })}
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   setExclusionRows((prev) => [
                     ...prev,
                     createEmptyExclusionRow(),
                   ])
                 }
-                className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="w-fit gap-1.5 rounded-md shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar exclusão
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -624,39 +633,41 @@ export function GenerateScheduleSheet({
             {saturdayDates.map((date, index) => (
               // eslint-disable-next-line react/no-array-index-key -- lista de inputs sem identidade própria além da posição
               <div key={index} className="flex items-center gap-2">
-                <Input
-                  type="date"
+                <DatePicker
                   value={date}
-                  onChange={(event) =>
+                  onChange={(next) =>
                     setSaturdayDates((prev) =>
-                      prev.map((d, i) =>
-                        i === index ? event.target.value : d,
-                      ),
+                      prev.map((d, i) => (i === index ? next : d)),
                     )
                   }
+                  placeholder="Selecionar data"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="destructive"
+                  size="icon"
                   onClick={() =>
                     setSaturdayDates((prev) =>
                       prev.filter((_, i) => i !== index),
                     )
                   }
                   aria-label="Remover data"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="rounded-md shadow-sm transition-all hover:shadow-md"
                 >
                   <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             ))}
-            <button
+            <Button
               type="button"
-              onClick={() => setSaturdayDates((prev) => [...prev, ''])}
-              className="flex w-fit items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              variant="outline"
+              size="sm"
+              onClick={() => setSaturdayDates((prev) => [...prev, undefined])}
+              className="w-fit gap-1.5 rounded-md shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
               <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
               Adicionar sábado
-            </button>
+            </Button>
           </div>
 
           {isCurrentMonth ? (
@@ -715,13 +726,14 @@ export function GenerateScheduleSheet({
         </div>
 
         <SheetFooter>
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => onOpenChange(false)}
-            className="flex-1 rounded-lg border border-border bg-surface px-6 py-3 text-sm font-medium text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex-1 rounded-lg shadow-sm transition-all hover:shadow-md"
           >
             Cancelar
-          </button>
+          </Button>
           <Button
             type="button"
             variant="secondary"

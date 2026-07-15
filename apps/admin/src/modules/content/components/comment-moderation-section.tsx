@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Badge,
+  Button,
   Card,
   EmptyState,
   ErrorFallback,
@@ -39,11 +40,14 @@ const STATUS_OPTIONS: { value: PostCommentStatus; label: string }[] = [
   { value: 'rejected', label: 'Rejeitados' },
 ]
 
-/** Mesma forma de botão de ícone usada em `posts-section.tsx`/`carousel-section.tsx`. */
-const ICON_BUTTON_SUCCESS_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-success/40 hover:bg-success/10 hover:text-success hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+/** Mesma forma de botão de ícone usada em `posts-section.tsx`/
+ * `carousel-section.tsx` (Fase 5), agora via `Button` (Fase 2). "Aprovar" não
+ * tem variante de sucesso pronta no `Button` — usa `outline` como base e
+ * sobrepõe só o hover verde via `className` (ver ButtonProps, `Button`
+ * mescla classes com `tailwind-merge`). "Rejeitar" já é o `destructive`
+ * padrão. */
+const ICON_BUTTON_CLASS = 'h-7 w-7 rounded-md shadow-sm hover:shadow-md'
+const ICON_BUTTON_SUCCESS_CLASS = `${ICON_BUTTON_CLASS} hover:border-success/40 hover:bg-success/10 hover:text-success`
 
 /** Primeiros ~80 caracteres do comentário + reticências (ver specs/comment-moderation-admin.md, "Padrão de UI"). */
 export function truncateContent(content: string, maxLength = 80): string {
@@ -260,8 +264,10 @@ export function CommentModerationSection({
                       <TableCell>
                         <div className="flex justify-end gap-1.5">
                           {actions.includes('approve') ? (
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="icon"
                               onClick={() => handleApprove(comment)}
                               aria-label={`Aprovar comentário de ${comment.authorName}`}
                               className={ICON_BUTTON_SUCCESS_CLASS}
@@ -271,21 +277,23 @@ export function CommentModerationSection({
                                 strokeWidth={1.75}
                                 aria-hidden="true"
                               />
-                            </button>
+                            </Button>
                           ) : null}
                           {actions.includes('reject') ? (
-                            <button
+                            <Button
                               type="button"
+                              variant="destructive"
+                              size="icon"
                               onClick={() => setCommentToReject(comment)}
                               aria-label={`Rejeitar comentário de ${comment.authorName}`}
-                              className={ICON_BUTTON_DANGER_CLASS}
+                              className={ICON_BUTTON_CLASS}
                             >
                               <X
                                 size={18}
                                 strokeWidth={1.75}
                                 aria-hidden="true"
                               />
-                            </button>
+                            </Button>
                           ) : null}
                         </div>
                       </TableCell>

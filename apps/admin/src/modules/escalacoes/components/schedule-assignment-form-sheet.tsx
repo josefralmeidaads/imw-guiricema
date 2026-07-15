@@ -7,7 +7,6 @@ import {
 } from '@imw/shared'
 import {
   Button,
-  Input,
   Label,
   Select,
   SelectContent,
@@ -24,6 +23,7 @@ import {
 import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
+import { DatePicker } from '../../../components/date-picker'
 import { useEligibleUsers } from '../hooks/use-eligible-users'
 import { useEscalacoesUiStore } from '../store'
 import type { ScheduleAssignmentDto } from '../types'
@@ -47,11 +47,6 @@ function toFormValues(
     function: assignment.function,
     userId: assignment.userId,
   }
-}
-
-function toDateInputValue(value: Date | undefined): string {
-  if (!value || Number.isNaN(value.getTime())) return ''
-  return value.toISOString().slice(0, 10)
 }
 
 interface ScheduleAssignmentFormSheetProps {
@@ -141,17 +136,11 @@ export function ScheduleAssignmentFormSheet({
               control={control}
               name="serviceDate"
               render={({ field }) => (
-                <Input
+                <DatePicker
                   id="schedule-service-date"
-                  type="date"
-                  value={toDateInputValue(field.value)}
-                  onChange={(event) =>
-                    field.onChange(
-                      event.target.value
-                        ? new Date(event.target.value)
-                        : undefined,
-                    )
-                  }
+                  value={field.value}
+                  onChange={field.onChange}
+                  aria-invalid={!!errors.serviceDate}
                 />
               )}
             />
@@ -215,13 +204,14 @@ export function ScheduleAssignmentFormSheet({
           </div>
 
           <SheetFooter>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={closeFormSheet}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex-1 transition-colors"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               variant="secondary"

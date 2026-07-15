@@ -1,6 +1,7 @@
 import type { ImportJobType } from '@imw/shared'
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -126,14 +127,16 @@ function ImportJobRow({ job, onDismiss }: ImportJobRowProps) {
         <div className="flex items-center gap-1.5">
           <Badge variant={badgeVariant}>{statusLabel(job)}</Badge>
           {isSettled ? (
-            <button
+            <Button
               type="button"
+              variant="subtle"
+              size="icon"
               onClick={onDismiss}
               aria-label="Dispensar da fila"
-              className="flex h-6 w-6 items-center justify-center rounded-sm text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-6 w-6"
             >
               <X size={14} strokeWidth={1.75} aria-hidden="true" />
-            </button>
+            </Button>
           ) : (
             <Loader2
               size={16}
@@ -361,14 +364,16 @@ export function ImportPanel({
     <Card className="w-full max-w-xl">
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
         <CardTitle>Importar planilha</CardTitle>
-        <button
+        <Button
           type="button"
+          variant="subtle"
+          size="icon"
           onClick={closeImportPanel}
           aria-label="Fechar painel de importação"
-          className="flex h-8 w-8 items-center justify-center rounded-sm text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-8 w-8"
         >
           <X size={18} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">

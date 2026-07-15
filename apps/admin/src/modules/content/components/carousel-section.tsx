@@ -24,13 +24,12 @@ import { useContentUiStore } from '../store'
 import type { CarouselImageDto } from '../types'
 import { CarouselFormSheet } from './carousel-form-sheet'
 
-/** Ações de linha (editar/remover) — mesma forma usada em
+/** Ações de linha (editar/remover) — mesmo `h-7 w-7 rounded-md` usado em
  * `midia-schedule-table.tsx` (Fase 4) e `lancamentos-section.tsx`/
- * `posts-section.tsx` (Fase 5): `h-7 w-7 rounded-md`. */
+ * `posts-section.tsx` (Fase 5), agora via `Button` (`outline`/`destructive`)
+ * em vez de `<button>` cru (Fase 2). */
 const ICON_BUTTON_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'h-7 w-7 shrink-0 rounded-md shadow-sm hover:shadow-md'
 
 function CarouselItemMeta({
   item,
@@ -255,22 +254,26 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
                     Ativo
                   </label>
                   <div className="flex items-center gap-1.5">
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="icon"
                       onClick={() => openEditCarouselImage(item)}
                       aria-label={`Editar imagem ${index + 1} do carousel`}
                       className={ICON_BUTTON_CLASS}
                     >
                       <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="icon"
                       onClick={() => requestDeleteCarouselImage(item)}
                       aria-label="Remover imagem"
-                      className={ICON_BUTTON_DANGER_CLASS}
+                      className={ICON_BUTTON_CLASS}
                     >
                       <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
