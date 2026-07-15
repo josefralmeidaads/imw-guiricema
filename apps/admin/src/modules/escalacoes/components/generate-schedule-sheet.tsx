@@ -21,13 +21,62 @@ import {
   SheetTitle,
   toast,
 } from '@imw/ui-kit'
-import { Ban, Plus, Shuffle, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import {
+  Ban,
+  CalendarOff,
+  type LucideIcon,
+  Plus,
+  Settings2,
+  Shuffle,
+  Trash2,
+  Users,
+} from 'lucide-react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 
 import { DatePicker } from '../../../components/date-picker'
+import { MODULE_ACCENT_COLOR } from '../lib/colors'
 import { MONTHS } from '../lib/months'
 import { countPossiblePairings } from '../lib/pairing-count'
 import type { EligibleUserDto } from '../types'
+
+/** Header compacto de seção pra dentro dos Sheets (mais leve que o
+ *  `SectionCardHeader` completo, pensado pra `Card` de página) — mesmo
+ *  padrão visual (ícone em caixa de acento `rounded-lg` + `shadow-sm`),
+ *  privado deste arquivo. Ver specs/escalacoes-sheets-visual-redesign.md. */
+function SheetSectionHeader({
+  icon: Icon,
+  title,
+}: {
+  icon: LucideIcon
+  title: string
+}) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-sm"
+        style={{
+          backgroundColor: `${MODULE_ACCENT_COLOR}1F`,
+          color: MODULE_ACCENT_COLOR,
+        }}
+        aria-hidden="true"
+      >
+        <Icon size={16} strokeWidth={1.75} />
+      </span>
+      <h3 className="text-sm font-medium text-ink">{title}</h3>
+    </div>
+  )
+}
+
+/** Wrapper visual de cada seção do Sheet — borda + fundo + raio grande +
+ *  sombra sutil (mesmo padrão de card do módulo, ver `index.css`, "Fase 2 do
+ *  redesign shadcn.io"). Privado deste arquivo. */
+function SheetSection({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-subtle p-4 shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none">
+      {children}
+    </div>
+  )
+}
 
 const CAPABILITY_OPTIONS: {
   value: ScheduleFunctionCapability
@@ -280,18 +329,18 @@ export function GenerateScheduleSheet({
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto pr-1">
-          {eligibleUsers.length === 0 ? (
-            <p className="text-sm text-muted">
-              Nenhum usuário de Mídia ativo cadastrado ainda.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Label>Capacidade por pessoa</Label>
+          <SheetSection>
+            <SheetSectionHeader icon={Users} title="Capacidade por pessoa" />
+            {eligibleUsers.length === 0 ? (
+              <p className="text-sm text-muted">
+                Nenhum usuário de Mídia ativo cadastrado ainda.
+              </p>
+            ) : (
               <div className="flex flex-col gap-2">
                 {eligibleUsers.map((user) => (
                   <div
                     key={user.id}
-                    className="flex items-center justify-between gap-3 rounded-md border border-border p-3"
+                    className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-3"
                   >
                     <span className="text-sm font-medium text-ink">
                       {user.name}
@@ -322,20 +371,15 @@ export function GenerateScheduleSheet({
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </SheetSection>
 
           {eligibleUsers.length >= 2 ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-1.5">
-                <Shuffle
-                  size={15}
-                  strokeWidth={1.75}
-                  className="text-muted"
-                  aria-hidden="true"
-                />
-                <Label>Pareamento inicial (opcional)</Label>
-              </div>
+            <SheetSection>
+              <SheetSectionHeader
+                icon={Shuffle}
+                title="Pareamento inicial (opcional)"
+              />
               <p className="text-sm text-muted">
                 Fixe uma ou mais duplas (quem faz Projeção e quem faz Stories)
                 em N rodadas do mês, espalhadas ao longo dele (não em sequência)
@@ -371,7 +415,7 @@ export function GenerateScheduleSheet({
                 return (
                   <div
                     key={row.key}
-                    className="flex flex-col gap-2 rounded-md border border-border p-3"
+                    className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted">
@@ -490,20 +534,15 @@ export function GenerateScheduleSheet({
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar dupla
               </Button>
-            </div>
+            </SheetSection>
           ) : null}
 
           {eligibleUsers.length >= 2 ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-1.5">
-                <Ban
-                  size={15}
-                  strokeWidth={1.75}
-                  className="text-muted"
-                  aria-hidden="true"
-                />
-                <Label>Exclusões de pareamento (opcional)</Label>
-              </div>
+            <SheetSection>
+              <SheetSectionHeader
+                icon={Ban}
+                title="Exclusões de pareamento (opcional)"
+              />
               <p className="text-sm text-muted">
                 Impede que duas pessoas específicas apareçam juntas na mesma
                 rodada pelo rodízio automático livre — não afeta as duplas fixas
@@ -525,7 +564,7 @@ export function GenerateScheduleSheet({
                 return (
                   <div
                     key={row.key}
-                    className="flex flex-col gap-2 rounded-md border border-border p-3"
+                    className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted">
@@ -621,11 +660,14 @@ export function GenerateScheduleSheet({
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Adicionar exclusão
               </Button>
-            </div>
+            </SheetSection>
           ) : null}
 
-          <div className="flex flex-col gap-2">
-            <Label>Sábados excepcionais (opcional)</Label>
+          <SheetSection>
+            <SheetSectionHeader
+              icon={CalendarOff}
+              title="Sábados excepcionais (opcional)"
+            />
             <p className="text-sm text-muted">
               Datas de sábado com culto extra — repete a mesma pessoa da rodada
               da semana correspondente.
@@ -668,61 +710,65 @@ export function GenerateScheduleSheet({
               <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
               Adicionar sábado
             </Button>
-          </div>
+          </SheetSection>
 
-          {isCurrentMonth ? (
+          <SheetSection>
+            <SheetSectionHeader icon={Settings2} title="Opções finais" />
+
+            {isCurrentMonth ? (
+              <label
+                className={
+                  'flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm shadow-sm transition-all' +
+                  (fromToday
+                    ? ' border-border bg-subtle'
+                    : ' border-border bg-surface hover:bg-subtle hover:shadow-md')
+                }
+              >
+                <input
+                  type="checkbox"
+                  checked={fromToday}
+                  onChange={(event) => setFromToday(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-ink"
+                />
+                <span>
+                  <span className="block font-medium text-ink">
+                    Gerar a partir de hoje
+                  </span>
+                  <span className="block text-muted">
+                    Não cria linhas para dias de {MONTHS[month - 1]}/{year} que
+                    já passaram — o rodízio continua calculado com base no mês
+                    inteiro, só o que já passou não é salvo.
+                  </span>
+                </span>
+              </label>
+            ) : null}
+
             <label
               className={
                 'flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm shadow-sm transition-all' +
-                (fromToday
-                  ? ' border-border bg-subtle'
+                (overwrite
+                  ? ' border-danger/40 bg-danger/10'
                   : ' border-border bg-surface hover:bg-subtle hover:shadow-md')
               }
             >
               <input
                 type="checkbox"
-                checked={fromToday}
-                onChange={(event) => setFromToday(event.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-ink"
+                checked={overwrite}
+                onChange={(event) => setOverwrite(event.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-danger"
               />
               <span>
                 <span className="block font-medium text-ink">
-                  Gerar a partir de hoje
+                  Sobrescrever escala já gerada deste mês, se houver
                 </span>
                 <span className="block text-muted">
-                  Não cria linhas para dias de {MONTHS[month - 1]}/{year} que já
-                  passaram — o rodízio continua calculado com base no mês
-                  inteiro, só o que já passou não é salvo.
+                  Exclui todas as linhas existentes de {MONTHS[month - 1]}/
+                  {year} (geradas, manuais ou importadas) antes de gerar de
+                  novo. Não afeta outros meses.
                 </span>
               </span>
             </label>
-          ) : null}
-
-          <label
-            className={
-              'flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm shadow-sm transition-all' +
-              (overwrite
-                ? ' border-danger/40 bg-danger/10'
-                : ' border-border bg-surface hover:bg-subtle hover:shadow-md')
-            }
-          >
-            <input
-              type="checkbox"
-              checked={overwrite}
-              onChange={(event) => setOverwrite(event.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-danger"
-            />
-            <span>
-              <span className="block font-medium text-ink">
-                Sobrescrever escala já gerada deste mês, se houver
-              </span>
-              <span className="block text-muted">
-                Exclui todas as linhas existentes de {MONTHS[month - 1]}/{year}{' '}
-                (geradas, manuais ou importadas) antes de gerar de novo. Não
-                afeta outros meses.
-              </span>
-            </span>
-          </label>
+          </SheetSection>
         </div>
 
         <SheetFooter>

@@ -20,11 +20,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@imw/ui-kit'
+import { CalendarDays } from 'lucide-react'
 import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { DatePicker } from '../../../components/date-picker'
 import { useEligibleUsers } from '../hooks/use-eligible-users'
+import { MODULE_ACCENT_COLOR } from '../lib/colors'
 import { useEscalacoesUiStore } from '../store'
 import type { ScheduleAssignmentDto } from '../types'
 
@@ -130,77 +132,98 @@ export function ScheduleAssignmentFormSheet({
           noValidate
           className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="schedule-service-date">Culto Data</Label>
-            <Controller
-              control={control}
-              name="serviceDate"
-              render={({ field }) => (
-                <DatePicker
-                  id="schedule-service-date"
-                  value={field.value}
-                  onChange={field.onChange}
-                  aria-invalid={!!errors.serviceDate}
-                />
-              )}
-            />
-            {errors.serviceDate ? (
-              <p className="text-sm text-danger">
-                {errors.serviceDate.message}
-              </p>
-            ) : null}
-          </div>
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-subtle p-4 shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-sm"
+                style={{
+                  backgroundColor: `${MODULE_ACCENT_COLOR}1F`,
+                  color: MODULE_ACCENT_COLOR,
+                }}
+                aria-hidden="true"
+              >
+                <CalendarDays size={16} strokeWidth={1.75} />
+              </span>
+              <h3 className="text-sm font-medium text-ink">
+                Detalhes da escalação
+              </h3>
+            </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="schedule-function">Função</Label>
-            <Controller
-              control={control}
-              name="function"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="schedule-function">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FUNCTION_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="schedule-service-date">Culto Data</Label>
+              <Controller
+                control={control}
+                name="serviceDate"
+                render={({ field }) => (
+                  <DatePicker
+                    id="schedule-service-date"
+                    value={field.value}
+                    onChange={field.onChange}
+                    aria-invalid={!!errors.serviceDate}
+                  />
+                )}
+              />
+              {errors.serviceDate ? (
+                <p className="text-sm text-danger">
+                  {errors.serviceDate.message}
+                </p>
+              ) : null}
+            </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="schedule-user">Nome</Label>
-            <Controller
-              control={control}
-              name="userId"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="schedule-user">
-                    <SelectValue placeholder="Selecionar pessoa" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {eligibleUsers.map((eligibleUser) => (
-                      <SelectItem key={eligibleUser.id} value={eligibleUser.id}>
-                        {eligibleUser.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            {errors.userId ? (
-              <p className="text-sm text-danger">{errors.userId.message}</p>
-            ) : null}
-            {eligibleUsers.length === 0 ? (
-              <p className="text-sm text-muted">
-                Nenhum usuário de Mídia ativo cadastrado ainda.
-              </p>
-            ) : null}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="schedule-function">Função</Label>
+              <Controller
+                control={control}
+                name="function"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="schedule-function">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FUNCTION_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="schedule-user">Nome</Label>
+              <Controller
+                control={control}
+                name="userId"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="schedule-user">
+                      <SelectValue placeholder="Selecionar pessoa" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {eligibleUsers.map((eligibleUser) => (
+                        <SelectItem
+                          key={eligibleUser.id}
+                          value={eligibleUser.id}
+                        >
+                          {eligibleUser.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.userId ? (
+                <p className="text-sm text-danger">{errors.userId.message}</p>
+              ) : null}
+              {eligibleUsers.length === 0 ? (
+                <p className="text-sm text-muted">
+                  Nenhum usuário de Mídia ativo cadastrado ainda.
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <SheetFooter>
