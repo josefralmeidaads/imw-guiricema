@@ -24,6 +24,11 @@ export {
 } from './components/card'
 export { Checkbox, type CheckboxProps } from './components/checkbox'
 export {
+  Combobox,
+  type ComboboxOption,
+  type ComboboxProps,
+} from './components/combobox'
+export {
   Dialog,
   DialogClose,
   DialogContent,
@@ -35,6 +40,20 @@ export {
   DialogTitle,
   DialogTrigger,
 } from './components/dialog'
+export {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from './components/dropdown-menu'
 export { Dropzone, type DropzoneProps } from './components/dropzone'
 export { EmptyState, type EmptyStateProps } from './components/empty-state'
 export {
@@ -59,6 +78,7 @@ export {
   SelectTrigger,
   SelectValue,
 } from './components/select'
+export { Separator } from './components/separator'
 export {
   Sheet,
   SheetClose,
