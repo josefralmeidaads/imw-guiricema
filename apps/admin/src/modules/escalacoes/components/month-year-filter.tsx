@@ -4,6 +4,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Separator,
 } from '@imw/ui-kit'
 import { Calendar } from 'lucide-react'
 
@@ -61,7 +62,9 @@ export function MonthYearFilter() {
         <Calendar size={18} strokeWidth={1.75} />
       </span>
 
-      <div className="flex flex-wrap items-center gap-2 border-l border-border pl-3">
+      <Separator orientation="vertical" className="h-6" />
+
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={String(selectedMonth)}
           onValueChange={(value) =>

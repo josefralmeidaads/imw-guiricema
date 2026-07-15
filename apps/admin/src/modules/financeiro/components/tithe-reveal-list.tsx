@@ -1,3 +1,4 @@
+import { Button } from '@imw/ui-kit'
 import { Equal, Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 
@@ -62,22 +63,24 @@ export function TitheRevealList({ tithes }: TitheRevealListProps) {
               <span className="text-sm font-medium tabular-nums text-ink">
                 {formatBRL(tithe.amount)}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon"
                 onClick={() => toggleRevealed(tithe.id)}
                 aria-label={
                   isRevealed
                     ? `Ocultar nome de ${tithe.donorName}`
                     : 'Revelar nome do dizimista'
                 }
-                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm border border-border text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-8 w-8 text-muted hover:text-ink"
               >
                 {isRevealed ? (
                   <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
                 ) : (
                   <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
                 )}
-              </button>
+              </Button>
             </li>
           )
         })}

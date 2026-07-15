@@ -4,6 +4,7 @@ import type {
   WhatsAppGroup,
 } from '@imw/shared'
 import {
+  Button,
   cn,
   Input,
   Label,
@@ -146,13 +147,14 @@ export function WhatsAppNotifyModeSelector({
           const Icon = option.icon
           const active = mode === option.value
           return (
-            <button
+            <Button
               key={option.value}
               type="button"
+              variant="outline"
               aria-pressed={active}
               onClick={() => onModeChange(option.value)}
               className={cn(
-                'flex flex-col items-start gap-2 rounded-xl border px-5 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'h-auto flex-col items-start gap-2 rounded-xl border px-5 py-4 text-left font-normal transition-colors',
                 active
                   ? 'border-info/50 bg-info/10 text-ink'
                   : 'border-border bg-surface text-ink hover:bg-subtle',
@@ -163,7 +165,7 @@ export function WhatsAppNotifyModeSelector({
                 {option.label}
               </span>
               <span className="text-sm text-muted">{option.description}</span>
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -227,20 +229,21 @@ export function WhatsAppNotifyModeSelector({
             {ATTACHMENT_FORMAT_OPTIONS.map((option) => {
               const active = attachmentFormat === option.value
               return (
-                <button
+                <Button
                   key={option.value}
                   type="button"
+                  variant="outline"
                   aria-pressed={active}
                   onClick={() => onAttachmentFormatChange?.(option.value)}
                   className={cn(
-                    'rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors',
                     active
                       ? 'border-info/50 bg-info/10 text-ink'
                       : 'border-border bg-surface text-ink hover:bg-subtle',
                   )}
                 >
                   {option.label}
-                </button>
+                </Button>
               )
             })}
           </div>

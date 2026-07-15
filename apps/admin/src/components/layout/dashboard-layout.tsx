@@ -1,3 +1,4 @@
+import { Button } from '@imw/ui-kit'
 import { LogOut } from 'lucide-react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
@@ -89,14 +90,16 @@ export function DashboardLayout() {
             <span className="hidden text-sm text-muted sm:inline">
               {user?.name}
             </span>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => void handleLogout()}
-              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="gap-1.5 rounded-md font-medium transition-colors"
             >
               <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden sm:inline">Sair</span>
-            </button>
+            </Button>
           </div>
         </header>
 

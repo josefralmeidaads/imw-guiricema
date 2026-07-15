@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from '@imw/ui-kit'
 import type { LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
@@ -17,8 +18,10 @@ interface SidebarNavItemProps {
  * `dark:` correspondentes), agora ciente do estado colapsado (ver
  * specs/admin-theme-toggle-sidebar.md, Parte 2): quando colapsado, o label
  * some via `w-0 opacity-0 overflow-hidden` (nunca `display:none`, que
- * quebraria a transição de 300ms) e o `title` vira o tooltip nativo do
- * browser.
+ * quebraria a transição de 300ms) e um `Tooltip` real (Fase 3 do
+ * specs/admin-native-controls-to-shadcn.md) mostra o label ao passar o
+ * mouse — só é montado quando `collapsed`, porque com o sidebar expandido
+ * o label já está visível ao lado do ícone (tooltip seria redundante).
  *
  * Polimento visual 2026-07-13: `rounded-lg` (era `rounded-md`, alinhado ao
  * mesmo raio já usado nos botões da toolbar de Escalações —
@@ -42,11 +45,10 @@ export function SidebarNavItem({
 }: SidebarNavItemProps) {
   const collapsed = useSidebarCollapsed()
 
-  return (
+  const navLink = (
     <NavLink
       to={to}
       {...(end !== undefined ? { end } : {})}
-      title={label}
       className={({ isActive }) => {
         const base =
           'relative flex items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-x-0'
@@ -81,5 +83,16 @@ export function SidebarNavItem({
         </>
       )}
     </NavLink>
+  )
+
+  if (!collapsed) {
+    return navLink
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{navLink}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
   )
 }

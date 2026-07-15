@@ -251,13 +251,14 @@ export function CreateUserSheet({
           ) : null}
 
           <SheetFooter>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => onOpenChange(false)}
-              className="flex-1 rounded-lg border border-border bg-surface px-6 py-3 text-sm font-medium text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex-1 rounded-lg shadow-sm transition-all hover:shadow-md"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               variant="secondary"

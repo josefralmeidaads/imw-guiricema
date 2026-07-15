@@ -7,14 +7,11 @@ import {
 import {
   Button,
   Checkbox,
+  Combobox,
+  type ComboboxOption,
   Dropzone,
   Input,
   Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -22,14 +19,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@imw/ui-kit'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { uploadImageRequest } from '../api'
 import { useContentUiStore } from '../store'
 import type { CarouselImageDto, PostDto } from '../types'
 
-/** Sentinela de UI para "nenhum post vinculado" — Radix Select não aceita `value=""` para itens. */
+/** Sentinela de UI para "nenhum post vinculado" — o Combobox/Select do design system não aceita `value=""` para itens. */
 const NO_LINKED_POST = 'none'
 
 function buildDefaultValues(
@@ -72,6 +69,17 @@ export function CarouselFormSheet({
   )
 
   const mode = editingItem ? 'edit' : 'create'
+
+  const postOptions = useMemo<ComboboxOption[]>(
+    () => [
+      { value: NO_LINKED_POST, label: 'Nenhum (imagem avulsa)' },
+      ...posts.map((post) => ({
+        value: post.id,
+        label: `${post.title} (${post.type === 'event' ? 'Evento' : 'Notícia'})`,
+      })),
+    ],
+    [posts],
+  )
 
   const {
     control,
@@ -165,27 +173,16 @@ export function CarouselFormSheet({
               control={control}
               name="linkedPostId"
               render={({ field }) => (
-                <Select
+                <Combobox
+                  id="carousel-linked-post"
+                  options={postOptions}
                   value={field.value ?? NO_LINKED_POST}
-                  onValueChange={(value) =>
+                  onChange={(value) =>
                     field.onChange(value === NO_LINKED_POST ? null : value)
                   }
-                >
-                  <SelectTrigger id="carousel-linked-post">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_LINKED_POST}>
-                      Nenhum (imagem avulsa)
-                    </SelectItem>
-                    {posts.map((post) => (
-                      <SelectItem key={post.id} value={post.id}>
-                        {post.title} (
-                        {post.type === 'event' ? 'Evento' : 'Notícia'})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  searchPlaceholder="Buscar post…"
+                  emptyText="Nenhum post encontrado."
+                />
               )}
             />
           </div>
@@ -207,13 +204,14 @@ export function CarouselFormSheet({
           />
 
           <SheetFooter>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={closeCarouselSheet}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex-1"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               variant="secondary"

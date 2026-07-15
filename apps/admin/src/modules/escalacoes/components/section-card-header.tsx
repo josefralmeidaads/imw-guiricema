@@ -1,4 +1,4 @@
-import { CardDescription, CardHeader, CardTitle } from '@imw/ui-kit'
+import { CardDescription, CardHeader, CardTitle, Separator } from '@imw/ui-kit'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -26,7 +26,7 @@ export function SectionCardHeader({
 }: SectionCardHeaderProps) {
   return (
     <CardHeader className="gap-0">
-      <div className="flex items-center gap-3 border-b border-border pb-3.5">
+      <div className="flex items-center gap-3 pb-3.5">
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg shadow-sm transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           style={{ backgroundColor: `${accentColor}1F`, color: accentColor }}
@@ -36,6 +36,7 @@ export function SectionCardHeader({
         </span>
         <CardTitle>{title}</CardTitle>
       </div>
+      <Separator />
       <CardDescription className="pt-2.5">{description}</CardDescription>
     </CardHeader>
   )

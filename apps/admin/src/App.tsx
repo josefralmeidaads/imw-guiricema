@@ -1,4 +1,4 @@
-import { Skeleton, Toaster } from '@imw/ui-kit'
+import { Skeleton, Toaster, TooltipProvider } from '@imw/ui-kit'
 import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router-dom'
 
@@ -35,12 +35,14 @@ function AppShell() {
 export function App() {
   return (
     <Provider store={store}>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppShell />
-        </AuthProvider>
-        <Toaster />
-      </BrowserRouter>
+      <TooltipProvider delayDuration={300}>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppShell />
+          </AuthProvider>
+          <Toaster />
+        </BrowserRouter>
+      </TooltipProvider>
     </Provider>
   )
 }

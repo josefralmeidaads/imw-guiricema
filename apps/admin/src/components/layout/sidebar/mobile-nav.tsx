@@ -1,4 +1,5 @@
 import {
+  Button,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -40,13 +41,15 @@ export function MobileNav() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="subtle"
+          size="icon"
           aria-label="Abrir menu de navegação"
-          className="flex items-center justify-center rounded-lg p-2 text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none md:hidden"
+          className="rounded-lg transition-colors hover:text-ink motion-reduce:transition-none md:hidden"
         >
           <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        </Button>
       </SheetTrigger>
 
       <SheetContent className="w-72 max-w-[85vw] gap-4 border-l-0 border-r bg-sidebar-background p-4">

@@ -73,17 +73,21 @@ const ORIGIN_FILTER_LABELS: Record<OriginFilter, string> = {
  * conteúdo. "Lançamento de Culto" continua o `Button` do ui-kit (é a ação
  * primária/mais frequente do módulo — um culto é lançado toda semana, um
  * relatório mensal só uma vez por mês), recebendo `h-10` via className pra
- * bater com a mesma altura das secundárias. */
+ * bater com a mesma altura das secundárias. Usada em cima de `variant="outline"`
+ * do ui-kit `Button` (ver specs/admin-native-controls-to-shadcn.md, Fase 2) —
+ * só as diferenças (tamanho, raio, sombra/hover) precisam estar aqui, o resto
+ * (borda/fundo/texto/hover:bg-subtle/foco) já vem da variante. */
 const TOOLBAR_BUTTON_CLASS =
-  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
+  'h-10 gap-2 rounded-lg px-4 text-sm font-medium shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
 
 /** Ações de linha (exportar/editar/excluir) e navegação de página — mesma
  * forma de `midia-schedule-table.tsx` (Fase 4): `h-7 w-7 rounded-md`, nunca
- * mais o `h-8 w-8 rounded-sm` antigo. */
+ * mais o `h-8 w-8 rounded-sm` antigo. Usadas em cima de `variant="outline"`/
+ * `variant="destructive"` + `size="icon"` do ui-kit `Button`. */
 const ICON_BUTTON_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-sm'
+  'h-7 w-7 rounded-md shadow-sm transition-all hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-sm'
 const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'h-7 w-7 rounded-md shadow-sm transition-all hover:shadow-md'
 
 /** Dispara o download de um blob via link temporário — padrão simples sem dependências extras. */
 function downloadBlob(blob: Blob, fileName: string): void {
@@ -227,22 +231,24 @@ export function LancamentosSection({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={openImportPanel}
             className={TOOLBAR_BUTTON_CLASS}
           >
             <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
             Importar planilha
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             onClick={openCreateRelatorio}
             className={TOOLBAR_BUTTON_CLASS}
           >
             <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
             Relatório Mensal
-          </button>
+          </Button>
           <Button
             type="button"
             onClick={openCreateCulto}
@@ -381,8 +387,10 @@ export function LancamentosSection({
                           </TableCell>
                           <TableCell>
                             <div className="flex justify-end gap-1.5">
-                              <button
+                              <Button
                                 type="button"
+                                variant="outline"
+                                size="icon"
                                 onClick={() => void handleExportCulto(service)}
                                 aria-label="Exportar lançamento de culto para planilha"
                                 className={ICON_BUTTON_CLASS}
@@ -392,9 +400,11 @@ export function LancamentosSection({
                                   strokeWidth={1.75}
                                   aria-hidden="true"
                                 />
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
+                                variant="outline"
+                                size="icon"
                                 onClick={() => openEditCulto(service)}
                                 aria-label="Editar lançamento de culto"
                                 className={ICON_BUTTON_CLASS}
@@ -404,9 +414,11 @@ export function LancamentosSection({
                                   strokeWidth={1.75}
                                   aria-hidden="true"
                                 />
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
+                                variant="destructive"
+                                size="icon"
                                 onClick={() => requestDeleteCulto(service)}
                                 aria-label="Excluir lançamento de culto"
                                 className={ICON_BUTTON_DANGER_CLASS}
@@ -416,7 +428,7 @@ export function LancamentosSection({
                                   strokeWidth={1.75}
                                   aria-hidden="true"
                                 />
-                              </button>
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -496,8 +508,10 @@ export function LancamentosSection({
                         </div>
                       </div>
                       <div className="flex justify-end gap-1.5 border-t border-border pt-2">
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="icon"
                           onClick={() => void handleExportCulto(service)}
                           aria-label="Exportar lançamento de culto para planilha"
                           className={ICON_BUTTON_CLASS}
@@ -507,9 +521,11 @@ export function LancamentosSection({
                             strokeWidth={1.75}
                             aria-hidden="true"
                           />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="icon"
                           onClick={() => openEditCulto(service)}
                           aria-label="Editar lançamento de culto"
                           className={ICON_BUTTON_CLASS}
@@ -519,9 +535,11 @@ export function LancamentosSection({
                             strokeWidth={1.75}
                             aria-hidden="true"
                           />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="destructive"
+                          size="icon"
                           onClick={() => requestDeleteCulto(service)}
                           aria-label="Excluir lançamento de culto"
                           className={ICON_BUTTON_DANGER_CLASS}
@@ -531,7 +549,7 @@ export function LancamentosSection({
                             strokeWidth={1.75}
                             aria-hidden="true"
                           />
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   ))
@@ -564,8 +582,10 @@ export function LancamentosSection({
                       Página {cultoCurrentPage} de {cultoTotalPages}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={() =>
                           setCultoPage((prev) => Math.max(1, prev - 1))
                         }
@@ -578,9 +598,11 @@ export function LancamentosSection({
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={() =>
                           setCultoPage((prev) =>
                             Math.min(cultoTotalPages, prev + 1),
@@ -595,7 +617,7 @@ export function LancamentosSection({
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -704,8 +726,10 @@ export function LancamentosSection({
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1.5">
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="icon"
                             onClick={() => {
                               if (report.report)
                                 void handleExportRelatorio(report.report)
@@ -718,9 +742,11 @@ export function LancamentosSection({
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="icon"
                             onClick={() =>
                               report.report && openEditRelatorio(report.report)
                             }
@@ -732,9 +758,11 @@ export function LancamentosSection({
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="destructive"
+                            size="icon"
                             onClick={() =>
                               report.report &&
                               requestDeleteRelatorio(report.report)
@@ -747,7 +775,7 @@ export function LancamentosSection({
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                          </button>
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -816,8 +844,10 @@ export function LancamentosSection({
                     </div>
                   </div>
                   <div className="flex justify-end gap-1.5 border-t border-border pt-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="icon"
                       onClick={() => {
                         if (report.report)
                           void handleExportRelatorio(report.report)
@@ -830,9 +860,11 @@ export function LancamentosSection({
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="icon"
                       onClick={() =>
                         report.report && openEditRelatorio(report.report)
                       }
@@ -840,9 +872,11 @@ export function LancamentosSection({
                       className={ICON_BUTTON_CLASS}
                     >
                       <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="icon"
                       onClick={() =>
                         report.report && requestDeleteRelatorio(report.report)
                       }
@@ -850,7 +884,7 @@ export function LancamentosSection({
                       className={ICON_BUTTON_DANGER_CLASS}
                     >
                       <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>

@@ -37,13 +37,11 @@ const TABS: { value: PostsTab; label: string }[] = [
   { value: 'draft', label: 'Rascunhos' },
 ]
 
-/** Ações de linha (editar/excluir) — mesma forma usada em
- * `midia-schedule-table.tsx` (Fase 4) e `lancamentos-section.tsx` (Fase 5):
- * `h-7 w-7 rounded-md`, nunca mais o `h-8 w-8 rounded-sm` antigo desta tela. */
-const ICON_BUTTON_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-const ICON_BUTTON_DANGER_CLASS =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+/** Ações de linha (editar/excluir) — mesmo `h-7 w-7 rounded-md` usado em
+ * `midia-schedule-table.tsx` (Fase 4) e `lancamentos-section.tsx` (Fase 5),
+ * agora via `Button` (`outline`/`destructive`) em vez de `<button>` cru
+ * (Fase 2, ver specs/admin-native-controls-to-shadcn.md). */
+const ICON_BUTTON_CLASS = 'h-7 w-7 rounded-md shadow-sm hover:shadow-md'
 
 function formatEventDate(iso: string | null): string {
   if (!iso) return '—'
@@ -248,8 +246,10 @@ export function PostsSection({ posts }: PostsSectionProps) {
                           </TableCell>
                           <TableCell>
                             <div className="flex justify-end gap-1.5">
-                              <button
+                              <Button
                                 type="button"
+                                variant="outline"
+                                size="icon"
                                 onClick={() => openEditPost(post)}
                                 aria-label={`Editar ${post.title}`}
                                 className={ICON_BUTTON_CLASS}
@@ -259,19 +259,21 @@ export function PostsSection({ posts }: PostsSectionProps) {
                                   strokeWidth={1.75}
                                   aria-hidden="true"
                                 />
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
+                                variant="destructive"
+                                size="icon"
                                 onClick={() => requestDeletePost(post)}
                                 aria-label={`Excluir ${post.title}`}
-                                className={ICON_BUTTON_DANGER_CLASS}
+                                className={ICON_BUTTON_CLASS}
                               >
                                 <Trash2
                                   size={18}
                                   strokeWidth={1.75}
                                   aria-hidden="true"
                                 />
-                              </button>
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -335,8 +337,10 @@ export function PostsSection({ posts }: PostsSectionProps) {
                       </div>
                     </div>
                     <div className="flex justify-end gap-1.5 border-t border-border pt-2">
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={() => openEditPost(post)}
                         aria-label={`Editar ${post.title}`}
                         className={ICON_BUTTON_CLASS}
@@ -346,19 +350,21 @@ export function PostsSection({ posts }: PostsSectionProps) {
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="destructive"
+                        size="icon"
                         onClick={() => requestDeletePost(post)}
                         aria-label={`Excluir ${post.title}`}
-                        className={ICON_BUTTON_DANGER_CLASS}
+                        className={ICON_BUTTON_CLASS}
                       >
                         <Trash2
                           size={18}
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ))

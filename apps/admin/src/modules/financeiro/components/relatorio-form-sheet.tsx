@@ -408,16 +408,18 @@ export function RelatorioFormSheet({
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-ink">Entradas</h3>
               {servicesForPeriod.length > 0 ? (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={handlePrefillFromServices}
-                  className="flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                  className="gap-1.5"
                 >
                   <Wand2 size={16} strokeWidth={1.75} aria-hidden="true" />
                   {mode === 'create'
                     ? 'Preencher a partir dos cultos lançados'
                     : 'Recalcular a partir dos cultos lançados'}
-                </button>
+                </Button>
               ) : null}
             </div>
 
@@ -537,13 +539,14 @@ export function RelatorioFormSheet({
           ) : null}
 
           <SheetFooter>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={closeRelatorioSheet}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex-1"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               variant="secondary"

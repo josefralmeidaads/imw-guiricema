@@ -1,4 +1,12 @@
-import { Badge, Checkbox, Skeleton } from '@imw/ui-kit'
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@imw/ui-kit'
 import {
   CalendarDays,
   ChevronDown,
@@ -169,17 +177,22 @@ export function MidiaScheduleMobileList({
                               {assignment.userName}
                             </span>
                             {assignment.userRemoved ? (
-                              <span
-                                title="Usuário removido — o nome exibido é um registro histórico da escala"
-                                className="flex shrink-0 cursor-help items-center"
-                              >
-                                <UserRoundX
-                                  size={14}
-                                  strokeWidth={1.75}
-                                  className="text-muted"
-                                  aria-hidden="true"
-                                />
-                              </span>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="flex shrink-0 cursor-help items-center">
+                                    <UserRoundX
+                                      size={14}
+                                      strokeWidth={1.75}
+                                      className="text-muted"
+                                      aria-hidden="true"
+                                    />
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Usuário removido — o nome exibido é um
+                                  registro histórico da escala
+                                </TooltipContent>
+                              </Tooltip>
                             ) : null}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -228,30 +241,34 @@ export function MidiaScheduleMobileList({
                             }
                             aria-label={`Selecionar escalação de ${assignment.userName}`}
                           />
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="icon"
                             onClick={() => openEdit(assignment)}
                             aria-label="Editar escalação"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="h-7 w-7 rounded-md shadow-sm"
                           >
                             <Pencil
                               size={14}
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="destructive"
+                            size="icon"
                             onClick={() => requestDelete(assignment)}
                             aria-label="Excluir escalação"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="h-7 w-7 rounded-md shadow-sm"
                           >
                             <Trash2
                               size={14}
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                          </button>
+                          </Button>
                         </div>
                       ) : null}
                     </div>

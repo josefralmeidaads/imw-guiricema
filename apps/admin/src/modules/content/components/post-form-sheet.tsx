@@ -27,6 +27,7 @@ import {
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
+import { DatePicker } from '../../../components/date-picker'
 import { uploadImageRequest } from '../api'
 import { useContentUiStore } from '../store'
 import type { PostDto } from '../types'
@@ -207,21 +208,10 @@ export function PostFormSheet({
                   control={control}
                   name="eventDate"
                   render={({ field }) => (
-                    <Input
+                    <DatePicker
                       id="post-event-date"
-                      type="date"
-                      value={
-                        field.value
-                          ? field.value.toISOString().slice(0, 10)
-                          : ''
-                      }
-                      onChange={(event) =>
-                        field.onChange(
-                          event.target.value
-                            ? new Date(event.target.value)
-                            : null,
-                        )
-                      }
+                      value={field.value ?? undefined}
+                      onChange={(date) => field.onChange(date ?? null)}
                     />
                   )}
                 />
@@ -284,13 +274,14 @@ export function PostFormSheet({
           ) : null}
 
           <SheetFooter>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={closePostSheet}
-              className="flex-1 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex-1"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               variant="secondary"

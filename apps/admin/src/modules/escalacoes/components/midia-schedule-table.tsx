@@ -16,6 +16,7 @@ import {
   Card,
   CardFooter,
   Checkbox,
+  cn,
   EmptyState,
   ErrorFallback,
   Skeleton,
@@ -26,6 +27,9 @@ import {
   TableHeader,
   TableRow,
   toast,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@imw/ui-kit'
 import {
   CalendarDays,
@@ -87,7 +91,7 @@ function downloadBlob(blob: Blob, fileName: string): void {
  * ui-kit em vez desta classe (é a ação primária/destacada), mas recebe
  * `h-10` via className pra bater com a mesma altura. */
 const TOOLBAR_BUTTON_CLASS =
-  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
+  'flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-0 text-sm font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-subtle hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 disabled:translate-y-0 disabled:opacity-60 disabled:shadow-sm'
 
 function ScheduleTableSkeleton() {
   return (
@@ -331,15 +335,16 @@ export function MidiaScheduleTable({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => void handleExport()}
             disabled={isExporting}
             className={TOOLBAR_BUTTON_CLASS}
           >
             <Download size={18} strokeWidth={1.75} aria-hidden="true" />
             Baixar planilha
-          </button>
+          </Button>
           {canEdit ? (
             <>
               <input
@@ -349,23 +354,25 @@ export function MidiaScheduleTable({
                 className="hidden"
                 onChange={(event) => void handleImportFileSelected(event)}
               />
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isImporting}
                 className={TOOLBAR_BUTTON_CLASS}
               >
                 <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
                 {isImporting ? 'Importando…' : 'Importar planilha'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
                 onClick={openGenerateSheet}
                 className={TOOLBAR_BUTTON_CLASS}
               >
                 <Wand2 size={18} strokeWidth={1.75} aria-hidden="true" />
                 Gerar escala do mês
-              </button>
+              </Button>
               {/* Botão "Enviar por WhatsApp" (canal Twilio síncrono) ocultado
                   a pedido do usuário (2026-07-13) — o canal alternativo
                   abaixo agora cobre os 3 modos de envio com progresso em
@@ -375,27 +382,49 @@ export function MidiaScheduleTable({
                   `WhatsAppNotifyDialog` deixaram de ser renderizados. Ver
                   apps/admin/src/modules/escalacoes/CLAUDE.md. */}
               <div className="flex h-10 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setWhatsAppWebDialogOpen(true)}
-                  disabled={
-                    assignments.length === 0 ||
-                    whatsAppWebStatus !== 'connected'
-                  }
-                  title={
-                    whatsAppWebStatus !== 'connected'
-                      ? 'Conecte a sessão do canal alternativo (escaneie o QR) antes de enviar'
-                      : undefined
-                  }
-                  className={TOOLBAR_BUTTON_CLASS}
-                >
-                  <MessageCircleMore
-                    size={18}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  Enviar por WhatsApp (canal alternativo)
-                </button>
+                {whatsAppWebStatus !== 'connected' ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex" tabIndex={0}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled
+                          className={cn(
+                            TOOLBAR_BUTTON_CLASS,
+                            'pointer-events-none',
+                          )}
+                        >
+                          <MessageCircleMore
+                            size={18}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          Enviar por WhatsApp (canal alternativo)
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Conecte a sessão do canal alternativo (escaneie o QR)
+                      antes de enviar
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setWhatsAppWebDialogOpen(true)}
+                    disabled={assignments.length === 0}
+                    className={TOOLBAR_BUTTON_CLASS}
+                  >
+                    <MessageCircleMore
+                      size={18}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    Enviar por WhatsApp (canal alternativo)
+                  </Button>
+                )}
                 <WhatsAppWebStatusIndicator
                   status={whatsAppWebStatus}
                   onReconnect={() => void reconnectWhatsAppWeb()}
@@ -430,21 +459,23 @@ export function MidiaScheduleTable({
             {selectedIds.size} escalação(ões) selecionada(s)
           </span>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
+              variant="subtle"
               onClick={() => setSelectedIds(new Set())}
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-ink hover:bg-subtle"
             >
               Limpar seleção
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="destructive"
               onClick={() => setBulkDeleteOpen(true)}
-              className="flex items-center gap-1.5 rounded-md border border-danger/40 bg-surface px-3 py-1.5 text-sm font-medium text-danger shadow-sm transition-all hover:bg-danger/10 hover:shadow-md"
+              className="gap-1.5 rounded-md border-danger/40 bg-surface px-3 py-1.5 text-sm font-medium text-danger shadow-sm hover:bg-danger/10 hover:shadow-md"
             >
               <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
               Excluir selecionadas
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -509,13 +540,14 @@ export function MidiaScheduleTable({
                                 : 'Selecionar todas as escalações'
                             }
                           />
-                          <button
+                          <Button
                             type="button"
+                            variant="subtle"
                             onClick={toggleSelectAll}
-                            className="text-xs font-medium text-muted underline-offset-2 transition-colors hover:text-ink hover:underline"
+                            className="h-auto w-auto gap-0 bg-transparent p-0 text-xs font-medium normal-case text-muted underline-offset-2 hover:bg-transparent hover:text-ink hover:underline"
                           >
                             {allSelected ? 'Limpar' : 'Selecionar tudo'}
-                          </button>
+                          </Button>
                         </div>
                       </TableHead>
                     ) : null}
@@ -557,17 +589,22 @@ export function MidiaScheduleTable({
                                     {assignment.userName}
                                   </span>
                                   {assignment.userRemoved ? (
-                                    <span
-                                      title="Usuário removido — o nome exibido é um registro histórico da escala"
-                                      className="flex shrink-0 cursor-help items-center"
-                                    >
-                                      <UserRoundX
-                                        size={16}
-                                        strokeWidth={1.75}
-                                        className="text-muted"
-                                        aria-hidden="true"
-                                      />
-                                    </span>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <span className="flex shrink-0 cursor-help items-center">
+                                          <UserRoundX
+                                            size={16}
+                                            strokeWidth={1.75}
+                                            className="text-muted"
+                                            aria-hidden="true"
+                                          />
+                                        </span>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        Usuário removido — o nome exibido é um
+                                        registro histórico da escala
+                                      </TooltipContent>
+                                    </Tooltip>
                                   ) : null}
                                   <Badge
                                     className="rounded-full shadow-sm transition-colors"
@@ -623,30 +660,34 @@ export function MidiaScheduleTable({
                                     }
                                     aria-label={`Selecionar escalação de ${assignment.userName}`}
                                   />
-                                  <button
+                                  <Button
                                     type="button"
+                                    variant="outline"
+                                    size="icon"
                                     onClick={() => openEdit(assignment)}
                                     aria-label="Editar escalação"
-                                    className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md"
+                                    className="h-7 w-7 rounded-md shadow-sm hover:shadow-md"
                                   >
                                     <Pencil
                                       size={16}
                                       strokeWidth={1.75}
                                       aria-hidden="true"
                                     />
-                                  </button>
-                                  <button
+                                  </Button>
+                                  <Button
                                     type="button"
+                                    variant="destructive"
+                                    size="icon"
                                     onClick={() => requestDelete(assignment)}
                                     aria-label="Excluir escalação"
-                                    className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-ink shadow-sm transition-all hover:border-danger/40 hover:bg-danger/10 hover:text-danger hover:shadow-md"
+                                    className="h-7 w-7 rounded-md shadow-sm hover:shadow-md"
                                   >
                                     <Trash2
                                       size={16}
                                       strokeWidth={1.75}
                                       aria-hidden="true"
                                     />
-                                  </button>
+                                  </Button>
                                 </div>
                               ))}
                             </div>

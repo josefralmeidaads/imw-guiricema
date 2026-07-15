@@ -13,6 +13,7 @@ export {
 } from './components/alert-dialog'
 export { Badge, type BadgeProps, badgeVariants } from './components/badge'
 export { Button, type ButtonProps, buttonVariants } from './components/button'
+export { Calendar, type CalendarProps } from './components/calendar'
 export {
   Card,
   CardContent,
@@ -22,6 +23,11 @@ export {
   CardTitle,
 } from './components/card'
 export { Checkbox, type CheckboxProps } from './components/checkbox'
+export {
+  Combobox,
+  type ComboboxOption,
+  type ComboboxProps,
+} from './components/combobox'
 export {
   Dialog,
   DialogClose,
@@ -34,6 +40,20 @@ export {
   DialogTitle,
   DialogTrigger,
 } from './components/dialog'
+export {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from './components/dropdown-menu'
 export { Dropzone, type DropzoneProps } from './components/dropzone'
 export { EmptyState, type EmptyStateProps } from './components/empty-state'
 export {
@@ -42,6 +62,12 @@ export {
 } from './components/error-fallback'
 export { Input, type InputProps } from './components/input'
 export { Label, type LabelProps } from './components/label'
+export {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from './components/popover'
 export {
   Select,
   SelectContent,
@@ -52,6 +78,7 @@ export {
   SelectTrigger,
   SelectValue,
 } from './components/select'
+export { Separator } from './components/separator'
 export {
   Sheet,
   SheetClose,
@@ -86,6 +113,12 @@ export {
   ToastViewport,
 } from './components/toast'
 export { Toaster } from './components/toaster'
+export {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from './components/tooltip'
 export {
   dismissToast,
   toast,

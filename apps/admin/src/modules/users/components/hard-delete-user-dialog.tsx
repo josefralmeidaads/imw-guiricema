@@ -5,6 +5,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  Button,
   Input,
   Label,
 } from '@imw/ui-kit'
@@ -102,21 +103,30 @@ export function HardDeleteUserDialog({
         </div>
 
         <AlertDialogFooter>
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => onOpenChange(false)}
-            className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink shadow-sm transition-all hover:bg-subtle hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-lg shadow-sm transition-all hover:shadow-md"
           >
             Cancelar
-          </button>
-          <button
+          </Button>
+          {/* Não usa AlertDialogAction (que fecha o diálogo sempre, sucesso ou
+           * erro — é um `DialogPrimitive.Close` por baixo): esta ação
+           * irreversível precisa continuar com o diálogo aberto se
+           * `handleConfirm` falhar (ver comentário do catch acima). Base
+           * `variant="destructive"` (neutro, só fica vermelho no hover)
+           * sobreposta pro estado sólido de repouso — única ação da tela sem
+           * nenhuma forma de reversão, precisa se distinguir mesmo parada. */}
+          <Button
             type="button"
+            variant="destructive"
             disabled={!nameMatches || isSubmitting}
             onClick={() => void handleConfirm()}
-            className="inline-flex items-center justify-center gap-2 rounded-sm bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+            className="rounded-sm border-danger bg-danger text-white hover:border-danger hover:bg-danger hover:text-white hover:brightness-110 disabled:hover:border-danger disabled:hover:bg-danger disabled:hover:text-white"
           >
             {isSubmitting ? 'Removendo…' : 'Remover por completo'}
-          </button>
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
