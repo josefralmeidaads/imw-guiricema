@@ -3,6 +3,7 @@ import {
   CardContent,
   EmptyState,
   ErrorFallback,
+  SectionCardHeader,
   Skeleton,
   Table,
   TableBody,
@@ -17,7 +18,6 @@ import type { UseTopClicksResult } from '../hooks/use-top-clicks'
 import { CLICKS_ACCENT_COLOR } from '../lib/colors'
 import { formatCount } from '../lib/format-count'
 import { resolveViewState } from '../lib/view-state'
-import { SectionCardHeader } from './section-card-header'
 
 function TopClicksSkeleton() {
   return (
@@ -46,7 +46,7 @@ export function TopClicksTable({ topClicks }: TopClicksTableProps) {
   )
 
   return (
-    <Card className="rounded-xl border-border shadow-sm transition hover:shadow-xl">
+    <Card className="group rounded-xl border-border shadow-sm transition hover:shadow-xl">
       <SectionCardHeader
         icon={MousePointerClick}
         accentColor={CLICKS_ACCENT_COLOR}
