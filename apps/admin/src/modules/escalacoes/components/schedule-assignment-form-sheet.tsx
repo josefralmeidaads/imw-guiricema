@@ -237,7 +237,7 @@ export function ScheduleAssignmentFormSheet({
             </Button>
             <Button
               type="submit"
-              variant="secondary"
+              variant="dark"
               className="flex-1"
               disabled={isSubmitting}
             >
