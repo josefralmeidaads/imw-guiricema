@@ -8,9 +8,11 @@ import {
 } from '@imw/shared'
 import {
   Button,
+  Card,
   Dropzone,
   Input,
   Label,
+  SectionCardHeader,
   Select,
   SelectContent,
   SelectItem,
@@ -24,6 +26,7 @@ import {
   SheetTitle,
   Textarea,
 } from '@imw/ui-kit'
+import { FileText, Globe } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
@@ -31,6 +34,22 @@ import { DatePicker } from '../../../components/date-picker'
 import { uploadImageRequest } from '../api'
 import { useContentUiStore } from '../store'
 import type { PostDto } from '../types'
+
+/**
+ * `modules/content` ainda não tem um `MODULE_ACCENT_COLOR` próprio (ver
+ * `apps/admin/src/modules/escalacoes/lib/colors.ts` para o precedente) — os
+ * dois hex abaixo são escolhas novas desta fase (5.4 do redesign shadcn.io),
+ * na mesma família de cores "planas" já usada em
+ * `modules/financeiro/lib/category-colors.ts` (teal/roxo), só para dar
+ * identidade visual às duas seções do formulário sem reintroduzir os tons já
+ * carregados de significado semântico pelos badges deste módulo (azul =
+ * Evento, âmbar = Notícia, verde = Publicado — ver `post-badges.tsx`).
+ * `CarouselFormSheet` reaproveita os MESMOS dois hex (mídia = teal,
+ * publicação/vínculo com o site = roxo) para manter os dois Sheets do módulo
+ * consistentes entre si.
+ */
+const CONTENT_ACCENT_COLOR = '#0D9488'
+const PUBLICATION_ACCENT_COLOR = '#7C3AED'
 
 const DEFAULT_VALUES: CreatePostDto = {
   type: 'news',
@@ -147,131 +166,155 @@ export function PostFormSheet({
         <form
           onSubmit={onSubmit}
           noValidate
-          className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1"
+          className="flex flex-1 flex-col gap-6 overflow-y-auto pr-1"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="post-type">Tipo de conteúdo</Label>
-            <Controller
-              control={control}
-              name="type"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="post-type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="event">Evento</SelectItem>
-                    <SelectItem value="news">Notícia</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={FileText}
+              accentColor={CONTENT_ACCENT_COLOR}
+              title="Conteúdo"
+              description="Tipo, título e texto exibidos no site público — mesma ordem da planilha de referência do módulo."
             />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="post-title">Título</Label>
-            <Input id="post-title" {...register('title')} />
-            {errors.title ? (
-              <p className="text-sm text-danger">{errors.title.message}</p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="post-subtitle">Subtítulo</Label>
-            <Input
-              id="post-subtitle"
-              {...register('subtitle', {
-                setValueAs: (v: string) => (v.trim() === '' ? null : v),
-              })}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="post-description">Descrição</Label>
-            <Textarea
-              id="post-description"
-              rows={4}
-              {...register('description')}
-            />
-            {errors.description ? (
-              <p className="text-sm text-danger">
-                {errors.description.message}
-              </p>
-            ) : null}
-          </div>
-
-          {type === 'event' ? (
-            <div className="flex gap-3">
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Label htmlFor="post-event-date">Data</Label>
+            <div className="flex flex-col gap-4 p-4 pt-0">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="post-type">Tipo de conteúdo</Label>
                 <Controller
                   control={control}
-                  name="eventDate"
+                  name="type"
                   render={({ field }) => (
-                    <DatePicker
-                      id="post-event-date"
-                      value={field.value ?? undefined}
-                      onChange={(date) => field.onChange(date ?? null)}
-                    />
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="post-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="event">Evento</SelectItem>
+                        <SelectItem value="news">Notícia</SelectItem>
+                      </SelectContent>
+                    </Select>
                   )}
                 />
               </div>
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Label htmlFor="post-event-location">Local</Label>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="post-title">Título</Label>
+                <Input id="post-title" {...register('title')} />
+                {errors.title ? (
+                  <p className="text-sm text-danger">{errors.title.message}</p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="post-subtitle">Subtítulo</Label>
                 <Input
-                  id="post-event-location"
-                  {...register('eventLocation', {
+                  id="post-subtitle"
+                  {...register('subtitle', {
                     setValueAs: (v: string) => (v.trim() === '' ? null : v),
                   })}
                 />
               </div>
-            </div>
-          ) : null}
-          {errors.eventDate ? (
-            <p className="text-sm text-danger">{errors.eventDate.message}</p>
-          ) : null}
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="post-cover">Imagem de capa</Label>
-            <Controller
-              control={control}
-              name="coverImageUrl"
-              render={({ field }) => (
-                <Dropzone
-                  id="post-cover"
-                  value={field.value ?? null}
-                  onUpload={async (file) => {
-                    const { url } = await uploadImageRequest(file)
-                    field.onChange(url)
-                    return url
-                  }}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="post-description">Descrição</Label>
+                <Textarea
+                  id="post-description"
+                  rows={4}
+                  {...register('description')}
                 />
-              )}
-            />
-            {errors.coverImageUrl ? (
-              <p className="text-sm text-danger">
-                {errors.coverImageUrl.message}
-              </p>
-            ) : null}
-          </div>
-
-          {mode === 'edit' ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="post-status">Status</Label>
-              <Select
-                value={statusValue}
-                onValueChange={(value) => setStatusValue(value as PostStatus)}
-              >
-                <SelectTrigger id="post-status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="published">Publicado</SelectItem>
-                  <SelectItem value="draft">Rascunho</SelectItem>
-                </SelectContent>
-              </Select>
+                {errors.description ? (
+                  <p className="text-sm text-danger">
+                    {errors.description.message}
+                  </p>
+                ) : null}
+              </div>
             </div>
-          ) : null}
+          </Card>
+
+          <Card className="group rounded-xl border-border bg-subtle shadow-sm">
+            <SectionCardHeader
+              icon={Globe}
+              accentColor={PUBLICATION_ACCENT_COLOR}
+              title="Publicação"
+              description="Como e onde o conteúdo aparece no site — data/local (eventos), imagem de capa e status."
+            />
+            <div className="flex flex-col gap-4 p-4 pt-0">
+              {type === 'event' ? (
+                <div className="flex gap-3">
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    <Label htmlFor="post-event-date">Data</Label>
+                    <Controller
+                      control={control}
+                      name="eventDate"
+                      render={({ field }) => (
+                        <DatePicker
+                          id="post-event-date"
+                          value={field.value ?? undefined}
+                          onChange={(date) => field.onChange(date ?? null)}
+                        />
+                      )}
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    <Label htmlFor="post-event-location">Local</Label>
+                    <Input
+                      id="post-event-location"
+                      {...register('eventLocation', {
+                        setValueAs: (v: string) => (v.trim() === '' ? null : v),
+                      })}
+                    />
+                  </div>
+                </div>
+              ) : null}
+              {errors.eventDate ? (
+                <p className="text-sm text-danger">
+                  {errors.eventDate.message}
+                </p>
+              ) : null}
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="post-cover">Imagem de capa</Label>
+                <Controller
+                  control={control}
+                  name="coverImageUrl"
+                  render={({ field }) => (
+                    <Dropzone
+                      id="post-cover"
+                      value={field.value ?? null}
+                      onUpload={async (file) => {
+                        const { url } = await uploadImageRequest(file)
+                        field.onChange(url)
+                        return url
+                      }}
+                    />
+                  )}
+                />
+                {errors.coverImageUrl ? (
+                  <p className="text-sm text-danger">
+                    {errors.coverImageUrl.message}
+                  </p>
+                ) : null}
+              </div>
+
+              {mode === 'edit' ? (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="post-status">Status</Label>
+                  <Select
+                    value={statusValue}
+                    onValueChange={(value) =>
+                      setStatusValue(value as PostStatus)
+                    }
+                  >
+                    <SelectTrigger id="post-status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="published">Publicado</SelectItem>
+                      <SelectItem value="draft">Rascunho</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+            </div>
+          </Card>
 
           <SheetFooter>
             <Button
@@ -284,7 +327,7 @@ export function PostFormSheet({
             </Button>
             <Button
               type="submit"
-              variant="secondary"
+              variant="dark"
               className="flex-1"
               disabled={isSubmitting}
             >
