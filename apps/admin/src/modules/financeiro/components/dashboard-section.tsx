@@ -8,6 +8,7 @@ import {
   CardTitle,
   EmptyState,
   ErrorFallback,
+  Separator,
   Skeleton,
   Table,
   TableBody,
@@ -465,7 +466,7 @@ function SectionCardHeader({
 }) {
   return (
     <CardHeader className="gap-0">
-      <div className="flex items-center gap-2 border-b border-border pb-3">
+      <div className="flex items-center gap-2 pb-3">
         <span
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
           style={{ backgroundColor: `${accentColor}1F`, color: accentColor }}
@@ -474,6 +475,7 @@ function SectionCardHeader({
         </span>
         <CardTitle className="text-ink">{title}</CardTitle>
       </div>
+      <Separator />
       <CardDescription className="pt-2">{description}</CardDescription>
     </CardHeader>
   )

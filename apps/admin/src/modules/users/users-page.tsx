@@ -16,6 +16,10 @@ import {
   CardHeader,
   CardTitle,
   cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   EmptyState,
   ErrorFallback,
   Select,
@@ -40,6 +44,7 @@ import {
   FileText,
   HandCoins,
   KeyRound,
+  MoreVertical,
   Pencil,
   RotateCcw,
   ShieldCheck,
@@ -99,20 +104,14 @@ const ROLE_ICONS: Record<UserRole, typeof ShieldCheck> = {
   user_music: Camera,
 }
 
-/** Ações de linha/card (editar, trocar senha, excluir/reativar, remover por
- *  completo) — mesma forma usada em `midia-schedule-table.tsx` (Fase 4) e
+/** Gatilho do menu de ações ("⋮") e botão "Remover por completo" — mesma
+ *  forma usada em `midia-schedule-table.tsx` (Fase 4) e
  *  `posts-section.tsx`/`lancamentos-section.tsx` (Fase 5): `h-7 w-7
  *  rounded-md`, nunca mais o `h-10 w-10` antigo desta tela. Ícone-só, sempre
  *  em cima do `Button` do ui-kit (ver specs/admin-native-controls-to-shadcn.md,
  *  Fase 2) — o tamanho compacto vem de sobrepor `size="icon"` via className. */
 const ICON_BUTTON_CLASS =
   'h-7 w-7 rounded-md shadow-sm transition-all hover:shadow-md'
-/** "Reativar" usa a variante neutra `outline` com um hover verde próprio —
- *  não existe variante `success` no Button do ui-kit (só CTA de marca e
- *  chrome neutro), então o hover é sobreposto aqui igual ao padrão de
- *  "Remover por completo" abaixo. */
-const ICON_BUTTON_SUCCESS_CLASS =
-  'h-7 w-7 rounded-md shadow-sm transition-all hover:border-success/40 hover:bg-success/10 hover:text-success'
 /** "Remover por completo" fica com o fundo de perigo já visível (não só no
  *  hover) — é a única ação irreversível da tela, precisa se distinguir das
  *  demais mesmo em repouso (ver apps/admin/src/modules/users/CLAUDE.md,
@@ -282,13 +281,17 @@ interface UserRowIconActionsProps {
 }
 
 /**
- * Botões de ação por linha/card (editar contato, trocar senha, excluir ou
- * reativar, remover por completo) — extraído porque é reusado, idêntico, na
- * tabela desktop e no card mobile (Fase 5 do redesign shadcn.io). Os dois
- * botões de exclusão continuam visualmente distintos (ver
- * apps/admin/src/modules/users/CLAUDE.md): "Excluir" (reversível) só fica
- * vermelho no hover, "Remover por completo" (irreversível) já nasce com o
- * fundo de perigo visível.
+ * Ações por linha/card (Fase 4 da migração pra shadcn/ui, ver
+ * specs/admin-native-controls-to-shadcn.md) — extraído porque é reusado,
+ * idêntico, na tabela desktop e no card mobile. As 3 ações de rotina
+ * (editar contato, trocar senha, excluir/reativar) ficam colapsadas num
+ * único `DropdownMenu` ("⋮") pra reduzir a poluição visual da linha.
+ * "Remover por completo" fica FORA do menu, de propósito: os dois botões de
+ * exclusão precisam continuar visualmente distintos o tempo todo (ver
+ * apps/admin/src/modules/users/CLAUDE.md, "Dois botões de exclusão — não
+ * confundir visualmente") — colapsar essa ação específica pra dentro do "⋮"
+ * esconderia o único lembrete constante de que ela é irreversível, por isso
+ * continua com o fundo de perigo já visível em repouso.
  */
 function UserRowIconActions({
   user,
@@ -301,51 +304,47 @@ function UserRowIconActions({
 }: UserRowIconActionsProps) {
   return (
     <div className="flex flex-wrap justify-end gap-1.5">
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        onClick={() => onEdit(user)}
-        aria-label={`Editar contato de ${user.name}`}
-        className={ICON_BUTTON_CLASS}
-      >
-        <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        onClick={() => onChangePassword(user)}
-        aria-label={`Trocar senha de ${user.name}`}
-        disabled={isSelf}
-        className={ICON_BUTTON_CLASS}
-      >
-        <KeyRound size={18} strokeWidth={1.75} aria-hidden="true" />
-      </Button>
-      {user.isActive ? (
-        <Button
-          type="button"
-          variant="destructive"
-          size="icon"
-          onClick={() => onDelete(user)}
-          aria-label={`Excluir ${user.name}`}
-          disabled={isSelf}
-          className={ICON_BUTTON_CLASS}
-        >
-          <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={() => onReactivate(user.id)}
-          aria-label={`Reativar ${user.name}`}
-          className={ICON_BUTTON_SUCCESS_CLASS}
-        >
-          <RotateCcw size={18} strokeWidth={1.75} aria-hidden="true" />
-        </Button>
-      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Mais ações"
+            className={ICON_BUTTON_CLASS}
+          >
+            <MoreVertical size={18} strokeWidth={1.75} aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onClick={() => onEdit(user)}>
+            <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+            Editar contato
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => onChangePassword(user)}
+            disabled={isSelf}
+          >
+            <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+            Trocar senha
+          </DropdownMenuItem>
+          {user.isActive ? (
+            <DropdownMenuItem
+              onClick={() => onDelete(user)}
+              disabled={isSelf}
+              destructive
+            >
+              <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+              Excluir usuário
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={() => onReactivate(user.id)}>
+              <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+              Reativar usuário
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex" tabIndex={0}>
