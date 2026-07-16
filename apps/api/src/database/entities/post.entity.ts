@@ -8,6 +8,8 @@ import {
   UpdateDateColumn,
 } from 'typeorm'
 
+import { utcDateOnlyTransformer } from '../transformers/utc-date-only.transformer'
+
 export type PostType = 'news' | 'event'
 export type PostStatus = 'draft' | 'published'
 export type PostEventCategory =
@@ -34,7 +36,14 @@ export class PostEntity {
   @Column({ name: 'cover_image_url', type: 'varchar', nullable: true })
   coverImageUrl!: string | null
 
-  @Column({ name: 'event_date', type: 'date', nullable: true })
+  // Ver utcDateOnlyTransformer — sem ele, um `Date` UTC-meia-noite salvo
+  // aqui num servidor num fuso atrás de UTC fica um dia atrasado.
+  @Column({
+    name: 'event_date',
+    type: 'date',
+    nullable: true,
+    transformer: utcDateOnlyTransformer,
+  })
   eventDate!: Date | null
 
   @Column({ name: 'event_location', type: 'varchar', nullable: true })

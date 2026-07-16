@@ -112,10 +112,24 @@ export class FakePostRepository implements PostRepository {
   }
 
   async list(filter: ListPostsFilter): Promise<Post[]> {
+    // `eventDate` é sempre um Date UTC-meia-noite (mesma convenção de
+    // `DatePicker.toUtcMidnight()`/`utcDateOnlyTransformer`) — "hoje" compara
+    // os componentes UTC dele contra o dia de calendário LOCAL atual, mesmo
+    // racional do PostTypeOrmRepository.list().
+    const now = new Date()
     return [...this.posts.values()]
       .filter((post) => !post.deletedAt)
       .filter((post) => (filter.type ? post.type === filter.type : true))
       .filter((post) => (filter.status ? post.status === filter.status : true))
+      .filter((post) => {
+        if (filter.eventDate !== 'today') return true
+        if (!post.eventDate) return false
+        return (
+          post.eventDate.getUTCFullYear() === now.getFullYear() &&
+          post.eventDate.getUTCMonth() === now.getMonth() &&
+          post.eventDate.getUTCDate() === now.getDate()
+        )
+      })
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
   }
 

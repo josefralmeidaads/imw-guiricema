@@ -116,3 +116,35 @@ export interface CarouselImageResponse {
 
 /** Shape da resposta HTTP pública de `/content/freshness` — validada por `contentFreshnessResponseSchema` em `@imw/shared`. */
 export type ContentFreshnessResponse = ContentFreshnessResponseDto
+
+/**
+ * Shape da resposta HTTP pública de `GET /devotionals/random`, espelhando
+ * `apps/api/src/modules/devotionals/presentation/mappers/to-http.ts`.
+ * Alimenta o card "Mensagens" do mini-widget — ver
+ * specs/site-v2-content-expansion.md, Fase 5c.
+ */
+export interface DevotionalResponse {
+  id: string
+  verseReference: string
+  verseText: string
+  message: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * Shape da resposta HTTP pública de `GET /gceu/letters`, espelhando
+ * `apps/api/src/modules/gceu/presentation/mappers/to-http.ts`. Alimenta o
+ * card "Cartas Gceu" do mini-widget — ver
+ * specs/site-v2-content-expansion.md, Fase 5c.
+ */
+export interface GceuLetterResponse {
+  id: string
+  title: string
+  fileUrl: string
+  fileFormat: 'word' | 'pdf'
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}

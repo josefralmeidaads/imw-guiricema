@@ -49,6 +49,16 @@ export interface WhatsAppWebGroupInfo {
   name: string
 }
 
+/** Mensagem recebida repassada pelo evento `message` (ver
+ *  specs/site-v2-content-expansion.md, Fase 5c — primeiro consumidor de
+ *  mensagem recebida deste client, antes só existia `message_ack` de
+ *  confirmação de entrega). `from` é o JID do chat de origem (`xxxxx@g.us`
+ *  pra grupo, `xxxxx@c.us` pra contato individual). */
+export interface WhatsAppWebIncomingMessage {
+  from: string
+  body: string
+}
+
 /** Interface enxuta pra listar/enviar a GRUPOS do WhatsApp — capacidade
  *  EXCLUSIVA do canal alternativo (ver specs/whatsapp-web-notificacao.md,
  *  "Envio pra grupo do WhatsApp"): a API oficial (Twilio) não suporta
@@ -154,6 +164,16 @@ export class WhatsAppWebClientService
     // consumidor ainda (ver specs/whatsapp-web-notificacao.md).
     this.client.on('message_ack', (message: unknown, ack: unknown) => {
       this.emit('message_ack', message, ack)
+    })
+
+    // Mensagem RECEBIDA (diferente de `message_ack` acima, que é confirmação
+    // de entrega de mensagem ENVIADA) — primeiro listener deste tipo no
+    // client (ver specs/site-v2-content-expansion.md, Fase 5c). Só repassa
+    // `from`/`body`, nunca o objeto `Message` inteiro da lib, mesmo
+    // princípio de `WhatsAppWebSenderClient`/`WhatsAppWebGroupClient` acima:
+    // quem consome (composition-root) nunca depende de tipo da lib.
+    this.client.on('message', (message: { from: string; body: string }) => {
+      this.emit('message', { from: message.from, body: message.body })
     })
   }
 

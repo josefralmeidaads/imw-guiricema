@@ -31,6 +31,10 @@ export interface ListPostsFilter {
   type?: PostType | undefined
   /** undefined = todos os status (uso admin). Rota pública sempre força 'published'. */
   status?: PostStatus | undefined
+  /** `'today'` = só posts com `eventDate` igual à data de hoje (card
+   *  "Agenda hoje" do mini-widget, ver specs/site-v2-content-expansion.md,
+   *  Fase 5c). `undefined` = sem filtro de data. */
+  eventDate?: 'today' | undefined
 }
 
 export interface PostRepository {

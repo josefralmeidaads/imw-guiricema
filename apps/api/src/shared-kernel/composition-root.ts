@@ -180,6 +180,7 @@ import { DeletePostUseCase } from '../modules/posts-events/application/use-cases
 import { GetPublishedPostUseCase } from '../modules/posts-events/application/use-cases/get-published-post.use-case'
 import { ListCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/list-carousel-images.use-case'
 import { ListPostsUseCase } from '../modules/posts-events/application/use-cases/list-posts.use-case'
+import { ProcessAgendaWhatsAppMessageUseCase } from '../modules/posts-events/application/use-cases/process-agenda-whatsapp-message.use-case'
 import { PublishPostUseCase } from '../modules/posts-events/application/use-cases/publish-post.use-case'
 import { ReorderCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/reorder-carousel-images.use-case'
 import { UpdateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/update-carousel-image.use-case'
@@ -738,6 +739,55 @@ export function registerRoutes(
     })
   }
   whatsAppWebClient.start()
+
+  // Automação de agenda por palavra-chave (ver
+  // specs/site-v2-content-expansion.md, Fase 5c) — primeiro consumidor do
+  // evento `message` (mensagem RECEBIDA) do client, mesmo princípio de
+  // config ausente = feature desligada usado pelo Twilio/GceuLetter acima
+  // (`UnconfiguredWhatsAppSenderAdapter`): sem os dois env vars, o listener
+  // nunca é registrado, nenhum comportamento novo em ambientes que não
+  // configuraram isso.
+  const whatsAppAgendaGroupId = process.env.WHATSAPP_AGENDA_GROUP_ID
+  const whatsAppAgendaAuthorUserId = process.env.WHATSAPP_AGENDA_AUTHOR_USER_ID
+  if (whatsAppAgendaGroupId && whatsAppAgendaAuthorUserId) {
+    const processAgendaWhatsAppMessageUseCase =
+      new ProcessAgendaWhatsAppMessageUseCase(
+        postRepository,
+        whatsAppAgendaGroupId,
+        whatsAppAgendaAuthorUserId,
+      )
+    whatsAppWebClient.on(
+      'message',
+      (message: { from: string; body: string }) => {
+        processAgendaWhatsAppMessageUseCase
+          .execute({ chatId: message.from, body: message.body })
+          .then((result) => {
+            // Log de toda mensagem PROCESSADA (aceita ou rejeitada) pra
+            // auditoria — mensagens 'ignored' (chat diferente do
+            // monitorado) não são logadas, é conversa normal de outro
+            // lugar, nunca uma tentativa de cadastrar agenda.
+            if (result.outcome === 'created') {
+              app.log.info(
+                { postId: result.postId },
+                'Agenda WhatsApp: post criado (draft) a partir de mensagem do grupo monitorado',
+              )
+            } else if (result.outcome === 'rejected') {
+              app.log.warn(
+                { reason: result.reason },
+                'Agenda WhatsApp: mensagem do grupo monitorado rejeitada (formato inválido)',
+              )
+            }
+          })
+          .catch((error: unknown) => {
+            app.log.error(
+              { error },
+              'Agenda WhatsApp: falha ao processar mensagem recebida',
+            )
+          })
+      },
+    )
+  }
+
   const whatsAppWebSender = new WhatsAppWebJsAdapter(whatsAppWebClient)
   // Grupos do WhatsApp (ver specs/whatsapp-web-notificacao.md, "Envio pra
   // grupo do WhatsApp") — EXCLUSIVO do canal alternativo, nunca existe

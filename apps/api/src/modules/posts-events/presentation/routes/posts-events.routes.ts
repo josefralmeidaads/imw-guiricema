@@ -26,7 +26,12 @@ import type { CarouselImageController } from '../controllers/carousel-image.cont
 import type { PostController } from '../controllers/post.controller'
 
 const idParamSchema = z.object({ id: z.string().uuid() })
-const listPublicPostsQuerySchema = z.object({ type: postTypeSchema.optional() })
+const listPublicPostsQuerySchema = z.object({
+  type: postTypeSchema.optional(),
+  // Card "Agenda hoje" (ver specs/site-v2-content-expansion.md, Fase 5c) —
+  // único valor aceito hoje, sem uso pra outro filtro de data ainda.
+  date: z.enum(['today']).optional(),
+})
 const listAdminPostsQuerySchema = z.object({
   type: postTypeSchema.optional(),
   status: postStatusSchema.optional(),
@@ -52,7 +57,7 @@ export function registerPostsEventsRoutes(
   ]
 
   // --- Públicas ---------------------------------------------------------
-  app.get<{ Querystring: { type?: PostType } }>(
+  app.get<{ Querystring: { type?: PostType; date?: 'today' } }>(
     '/posts',
     { schema: { querystring: listPublicPostsQuerySchema } },
     (request, reply) => postController.listPublic(request, reply),

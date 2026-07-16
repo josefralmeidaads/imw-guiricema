@@ -20,6 +20,11 @@ const Cultos = lazy(() =>
 const Sobre = lazy(() =>
   import('../features/home/sobre').then((mod) => ({ default: mod.Sobre })),
 )
+const EssenciaWidget = lazy(() =>
+  import('../features/home/essencia-widget').then((mod) => ({
+    default: mod.EssenciaWidget,
+  })),
+)
 const Ministerios = lazy(() =>
   import('../features/home/ministerios').then((mod) => ({
     default: mod.Ministerios,
@@ -55,11 +60,13 @@ function SectionSkeleton() {
  * Home — reconstrução de fidelidade estrita ao mockup fornecido pelo
  * usuário (ver specs/site-mockup-fidelity-redesign.md). Ordem das seções
  * espelha o mockup exatamente: hero, carrossel cinematográfico, galeria
- * (dado real, não está no mockup), cultos, sobre, ministérios, eventos
- * (dado real), fallbacks de produção (vitrine estática, id "empty-states"),
- * notícias (dado real, não está no mockup), CTA de contato. Header/footer e
- * os overlays globais (banner, modais) vivem em App.tsx, fora desta página
- * — compartilhados com qualquer outra rota (ver
+ * (dado real, não está no mockup), cultos, sobre, mini-widget "Nossa
+ * essência" (Mensagens/Cartas Gceu/Agenda hoje — dado real, não está no
+ * mockup, ver specs/site-v2-content-expansion.md, Fase 5c), ministérios,
+ * eventos (dado real), fallbacks de produção (vitrine estática, id
+ * "empty-states"), notícias (dado real, não está no mockup), CTA de
+ * contato. Header/footer e os overlays globais (banner, modais) vivem em
+ * App.tsx, fora desta página — compartilhados com qualquer outra rota (ver
  * specs/site-v2-content-expansion.md, Fase 2).
  */
 export function Home() {
@@ -94,6 +101,10 @@ export function Home() {
 
       <Suspense fallback={<SectionSkeleton />}>
         <Sobre />
+      </Suspense>
+
+      <Suspense fallback={<SectionSkeleton />}>
+        <EssenciaWidget />
       </Suspense>
 
       <Suspense fallback={<SectionSkeleton />}>

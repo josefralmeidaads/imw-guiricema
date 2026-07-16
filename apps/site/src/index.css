@@ -986,6 +986,74 @@ footer a:hover {
   }
 }
 
+/* ---------- Mini-widget "Nossa essência" (Mensagens/Cartas Gceu/Agenda hoje) ---------- */
+/* Ver specs/site-v2-content-expansion.md, Fase 5c. */
+.essencia-widget {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 56px;
+}
+.essencia-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-radius: 24px;
+  padding: 28px;
+  min-height: 220px;
+}
+.essencia-card .essencia-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(124, 183, 255, 0.12);
+  border: 1px solid rgba(124, 183, 255, 0.2);
+  color: var(--blue);
+}
+.essencia-card h3 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.essencia-card p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0;
+  font-size: 0.94rem;
+}
+.essencia-card .essencia-quote {
+  color: var(--text);
+  font-style: italic;
+  line-height: 1.55;
+}
+.essencia-letter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.essencia-letter-row:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.essencia-letter-row a {
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+@media (max-width: 900px) {
+  .essencia-widget {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Utilitário: esconder scrollbar em faixas de scroll horizontal (galeria) ---------- */
 .no-scrollbar {
   scrollbar-width: none;
