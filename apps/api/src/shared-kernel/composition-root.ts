@@ -56,6 +56,13 @@ import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.rou
 import { registerPasswordResetRoutes } from '../modules/auth/presentation/routes/password-reset.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
 import { registerWebauthnRoutes } from '../modules/auth/presentation/routes/webauthn.routes'
+import { CreateContactMessageUseCase } from '../modules/contact/application/use-cases/create-contact-message.use-case'
+import { ListContactMessagesUseCase } from '../modules/contact/application/use-cases/list-contact-messages.use-case'
+import { MarkContactMessageReadUseCase } from '../modules/contact/application/use-cases/mark-contact-message-read.use-case'
+import { ContactMessageTypeOrmRepository } from '../modules/contact/infrastructure/typeorm'
+import { ContactController } from '../modules/contact/presentation/controllers/contact.controller'
+import { ContactInboxController } from '../modules/contact/presentation/controllers/contact-inbox.controller'
+import { registerContactRoutes } from '../modules/contact/presentation/routes/contact.routes'
 import { GetContentFreshnessUseCase } from '../modules/content-freshness/application/use-cases/get-content-freshness.use-case'
 import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
 import { ContentFreshnessController } from '../modules/content-freshness/presentation/controllers/content-freshness.controller'
@@ -66,12 +73,10 @@ import { ListApprovedCommentsUseCase } from '../modules/engagement/application/u
 import { ListCommentsForModerationUseCase } from '../modules/engagement/application/use-cases/list-comments-for-moderation.use-case'
 import { ModerateCommentUseCase } from '../modules/engagement/application/use-cases/moderate-comment.use-case'
 import { ToggleLikeUseCase } from '../modules/engagement/application/use-cases/toggle-like.use-case'
-import type { ContentAdminDirectoryPort } from '../modules/engagement/domain/services/content-admin-directory.port'
 import {
   PostCommentTypeOrmRepository,
   PostLikeTypeOrmRepository,
 } from '../modules/engagement/infrastructure/typeorm'
-import { ContentAdminDirectoryTypeOrmAdapter } from '../modules/engagement/infrastructure/typeorm/content-admin-directory.typeorm-adapter'
 import { CommentController } from '../modules/engagement/presentation/controllers/comment.controller'
 import { CommentModerationController } from '../modules/engagement/presentation/controllers/comment-moderation.controller'
 import { LikeController } from '../modules/engagement/presentation/controllers/like.controller'
@@ -161,10 +166,12 @@ import {
 import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
 import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
 import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
+import { ContentAdminDirectoryTypeOrmAdapter } from './infrastructure/content-admin-directory.typeorm-adapter'
 import { NodemailerSmtpAdapter } from './infrastructure/nodemailer-smtp.adapter'
 import { TwilioWhatsAppAdapter } from './infrastructure/twilio-whatsapp.adapter'
 import { UnconfiguredEmailSenderAdapter } from './infrastructure/unconfigured-email-sender.adapter'
 import { UnconfiguredWhatsAppSenderAdapter } from './infrastructure/unconfigured-whatsapp-sender.adapter'
+import type { ContentAdminDirectoryPort } from './services/content-admin-directory.port'
 import type { EmailSenderPort } from './services/email-sender.port'
 import type { WhatsAppSenderPort } from './services/whatsapp-sender.port'
 import { WebSocketJobRegistry } from './websocket/websocket-job-registry'
@@ -408,6 +415,9 @@ export function registerRoutes(
   // entity Post.
   const postLikeRepository = new PostLikeTypeOrmRepository(dataSource)
   const postCommentRepository = new PostCommentTypeOrmRepository(dataSource)
+  // Compartilhado com o bloco `contact` abaixo — mesma consulta
+  // (content_admin/super_admin ativos), uma única instância (ver
+  // shared-kernel/services/content-admin-directory.port.ts).
   const contentAdminDirectory: ContentAdminDirectoryPort =
     new ContentAdminDirectoryTypeOrmAdapter(dataSource)
 
@@ -442,6 +452,38 @@ export function registerRoutes(
     likeController,
     commentController,
     commentModerationController,
+  )
+
+  // contact — formulário público de contato do site ("Planeje sua visita",
+  // ver specs/site-contact-form.md). Módulo separado, mesmo motivo de
+  // engagement acima (escrita pública anônima + revisão administrativa
+  // depois, RBAC/rate-limit próprios). Reaproveita a MESMA instância de
+  // `contentAdminDirectory` construída no bloco `engagement` acima — mesma
+  // consulta (content_admin/super_admin ativos), sem duplicar port/adapter
+  // por módulo. `emailSender`/`adminUrl` já declarados acima, antes do
+  // bloco `auth` — reaproveitados aqui pela MESMA instância, nunca um
+  // segundo NodemailerSmtpAdapter.
+  const contactMessageRepository = new ContactMessageTypeOrmRepository(
+    dataSource,
+  )
+
+  const contactController = new ContactController(
+    new CreateContactMessageUseCase(
+      contactMessageRepository,
+      contentAdminDirectory,
+      emailSender,
+      adminUrl,
+    ),
+  )
+  const contactInboxController = new ContactInboxController(
+    new ListContactMessagesUseCase(contactMessageRepository),
+    new MarkContactMessageReadUseCase(contactMessageRepository),
+  )
+  registerContactRoutes(
+    app,
+    tokenService,
+    contactController,
+    contactInboxController,
   )
 
   // uploads — POST /uploads/images (ver specs/upload-imagens-posts.md),

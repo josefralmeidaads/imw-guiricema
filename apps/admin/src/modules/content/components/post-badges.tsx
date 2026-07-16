@@ -1,4 +1,9 @@
-import type { PostCommentStatus, PostStatus, PostType } from '@imw/shared'
+import type {
+  ContactMessageStatus,
+  PostCommentStatus,
+  PostStatus,
+  PostType,
+} from '@imw/shared'
 import { Badge } from '@imw/ui-kit'
 
 const STATUS_LABEL: Record<PostStatus, string> = {
@@ -51,6 +56,32 @@ export function CommentStatusBadge({ status }: { status: PostCommentStatus }) {
   return (
     <Badge variant={COMMENT_STATUS_VARIANT[status]}>
       {COMMENT_STATUS_LABEL[status]}
+    </Badge>
+  )
+}
+
+const CONTACT_MESSAGE_STATUS_LABEL: Record<ContactMessageStatus, string> = {
+  new: 'Nova',
+  read: 'Lida',
+}
+
+const CONTACT_MESSAGE_STATUS_VARIANT: Record<
+  ContactMessageStatus,
+  'warning' | 'neutral'
+> = {
+  new: 'warning',
+  read: 'neutral',
+}
+
+/** Âmbar = nova, cinza neutro = lida (ver specs/site-contact-form.md). */
+export function ContactMessageStatusBadge({
+  status,
+}: {
+  status: ContactMessageStatus
+}) {
+  return (
+    <Badge variant={CONTACT_MESSAGE_STATUS_VARIANT[status]}>
+      {CONTACT_MESSAGE_STATUS_LABEL[status]}
     </Badge>
   )
 }

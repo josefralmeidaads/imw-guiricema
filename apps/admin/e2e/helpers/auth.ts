@@ -2,7 +2,10 @@ import type { Page } from '@playwright/test'
 
 /** Credenciais de seed (ver apps/api/src/database/seeds/seed.ts) — só ambiente local. */
 export const SEED_USERS = {
-  superAdmin: { email: 'admin@imwguiricema.org.br', password: 'dev12345' },
+  superAdmin: {
+    email: 'jose.almeida@imwguiricema.com.br',
+    password: 'dev12345',
+  },
   contentAdmin: { email: 'conteudo@imwguiricema.org.br', password: 'dev12345' },
   financialManager: {
     email: 'tesouraria@imwguiricema.org.br',

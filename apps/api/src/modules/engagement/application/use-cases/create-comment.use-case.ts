@@ -1,10 +1,10 @@
 import { NotFoundError } from '../../../../shared-kernel/errors/domain-errors'
+import type { ContentAdminDirectoryPort } from '../../../../shared-kernel/services/content-admin-directory.port'
 import type { EmailSenderPort } from '../../../../shared-kernel/services/email-sender.port'
 import type { PostRepository } from '../../../posts-events/domain/repositories/posts-events.repository'
 import type { PostComment } from '../../domain/entities/engagement.entities'
 import type { PostCommentRepository } from '../../domain/repositories/engagement.repository'
 import { buildPendingCommentNotificationEmail } from '../../domain/rules/build-pending-comment-notification-email'
-import type { ContentAdminDirectoryPort } from '../../domain/services/content-admin-directory.port'
 
 export interface CreateCommentInput {
   postId: string

@@ -1,7 +1,9 @@
 import type {
+  ContactMessage,
   CreateCarouselImageDto,
   CreatePostDto,
   ImageUploadResponseDto,
+  MarkContactMessageReadDto,
   ModerateCommentDto,
   PostCommentStatus,
   PublishPostDto,
@@ -132,6 +134,33 @@ export async function moderateCommentRequest(
 ): Promise<AdminCommentDto> {
   const { data } = await apiClient.patch<AdminCommentDto>(
     `/admin/comments/${id}`,
+    payload,
+  )
+  return data
+}
+
+/**
+ * Inbox de mensagens do formulário de contato do site ("Planeje sua visita"
+ * — ver apps/api/src/modules/contact e specs/site-contact-form.md). Usa o
+ * tipo de leitura `ContactMessage` direto de `@imw/shared` (já é o shape
+ * exato devolvido pelo backend, ver contactMessageSchema) em vez de um DTO
+ * próprio deste módulo — diferente de `AdminCommentDto` acima, que existe
+ * porque `engagement.ts` não exporta um schema de leitura equivalente. Sem
+ * paginação/filtro nesta primeira versão (volume esperado é baixo).
+ */
+export async function fetchContactMessages(): Promise<ContactMessage[]> {
+  const { data } = await apiClient.get<ContactMessage[]>(
+    '/admin/contact-messages',
+  )
+  return data
+}
+
+export async function markContactMessageReadRequest(
+  id: string,
+  payload: MarkContactMessageReadDto,
+): Promise<ContactMessage> {
+  const { data } = await apiClient.patch<ContactMessage>(
+    `/admin/contact-messages/${id}`,
     payload,
   )
   return data

@@ -1,6 +1,7 @@
 import { Breadcrumbs } from '../../components/breadcrumbs'
 import { CarouselSection } from './components/carousel-section'
 import { CommentModerationSection } from './components/comment-moderation-section'
+import { ContactMessagesSection } from './components/contact-messages-section'
 import { PostsSection } from './components/posts-section'
 import { useCarouselImages } from './hooks/use-carousel-images'
 import { usePosts } from './hooks/use-posts'
@@ -23,6 +24,11 @@ import { usePosts } from './hooks/use-posts'
  * `CarouselSection`, cada uma com seu próprio hook de dados. Reaproveita
  * `posts` (já buscado acima) só para casar `postId` com o título do post,
  * sem precisar de uma terceira chamada a `GET /admin/posts`.
+ *
+ * `ContactMessagesSection` (ver specs/site-contact-form.md) é a quarta
+ * seção, abaixo da moderação de comentários — inbox do formulário público
+ * "Planeje sua visita". Não recebe `posts`: mensagens de contato não se
+ * relacionam a nenhum post, diferente de comentários.
  */
 export function ContentPage() {
   const posts = usePosts()
@@ -36,6 +42,7 @@ export function ContentPage() {
       <PostsSection posts={posts} />
       <CarouselSection carousel={carousel} posts={posts} />
       <CommentModerationSection posts={posts} />
+      <ContactMessagesSection />
     </div>
   )
 }

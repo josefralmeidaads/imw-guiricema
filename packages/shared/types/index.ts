@@ -1,4 +1,5 @@
 export * from '../schemas/analytics'
+export * from '../schemas/contact'
 export * from '../schemas/content-freshness'
 export * from '../schemas/engagement'
 export * from '../schemas/escalacoes'

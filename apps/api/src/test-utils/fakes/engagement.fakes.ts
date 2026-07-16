@@ -10,7 +10,7 @@ import type {
   PostLikeRepository,
   ToggleLikeResult,
 } from '../../modules/engagement/domain/repositories/engagement.repository'
-import type { ContentAdminDirectoryPort } from '../../modules/engagement/domain/services/content-admin-directory.port'
+import type { ContentAdminDirectoryPort } from '../../shared-kernel/services/content-admin-directory.port'
 import type {
   EmailMessageInput,
   EmailSenderPort,
@@ -123,7 +123,7 @@ export class FakePostCommentRepository implements PostCommentRepository {
 
 /**
  * Fake de ContentAdminDirectoryPort — lista fixa injetada pelo teste (ver
- * apps/api/src/modules/engagement/domain/services/content-admin-directory.port.ts).
+ * apps/api/src/shared-kernel/services/content-admin-directory.port.ts).
  * Default vazio: testes que não se importam com notificação não precisam
  * seedar nada.
  */
