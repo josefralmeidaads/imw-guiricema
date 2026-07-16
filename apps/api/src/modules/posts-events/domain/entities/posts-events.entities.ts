@@ -1,5 +1,7 @@
 export type PostType = 'news' | 'event'
 export type PostStatus = 'draft' | 'published'
+export type PostEventCategory =
+  'culto' | 'encontro' | 'conferencia' | 'bazar' | 'escola-biblica' | 'outro'
 
 /**
  * Post/CarouselImage não têm regra de cálculo (ao contrário de WorshipService/
@@ -15,6 +17,7 @@ export interface Post {
   coverImageUrl: string | null
   eventDate: Date | null
   eventLocation: string | null
+  eventCategory: PostEventCategory | null
   status: PostStatus
   featured: boolean
   publishedAt: Date | null

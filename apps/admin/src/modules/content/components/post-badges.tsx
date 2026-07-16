@@ -1,8 +1,8 @@
 import type {
   ContactMessageStatus,
   PostCommentStatus,
+  PostEventCategory,
   PostStatus,
-  PostType,
 } from '@imw/shared'
 import { Badge } from '@imw/ui-kit'
 
@@ -21,19 +21,24 @@ export function PostStatusBadge({ status }: { status: PostStatus }) {
   return <Badge variant={STATUS_VARIANT[status]}>{STATUS_LABEL[status]}</Badge>
 }
 
-const TYPE_LABEL: Record<PostType, string> = {
-  event: 'Evento',
-  news: 'Notícia',
+const EVENT_CATEGORY_LABEL: Record<PostEventCategory, string> = {
+  culto: 'Culto',
+  encontro: 'Encontro',
+  conferencia: 'Conferência',
+  bazar: 'Bazar',
+  'escola-biblica': 'Escola bíblica',
+  outro: 'Outro',
 }
 
-const TYPE_VARIANT: Record<PostType, 'info' | 'warning'> = {
-  event: 'info',
-  news: 'warning',
-}
-
-/** Azul = evento, âmbar = notícia (ver skill content-crud-conventions). */
-export function PostTypeBadge({ type }: { type: PostType }) {
-  return <Badge variant={TYPE_VARIANT[type]}>{TYPE_LABEL[type]}</Badge>
+/** Categoria da Agenda (ver specs/site-v2-content-expansion.md, Fase 3) —
+ * neutro em todas as categorias, a cor não carrega significado aqui (ao
+ * contrário de status/tipo), é só um rótulo de classificação. */
+export function PostEventCategoryBadge({
+  category,
+}: {
+  category: PostEventCategory
+}) {
+  return <Badge variant="neutral">{EVENT_CATEGORY_LABEL[category]}</Badge>
 }
 
 const COMMENT_STATUS_LABEL: Record<PostCommentStatus, string> = {

@@ -15,6 +15,7 @@ function buildPostEntity(overrides: Partial<PostEntity> = {}): PostEntity {
     coverImageUrl: null,
     eventDate: null,
     eventLocation: null,
+    eventCategory: null,
     status: 'draft',
     featured: false,
     publishedAt: null,

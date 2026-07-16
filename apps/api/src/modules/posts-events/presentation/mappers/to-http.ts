@@ -13,6 +13,7 @@ export function postToHttp(post: Post) {
     coverImageUrl: post.coverImageUrl,
     eventDate: post.eventDate,
     eventLocation: post.eventLocation,
+    eventCategory: post.eventCategory,
     status: post.status,
     featured: post.featured,
     publishedAt: post.publishedAt,

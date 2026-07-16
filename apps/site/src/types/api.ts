@@ -2,6 +2,7 @@ import type {
   ContentFreshnessResponseDto,
   MinistryIcon,
   PostCommentStatus,
+  PostEventCategory,
   PostStatus,
   PostType,
 } from '@imw/shared'
@@ -22,6 +23,7 @@ export interface PostResponse {
   coverImageUrl: string | null
   eventDate: string | null
   eventLocation: string | null
+  eventCategory: PostEventCategory | null
   status: PostStatus
   featured: boolean
   publishedAt: string | null

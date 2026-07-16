@@ -44,6 +44,7 @@ export class FakePostRepository implements PostRepository {
       coverImageUrl: input.coverImageUrl,
       eventDate: input.eventDate,
       eventLocation: input.eventLocation,
+      eventCategory: input.eventCategory,
       status: 'draft',
       featured: false,
       publishedAt: null,

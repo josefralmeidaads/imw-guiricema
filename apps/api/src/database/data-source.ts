@@ -51,6 +51,7 @@ import { CreatePasswordResetTokenTable1700000000016 } from './migrations/1700000
 import { CreateContactMessageTable1700000000017 } from './migrations/1700000000017-CreateContactMessageTable'
 import { AddFeaturedToPost1700000000018 } from './migrations/1700000000018-AddFeaturedToPost'
 import { CreateMinistryTable1700000000019 } from './migrations/1700000000019-CreateMinistryTable'
+import { AddEventCategoryToPost1700000000020 } from './migrations/1700000000020-AddEventCategoryToPost'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -120,5 +121,6 @@ export const AppDataSource = new DataSource({
     CreateContactMessageTable1700000000017,
     AddFeaturedToPost1700000000018,
     CreateMinistryTable1700000000019,
+    AddEventCategoryToPost1700000000020,
   ],
 })

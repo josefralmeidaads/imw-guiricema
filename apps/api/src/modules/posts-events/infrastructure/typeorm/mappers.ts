@@ -15,6 +15,7 @@ export function toDomainPost(entity: PostEntity): Post {
     coverImageUrl: entity.coverImageUrl,
     eventDate: entity.eventDate,
     eventLocation: entity.eventLocation,
+    eventCategory: entity.eventCategory,
     status: entity.status,
     featured: entity.featured,
     publishedAt: entity.publishedAt,

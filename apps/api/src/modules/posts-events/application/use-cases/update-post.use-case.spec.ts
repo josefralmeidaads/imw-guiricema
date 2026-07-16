@@ -17,6 +17,7 @@ const newsInput: CreatePostInput = {
   coverImageUrl: null,
   eventDate: null,
   eventLocation: null,
+  eventCategory: null,
   authorId: 'user-content-admin',
 }
 

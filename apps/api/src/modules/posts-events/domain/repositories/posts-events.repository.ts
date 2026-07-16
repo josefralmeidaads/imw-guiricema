@@ -1,6 +1,7 @@
 import type {
   CarouselImage,
   Post,
+  PostEventCategory,
   PostStatus,
   PostType,
 } from '../entities/posts-events.entities'
@@ -18,6 +19,7 @@ export interface CreatePostInput {
   coverImageUrl: string | null
   eventDate: Date | null
   eventLocation: string | null
+  eventCategory: PostEventCategory | null
   authorId: string
 }
 

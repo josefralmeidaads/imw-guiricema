@@ -10,6 +10,8 @@ import {
 
 export type PostType = 'news' | 'event'
 export type PostStatus = 'draft' | 'published'
+export type PostEventCategory =
+  'culto' | 'encontro' | 'conferencia' | 'bazar' | 'escola-biblica' | 'outro'
 
 @Entity('post')
 @Index(['type', 'status'])
@@ -37,6 +39,9 @@ export class PostEntity {
 
   @Column({ name: 'event_location', type: 'varchar', nullable: true })
   eventLocation!: string | null
+
+  @Column({ name: 'event_category', type: 'varchar', nullable: true })
+  eventCategory!: PostEventCategory | null
 
   @Column({ type: 'varchar', default: 'draft' })
   status!: PostStatus

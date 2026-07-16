@@ -24,6 +24,7 @@ function buildPost(overrides: Partial<Post> = {}): Post {
     coverImageUrl: null,
     eventDate: null,
     eventLocation: null,
+    eventCategory: null,
     status: 'published',
     featured: false,
     publishedAt: new Date(),
