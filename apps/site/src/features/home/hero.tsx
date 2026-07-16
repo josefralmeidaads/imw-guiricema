@@ -1,281 +1,230 @@
 import { Button } from '@imw/ui-kit'
-import { ArrowRight, ChevronDown, Clock3 } from 'lucide-react'
-import {
-  type CSSProperties,
-  type MouseEvent,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { ArrowRight } from 'lucide-react'
+import { type MouseEvent, useEffect, useRef } from 'react'
 
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { trackClick } from '../../lib/analytics'
+import { PILL_PRIMARY, PILL_SECONDARY } from '../../lib/button-styles'
+import { useContactModalStore } from '../../store/contact-modal.store'
 
 interface Particle {
-  id: number
-  left: string
-  bottom: string
-  duration: string
-  delay: string
+  x: number
+  y: number
+  r: number
+  v: number
+  a: number
 }
 
-type SpotlightStyle = CSSProperties & { '--mx'?: string; '--my'?: string }
-
-const EVENTS_SECTION_ID = 'eventos'
-const PARTICLE_COUNT = 30
+const MAX_PARTICLES = 70
+const CULTOS_SECTION_ID = 'cultos'
 
 /**
- * Hero acima da dobra — carrega direto (sem lazy), mas todo efeito de
- * movimento (parallax, partículas, janela em arco, shimmer do h1) respeita
- * `prefers-reduced-motion: reduce` (ver src/hooks/use-reduced-motion.ts e
- * as regras `@media` em src/index.css).
+ * Hero acima da dobra — porta do mockup (ver mockup-reference.html):
+ * partículas em `<canvas>`, orb com dois anéis, camadas de "energia"
+ * reativas ao mouse e o headline com gradiente de texto. Todo o cálculo por
+ * frame (partículas, energia) atualiza o DOM diretamente via refs
+ * (`ref.style.setProperty`/canvas), nunca `useState` — exatamente como o
+ * mockup evita re-render a cada `mousemove`/`requestAnimationFrame` (ver
+ * instruções da tarefa). Desligado por completo sob
+ * `prefers-reduced-motion: reduce`.
  */
 export function Hero() {
-  const farRef = useRef<HTMLDivElement | null>(null)
-  const midRef = useRef<HTMLDivElement | null>(null)
-  const [spotlightStyle, setSpotlightStyle] = useState<SpotlightStyle>({})
-  const [particles, setParticles] = useState<Particle[]>([])
+  const heroRef = useRef<HTMLElement | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const reducedMotion = useReducedMotion()
+  const openContactModal = useContactModalStore((state) => state.open)
 
+  // ---- Partículas subindo (canvas) ----
   useEffect(() => {
     if (reducedMotion) return undefined
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return undefined
 
-    let ticking = false
-    function onScroll() {
-      if (ticking) return
-      ticking = true
-      requestAnimationFrame(() => {
-        const y = window.scrollY
-        if (farRef.current)
-          farRef.current.style.transform = `translateY(${y * 0.1}px)`
-        if (midRef.current)
-          midRef.current.style.transform = `translateY(${y * 0.22}px)`
-        ticking = false
-      })
+    let particles: Particle[] = []
+    let width = 0
+    let height = 0
+    let dpr = 1
+    let rafId = 0
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      width = canvas!.clientWidth
+      height = canvas!.clientHeight
+      canvas!.width = width * dpr
+      canvas!.height = height * dpr
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const count = Math.min(MAX_PARTICLES, Math.floor(width / 18))
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.7 + 0.35,
+        v: Math.random() * 0.22 + 0.06,
+        a: Math.random() * 0.55 + 0.15,
+      }))
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+
+    function draw() {
+      ctx!.clearRect(0, 0, width, height)
+      for (const particle of particles) {
+        particle.y -= particle.v
+        if (particle.y < -5) {
+          particle.y = height + 5
+          particle.x = Math.random() * width
+        }
+        ctx!.beginPath()
+        ctx!.arc(particle.x, particle.y, particle.r, 0, Math.PI * 2)
+        ctx!.fillStyle = `rgba(220,232,255,${particle.a})`
+        ctx!.fill()
+      }
+      rafId = requestAnimationFrame(draw)
+    }
+
+    function onVisibilityChange() {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId)
+      } else {
+        rafId = requestAnimationFrame(draw)
+      }
+    }
+
+    resize()
+    rafId = requestAnimationFrame(draw)
+    window.addEventListener('resize', resize)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', resize)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   }, [reducedMotion])
 
-  useEffect(() => {
-    if (reducedMotion) {
-      setParticles([])
-      return
-    }
-    setParticles(
-      Array.from({ length: PARTICLE_COUNT }, (_, id) => ({
-        id,
-        left: `${Math.random() * 100}%`,
-        bottom: `${Math.random() * -20}%`,
-        duration: `${10 + Math.random() * 14}s`,
-        delay: `${Math.random() * 10}s`,
-      })),
+  // ---- Energia reativa ao mouse (aura/anéis/fogo em torno do cursor) ----
+  function updateHeroEnergy(clientX: number, clientY: number) {
+    const hero = heroRef.current
+    if (!hero || reducedMotion) return
+    const rect = hero.getBoundingClientRect()
+    const x = Math.min(Math.max(clientX - rect.left, 0), rect.width)
+    const y = Math.min(Math.max(clientY - rect.top, 0), rect.height)
+    const px = (x / rect.width) * 100
+    const py = (y / rect.height) * 100
+    hero.style.setProperty('--mx', `${px}%`)
+    hero.style.setProperty('--my', `${py}%`)
+    hero.style.setProperty(
+      '--glow-opacity',
+      `${0.12 + (1 - y / rect.height) * 0.16}`,
     )
-  }, [reducedMotion])
-
-  function handleMouseMove(event: MouseEvent<HTMLElement>) {
-    const rect = event.currentTarget.getBoundingClientRect()
-    setSpotlightStyle({
-      '--mx': `${event.clientX - rect.left}px`,
-      '--my': `${event.clientY - rect.top}px`,
-    })
   }
 
-  function scrollToEvents() {
+  function handleMouseMove(event: MouseEvent<HTMLElement>) {
+    updateHeroEnergy(event.clientX, event.clientY)
+  }
+
+  function handleMouseLeave() {
+    const hero = heroRef.current
+    if (!hero) return
+    hero.style.setProperty('--mx', '82%')
+    hero.style.setProperty('--my', '27%')
+    hero.style.setProperty('--glow-opacity', '.18')
+  }
+
+  function scrollToCultos() {
     trackClick('hero-cta')
     document
-      .getElementById(EVENTS_SECTION_ID)
+      .getElementById(CULTOS_SECTION_ID)
       ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
+  }
+
+  function handleKnowChurch() {
+    trackClick('hero-cta-secondary')
+    openContactModal()
   }
 
   return (
     <section
-      id="hero"
-      className="hero-section relative flex min-h-[100svh] items-center overflow-hidden text-parchment"
-      style={{
-        background:
-          'linear-gradient(180deg, #0E1322 0%, var(--ink) 55%, var(--ink-soft) 100%)',
-        perspective: '1200px',
-      }}
-      onMouseMove={handleMouseMove}
+      id="inicio"
+      ref={heroRef}
+      className="hero"
+      onMouseMove={reducedMotion ? undefined : handleMouseMove}
+      onMouseEnter={reducedMotion ? undefined : handleMouseMove}
+      onMouseLeave={reducedMotion ? undefined : handleMouseLeave}
     >
-      <div className="hero-texture" aria-hidden="true" />
-      <div className="hero-spotlight" style={spotlightStyle} />
-      <div ref={farRef} className="hero-layer hero-layer-far" />
-      <div ref={midRef} className="hero-layer hero-layer-mid" />
-
-      <div className="pointer-events-none absolute inset-0">
-        {particles.map((particle) => (
-          <span
-            key={particle.id}
-            className="hero-particle"
-            style={{
-              left: particle.left,
-              bottom: particle.bottom,
-              animationDuration: particle.duration,
-              animationDelay: particle.delay,
-            }}
-          />
-        ))}
-      </div>
+      <canvas ref={canvasRef} id="particles" aria-hidden="true" />
 
       {/*
-        Janela em arco tratada como vitral real: 6 gomos radiais preenchidos
-        (dourado/verde-musgo/terracota, espelhados a partir do centro) em vez
-        de só um contorno — motivo-assinatura mais integrado ao hero (ver
-        apps/site/CLAUDE.md). Coordenadas derivadas do mesmo arco gótico
-        original (centro 100,120 raio 90) para manter o traçado idêntico.
+        Sempre montada — sob `prefers-reduced-motion: reduce` a folha de
+        estilos já congela a animação (`animation:none!important`) e os
+        handlers de mousemove abaixo não atualizam mais `--mx`/`--my`, então
+        a camada fica estática na posição padrão em vez de remontar/desmontar
+        (mesmo comportamento do mockup, que nunca remove os elementos).
       */}
-      <svg
-        className="arch-window"
-        viewBox="0 0 200 280"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M100,120 L10,120 A90 90 0 0 1 22.06,75 Z"
-          fill="#D9A441"
-          opacity={0.18}
-        />
-        <path
-          d="M100,120 L22.06,75 A90 90 0 0 1 55,42.06 Z"
-          fill="#6B8F71"
-          opacity={0.14}
-        />
-        <path
-          d="M100,120 L55,42.06 A90 90 0 0 1 100,30 Z"
-          fill="#B5562F"
-          opacity={0.2}
-        />
-        <path
-          d="M100,120 L100,30 A90 90 0 0 1 145,42.06 Z"
-          fill="#B5562F"
-          opacity={0.2}
-        />
-        <path
-          d="M100,120 L145,42.06 A90 90 0 0 1 177.94,75 Z"
-          fill="#6B8F71"
-          opacity={0.14}
-        />
-        <path
-          d="M100,120 L177.94,75 A90 90 0 0 1 190,120 Z"
-          fill="#D9A441"
-          opacity={0.18}
-        />
+      <div className="hero-energy" aria-hidden="true">
+        <span className="energy-aura" />
+        <span className="energy-ring energy-ring-one" />
+        <span className="energy-ring energy-ring-two" />
+        <span className="energy-fire energy-fire-one" />
+        <span className="energy-fire energy-fire-two" />
+      </div>
 
-        <path
-          d="M40 280 V130 A60 60 0 0 1 160 130 V280 Z"
-          stroke="#6B8F71"
-          strokeWidth={1.4}
-          opacity={0.4}
-        />
-        <path
-          d="M10 280 V120 A90 90 0 0 1 190 120 V280 Z"
-          stroke="#D9A441"
-          strokeWidth={2}
-          opacity={0.6}
-        />
+      <div className="hero-orb" aria-hidden="true">
+        <span className="orb-ring" />
+        <span className="orb-ring" />
+      </div>
 
-        <line
-          x1="100"
-          y1="40"
-          x2="100"
-          y2="280"
-          stroke="#D9A441"
-          strokeWidth={1}
-          opacity={0.35}
-        />
-        <line
-          x1="55"
-          y1="42.06"
-          x2="55"
-          y2="280"
-          stroke="#D9A441"
-          strokeWidth={1}
-          opacity={0.22}
-        />
-        <line
-          x1="145"
-          y1="42.06"
-          x2="145"
-          y2="280"
-          stroke="#D9A441"
-          strokeWidth={1}
-          opacity={0.22}
-        />
-        <line
-          x1="10"
-          y1="190"
-          x2="190"
-          y2="190"
-          stroke="#D9A441"
-          strokeWidth={1}
-          opacity={0.25}
-        />
-      </svg>
-
-      <div className="relative z-[2] mx-auto max-w-[1180px] px-[6vw]">
-        <span className="hero-rise inline-block font-mono text-[0.72rem] uppercase tracking-[0.12em] text-gold">
-          Igreja Metodista de Guiricema
-        </span>
-        <h1 className="hero-h1 my-5 max-w-[17ch] font-display text-[clamp(2.6rem,6vw,4.9rem)] font-semibold leading-[1.06]">
-          Fé que une. Esperança que transforma.
-        </h1>
-        <p className="hero-rise-p max-w-[46ch] text-[1.05rem] leading-relaxed text-[#D7D9E6]">
-          Uma família de fé em Guiricema — cultos, estudos bíblicos e ação
-          comunitária que caminham juntos, semana após semana.
-        </p>
-        <div className="hero-rise-cta mt-9 flex flex-wrap items-center gap-4">
-          <Button
-            type="button"
-            variant="primary"
-            className="gap-2.5 px-8 py-4 text-base"
-            onClick={scrollToEvents}
-          >
-            Ver próximos eventos
-            <ArrowRight
-              className="h-4 w-4"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </Button>
-          {/* Placeholder: não há página/seção "Sobre a igreja" ainda — sem destino funcional por ora. */}
-          <Button type="button" variant="ghost" className="px-8 py-4 text-base">
-            Sobre a igreja
-          </Button>
-        </div>
-        <div className="hero-rise-cta mt-7 inline-flex items-center gap-2 rounded-full border border-gold/30 px-4 py-2 font-mono text-[0.7rem] uppercase tracking-[0.1em] text-gold/90">
-          <Clock3
-            className="h-3.5 w-3.5"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-          Cultos aos domingos · 19h
+      <div className="container">
+        <div className="hero-content">
+          <span className="eyebrow">Igreja Metodista Wesleyana</span>
+          <h1 className="text-ink">
+            Um lugar para <span>pertencer.</span>
+          </h1>
+          <p>
+            Uma comunidade de fé para encontrar pessoas, crescer espiritualmente
+            e viver o propósito de Deus com amor, verdade e esperança.
+          </p>
+          <div className="hero-actions">
+            <Button
+              type="button"
+              variant="primary"
+              className={PILL_PRIMARY}
+              onClick={scrollToCultos}
+            >
+              Ver horários dos cultos
+              <ArrowRight
+                className="h-4 w-4"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className={PILL_SECONDARY}
+              onClick={handleKnowChurch}
+            >
+              Conhecer a igreja
+            </Button>
+          </div>
+          <div className="hero-meta">
+            <div>
+              <strong>Domingos</strong>Celebração e comunhão
+            </div>
+            <div>
+              <strong>Durante a semana</strong>Encontros e ministérios
+            </div>
+            <div>
+              <strong>Guiricema • MG</strong>Você é bem-vindo
+            </div>
+          </div>
         </div>
       </div>
 
-      {/*
-        Centralização (left-1/2 + -translate-x-1/2) fica no <button>, estática
-        — a animação de "quicar" vive só no <span> interno, num elemento à
-        parte, para a keyframe (que define `transform: translateY(...)`) não
-        sobrescrever o transform de centralização do botão a cada frame.
-      */}
       <button
         type="button"
-        onClick={scrollToEvents}
+        onClick={scrollToCultos}
         aria-label="Rolar para conhecer a agenda da igreja"
-        className="absolute bottom-7 left-1/2 z-[2] -translate-x-1/2 text-parchment/70 transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+        className="scroll-cue border-0 bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
       >
-        <span className="hero-scroll-cue flex flex-col items-center gap-1">
-          <span className="font-mono text-[0.62rem] uppercase tracking-[0.14em]">
-            Role para descobrir
-          </span>
-          <ChevronDown
-            className="h-4 w-4"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-        </span>
+        Explore
       </button>
     </section>
   )

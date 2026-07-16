@@ -42,7 +42,7 @@ type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error'
 function CoverPlaceholder() {
   return (
     <div
-      className="flex h-full w-full items-center justify-center bg-gradient-to-br from-ink via-ink-soft to-terracotta"
+      className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_20%_15%,rgba(124,183,255,.28),transparent_50%),radial-gradient(circle_at_85%_85%,rgba(247,201,107,.22),transparent_45%),linear-gradient(160deg,#0b1326,#050914)]"
       aria-hidden="true"
     >
       <Church className="h-10 w-10 text-gold/70" strokeWidth={1.75} />
@@ -331,7 +331,19 @@ export function PostEngagementModal() {
                   <Button
                     type="button"
                     variant={likedByVisitor ? 'primary' : 'secondary'}
-                    className="px-4 py-2 text-sm"
+                    // `variant="primary"` do Button de `@imw/ui-kit` é
+                    // `bg-gold text-ink` — nesta paleta `ink` foi recalibrado
+                    // pra claro (ver tailwind.config.js), então sem esse
+                    // override o texto fica quase invisível sobre o dourado
+                    // (mesma classe de bug do botão "Planejar visita",
+                    // resolvida ali via PILL_PRIMARY em button-styles.ts;
+                    // aqui não dá pra usar PILL_PRIMARY porque ele também
+                    // força o formato pílula grande, que não cabe neste
+                    // toggle compacto — só o par de cor precisa do fix).
+                    // `variant="secondary"` (bg-terracotta text-parchment) já
+                    // tem esse par certo por padrão, então o override é
+                    // redundante e inofensivo nesse estado.
+                    className="px-4 py-2 text-sm !text-parchment"
                     onClick={handleToggleLike}
                     disabled={isTogglingLike}
                   >

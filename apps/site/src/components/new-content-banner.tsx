@@ -23,8 +23,8 @@ export function NewContentBanner() {
       role="status"
       className={cn(
         'fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3',
-        'bg-ink px-4 py-2.5 text-sm text-parchment shadow-[0_4px_16px_-4px_rgba(0,0,0,0.35)]',
-        'font-sans',
+        'bg-[#050914] px-4 py-2.5 text-sm text-ink shadow-[0_4px_16px_-4px_rgba(0,0,0,0.35)]',
+        'border-b border-border font-sans',
       )}
     >
       <span>
@@ -35,7 +35,7 @@ export function NewContentBanner() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="rounded-sm bg-gold px-3 py-1 text-xs font-semibold text-ink transition-colors hover:brightness-105"
+        className="rounded-sm bg-gold px-3 py-1 text-xs font-semibold text-parchment transition-colors hover:brightness-105"
       >
         Atualizar
       </button>
@@ -44,9 +44,9 @@ export function NewContentBanner() {
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="Fechar aviso"
-        className="text-parchment/70 transition-colors hover:text-parchment"
+        className="text-muted transition-colors hover:text-ink"
       >
-        <X size={16} strokeWidth={1.75} />
+        <X size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
     </div>
   )

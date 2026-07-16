@@ -1,13 +1,10 @@
 import { EmptyState, ErrorFallback, Skeleton } from '@imw/ui-kit'
 import { Church, Newspaper } from 'lucide-react'
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-} from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 import { Reveal } from '../../components/reveal'
 import { useApiResource } from '../../hooks/use-api-resource'
-import { useReducedMotion } from '../../hooks/use-reduced-motion'
+import { useTiltCard } from '../../hooks/use-tilt-card'
 import { trackClick } from '../../lib/analytics'
 import { apiClient } from '../../lib/api-client'
 import { usePostModalStore } from '../../store/post-modal.store'
@@ -37,36 +34,19 @@ async function fetchNews(): Promise<PostResponse[]> {
 }
 
 /**
- * Placeholder visual quando o post não tem `coverImageUrl` — evoca o motivo
- * de arco/vitral do hero (ver apps/site/CLAUDE.md) em vez de um bloco de
- * gradiente vazio, para não parecer "imagem quebrada".
+ * Placeholder visual quando o post não tem `coverImageUrl` — recalibrado
+ * pra paleta azul/dourado do mockup (o motivo de arco/vitral da direção
+ * editorial anterior foi retirado nesta reconstrução).
  */
 function NewsPlaceholder({ compact = false }: { compact?: boolean }) {
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-gradient-to-br from-ink via-ink-soft to-terracotta"
+      className="relative h-full w-full overflow-hidden bg-[radial-gradient(circle_at_20%_15%,rgba(124,183,255,.28),transparent_50%),radial-gradient(circle_at_85%_85%,rgba(247,201,107,.22),transparent_45%),linear-gradient(160deg,#0b1326,#050914)]"
       aria-hidden="true"
     >
-      <svg
-        viewBox="0 0 200 200"
-        className="absolute inset-0 h-full w-full opacity-25"
-        fill="none"
-      >
-        <path
-          d="M20 200 V90 A80 80 0 0 1 180 90 V200"
-          stroke="#D9A441"
-          strokeWidth={2}
-        />
-        <path
-          d="M50 200 V100 A50 50 0 0 1 150 100 V200"
-          stroke="#F7F1E3"
-          strokeWidth={1.2}
-          opacity={0.6}
-        />
-      </svg>
       <Church
-        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-gold/70 ${compact ? 'h-8 w-8' : 'h-12 w-12'}`}
-        strokeWidth={1.75}
+        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-gold/50 ${compact ? 'h-8 w-8' : 'h-12 w-12'}`}
+        strokeWidth={1.5}
       />
     </div>
   )
@@ -76,9 +56,9 @@ interface FeaturedNewsCardProps {
   post: PostResponse
 }
 
-/** Primeira notícia da lista — card maior, editorial, sem tilt 3D (fica reservado aos cards secundários). */
 function FeaturedNewsCard({ post }: FeaturedNewsCardProps) {
   const openPost = usePostModalStore((state) => state.openPost)
+  const tiltRef = useTiltCard<HTMLDivElement>()
 
   function handleActivate() {
     trackClick('news-card-featured')
@@ -88,7 +68,8 @@ function FeaturedNewsCard({ post }: FeaturedNewsCardProps) {
   return (
     <Reveal>
       <article
-        className="group grid overflow-hidden rounded-xl border border-ink/10 bg-white shadow-[0_24px_54px_-28px_rgba(27,37,64,0.5)] md:grid-cols-2"
+        ref={tiltRef}
+        className="glass tilt-card group grid overflow-hidden rounded-[28px] md:grid-cols-2"
         role="button"
         tabIndex={0}
         onClick={handleActivate}
@@ -107,13 +88,11 @@ function FeaturedNewsCard({ post }: FeaturedNewsCardProps) {
           )}
         </div>
         <div className="flex flex-col justify-center gap-3 px-7 py-8 sm:px-9 sm:py-10">
-          <span className="font-mono text-xs uppercase tracking-[0.12em] text-terracotta">
-            Destaque
-          </span>
-          <h3 className="font-display text-[1.55rem] font-medium leading-tight text-ink">
+          <span className="eyebrow">Destaque</span>
+          <h3 className="text-[1.55rem] font-semibold leading-tight tracking-[-0.02em] text-ink">
             {post.title}
           </h3>
-          <p className="text-[0.95rem] leading-relaxed text-[#5B6072]">
+          <p className="text-[0.95rem] leading-relaxed text-muted">
             {post.description}
           </p>
         </div>
@@ -128,20 +107,8 @@ interface NewsCardProps {
 }
 
 function NewsCard({ post, delayMs }: NewsCardProps) {
-  const reducedMotion = useReducedMotion()
+  const tiltRef = useTiltCard<HTMLDivElement>()
   const openPost = usePostModalStore((state) => state.openPost)
-
-  function handleMouseMove(event: ReactMouseEvent<HTMLElement>) {
-    if (reducedMotion) return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const x = (event.clientX - rect.left) / rect.width - 0.5
-    const y = (event.clientY - rect.top) / rect.height - 0.5
-    event.currentTarget.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 14}deg) translateY(-4px) scale(1.03)`
-  }
-
-  function handleMouseLeave(event: ReactMouseEvent<HTMLElement>) {
-    event.currentTarget.style.transform = ''
-  }
 
   function handleActivate() {
     trackClick('news-card')
@@ -151,16 +118,14 @@ function NewsCard({ post, delayMs }: NewsCardProps) {
   return (
     <Reveal delayMs={delayMs}>
       <article
-        className="news-card overflow-hidden rounded-lg border border-ink/10 bg-white p-4 shadow-[0_14px_30px_-22px_rgba(27,37,64,0.4)] transition-shadow duration-300 hover:shadow-[0_18px_36px_-18px_rgba(27,37,64,0.5)]"
-        style={{ transformStyle: 'preserve-3d' }}
+        ref={tiltRef}
+        className="glass tilt-card overflow-hidden rounded-2xl p-4"
         role="button"
         tabIndex={0}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
         onClick={handleActivate}
         onKeyDown={(event) => handleCardKeyDown(event, handleActivate)}
       >
-        <div className="h-40 w-full overflow-hidden rounded-md">
+        <div className="h-40 w-full overflow-hidden rounded-xl">
           {post.coverImageUrl ? (
             <img
               src={post.coverImageUrl}
@@ -172,10 +137,10 @@ function NewsCard({ post, delayMs }: NewsCardProps) {
             <NewsPlaceholder compact />
           )}
         </div>
-        <h3 className="mb-1.5 mt-3.5 font-display text-[1.05rem] font-medium text-ink">
+        <h3 className="mb-1.5 mt-3.5 text-[1.05rem] font-semibold tracking-[-0.01em] text-ink">
           {post.title}
         </h3>
-        <p className="text-[0.86rem] leading-relaxed text-[#5B6072]">
+        <p className="text-[0.86rem] leading-relaxed text-muted">
           {post.description}
         </p>
       </article>
@@ -184,38 +149,33 @@ function NewsCard({ post, delayMs }: NewsCardProps) {
 }
 
 /**
- * Grid editorial de notícias — primeira matéria em destaque maior (imagem +
- * texto lado a lado), demais em grid de 3 colunas no desktop / 1 no mobile.
- * Tilt 3D por card via mousemove só nos cards secundários (não coverflow —
- * esse fica reservado à agenda de eventos), desligado quando
- * `prefers-reduced-motion: reduce`.
+ * Notícias — primeira matéria em destaque maior, demais em grid de 3
+ * colunas no desktop / 1 no mobile, reskin pra paleta glass/gold/blue do
+ * mockup (seção não existe no mockup, preservada por ter dado real — ver
+ * specs/site-mockup-fidelity-redesign.md).
  */
 export default function NewsGrid() {
   const { status, data, refetch } = useApiResource(fetchNews, [])
   const [featured, ...rest] = data
 
   return (
-    <section id="noticias" className="bg-white px-[6vw] py-[5.5rem]">
-      <div className="mx-auto max-w-[1180px]">
-        <Reveal className="mb-10 max-w-[60ch]">
-          <span className="font-mono text-xs uppercase tracking-[0.12em] text-gold">
-            Notícias
-          </span>
-          <h2 className="font-display text-[clamp(1.6rem,3vw,2.2rem)] font-medium text-ink">
-            Últimas da comunidade
-          </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#5B6072]">
+    <section className="section" id="noticias">
+      <div className="container">
+        <Reveal className="max-w-[60ch]">
+          <span className="eyebrow">Notícias</span>
+          <h2 className="section-title text-ink">Últimas da comunidade</h2>
+          <p className="section-copy">
             Novidades, avisos e histórias da vida da igreja em Guiricema.
           </p>
         </Reveal>
 
         {status === 'loading' && (
-          <div className="flex flex-col gap-8">
-            <Skeleton className="h-72 w-full rounded-xl" />
+          <div className="mt-12 flex flex-col gap-8">
+            <Skeleton className="h-72 w-full rounded-[28px]" />
             <div className="grid grid-cols-3 gap-6 max-[760px]:grid-cols-1">
               {Array.from({ length: 3 }).map((_, index) => (
                 <div key={index} className="flex flex-col gap-3">
-                  <Skeleton className="h-40 w-full rounded-md" />
+                  <Skeleton className="h-40 w-full rounded-xl" />
                   <Skeleton className="h-4 w-3/4" />
                   <Skeleton className="h-4 w-full" />
                 </div>
@@ -232,15 +192,17 @@ export default function NewsGrid() {
         )}
 
         {status === 'empty' && (
-          <EmptyState
-            icon={Newspaper}
-            title="Nenhuma notícia publicada ainda"
-            description="Assim que a igreja publicar novidades, elas aparecem aqui."
-          />
+          <div className="fallback-card mt-12">
+            <EmptyState
+              icon={Newspaper}
+              title="Nenhuma notícia publicada ainda"
+              description="Assim que a igreja publicar novidades, elas aparecem aqui."
+            />
+          </div>
         )}
 
         {status === 'success' && featured && (
-          <div className="flex flex-col gap-8">
+          <div className="mt-12 flex flex-col gap-8">
             <FeaturedNewsCard post={featured} />
             {rest.length > 0 ? (
               <div className="grid grid-cols-3 gap-6 max-[760px]:grid-cols-1">
