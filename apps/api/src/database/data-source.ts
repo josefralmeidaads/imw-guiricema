@@ -48,6 +48,7 @@ import { CreatePostLikeTable1700000000014 } from './migrations/1700000000014-Cre
 import { CreatePostCommentTable1700000000015 } from './migrations/1700000000015-CreatePostCommentTable'
 import { CreatePasswordResetTokenTable1700000000016 } from './migrations/1700000000016-CreatePasswordResetTokenTable'
 import { CreateContactMessageTable1700000000017 } from './migrations/1700000000017-CreateContactMessageTable'
+import { AddFeaturedToPost1700000000018 } from './migrations/1700000000018-AddFeaturedToPost'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -114,5 +115,6 @@ export const AppDataSource = new DataSource({
     CreatePostCommentTable1700000000015,
     CreatePasswordResetTokenTable1700000000016,
     CreateContactMessageTable1700000000017,
+    AddFeaturedToPost1700000000018,
   ],
 })

@@ -22,6 +22,7 @@ function buildPost(overrides: Partial<Post> = {}): Post {
     eventDate: null,
     eventLocation: null,
     status: 'published',
+    featured: false,
     publishedAt: new Date(),
     authorId: randomUUID(),
     deletedAt: null,

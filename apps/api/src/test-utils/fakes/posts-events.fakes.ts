@@ -45,6 +45,7 @@ export class FakePostRepository implements PostRepository {
       eventDate: input.eventDate,
       eventLocation: input.eventLocation,
       status: 'draft',
+      featured: false,
       publishedAt: null,
       authorId: input.authorId,
       deletedAt: null,
@@ -88,6 +89,14 @@ export class FakePostRepository implements PostRepository {
     const existing = this.posts.get(id)
     if (existing) {
       this.posts.set(id, { ...existing, deletedAt: new Date() })
+    }
+  }
+
+  async clearFeatured(exceptId: string): Promise<void> {
+    for (const post of this.posts.values()) {
+      if (post.featured && post.id !== exceptId) {
+        this.posts.set(post.id, { ...post, featured: false })
+      }
     }
   }
 

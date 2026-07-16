@@ -22,6 +22,7 @@ export interface PostResponse {
   eventDate: string | null
   eventLocation: string | null
   status: PostStatus
+  featured: boolean
   publishedAt: string | null
   authorId: string
   createdAt: string

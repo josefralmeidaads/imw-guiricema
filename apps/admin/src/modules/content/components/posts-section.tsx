@@ -22,7 +22,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@imw/ui-kit'
-import { FileText, Pencil, Plus, Trash2 } from 'lucide-react'
+import { FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 
 import type { UsePostsResult } from '../hooks/use-posts'
 import { type PostsTab, useContentUiStore } from '../store'
@@ -66,6 +66,42 @@ function ContentThumbnail({ url, alt }: { url: string | null; alt: string }) {
   )
 }
 
+interface FeaturedToggleButtonProps {
+  post: PostDto
+  onToggle: (post: PostDto) => void
+}
+
+/** Só notícia tem destaque editorial (evento não aparece no card "Destaque"
+ * de news-grid.tsx no site) — ver specs/site-v2-content-expansion.md, Fase 1.
+ * No máximo uma notícia destacada por vez: ligar o Star aqui desliga
+ * qualquer outra automaticamente (regra aplicada no backend, UpdatePostUseCase). */
+function FeaturedToggleButton({ post, onToggle }: FeaturedToggleButtonProps) {
+  if (post.type !== 'news') return null
+
+  return (
+    <Button
+      type="button"
+      variant={post.featured ? 'primary' : 'outline'}
+      size="icon"
+      onClick={() => onToggle(post)}
+      aria-label={
+        post.featured
+          ? `Remover destaque de ${post.title}`
+          : `Destacar ${post.title}`
+      }
+      aria-pressed={post.featured}
+      className={ICON_BUTTON_CLASS}
+    >
+      <Star
+        size={18}
+        strokeWidth={1.75}
+        fill={post.featured ? 'currentColor' : 'none'}
+        aria-hidden="true"
+      />
+    </Button>
+  )
+}
+
 function filterPosts(posts: PostDto[], tab: PostsTab): PostDto[] {
   if (tab === 'all') return posts
   if (tab === 'draft') return posts.filter((post) => post.status === 'draft')
@@ -95,6 +131,9 @@ function PostsTableSkeleton() {
           </TableCell>
           <TableCell>
             <Skeleton className="h-4 w-24" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="h-8 w-8 rounded-md" />
           </TableCell>
           <TableCell>
             <Skeleton className="ml-auto h-4 w-14" />
@@ -130,6 +169,10 @@ export function PostsSection({ posts }: PostsSectionProps) {
     } finally {
       cancelDeletePost()
     }
+  }
+
+  const handleToggleFeatured = (post: PostDto): void => {
+    void posts.updatePost(post.id, { featured: !post.featured })
   }
 
   return (
@@ -202,6 +245,7 @@ export function PostsSection({ posts }: PostsSectionProps) {
                     <TableHead>Status</TableHead>
                     <TableHead>Data</TableHead>
                     <TableHead>Local</TableHead>
+                    <TableHead>Destaque</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -212,7 +256,7 @@ export function PostsSection({ posts }: PostsSectionProps) {
                     {filteredPosts.length === 0 ? (
                       <TableRow>
                         <TableCell
-                          colSpan={6}
+                          colSpan={7}
                           className="py-8 text-center text-sm text-muted"
                         >
                           Nenhum item nesta aba.
@@ -243,6 +287,12 @@ export function PostsSection({ posts }: PostsSectionProps) {
                           </TableCell>
                           <TableCell className="text-muted">
                             {post.eventLocation ?? '—'}
+                          </TableCell>
+                          <TableCell>
+                            <FeaturedToggleButton
+                              post={post}
+                              onToggle={handleToggleFeatured}
+                            />
                           </TableCell>
                           <TableCell>
                             <div className="flex justify-end gap-1.5">
@@ -336,35 +386,41 @@ export function PostsSection({ posts }: PostsSectionProps) {
                         </span>
                       </div>
                     </div>
-                    <div className="flex justify-end gap-1.5 border-t border-border pt-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        onClick={() => openEditPost(post)}
-                        aria-label={`Editar ${post.title}`}
-                        className={ICON_BUTTON_CLASS}
-                      >
-                        <Pencil
-                          size={18}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => requestDeletePost(post)}
-                        aria-label={`Excluir ${post.title}`}
-                        className={ICON_BUTTON_CLASS}
-                      >
-                        <Trash2
-                          size={18}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                      </Button>
+                    <div className="flex items-center justify-between border-t border-border pt-2">
+                      <FeaturedToggleButton
+                        post={post}
+                        onToggle={handleToggleFeatured}
+                      />
+                      <div className="flex gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          onClick={() => openEditPost(post)}
+                          aria-label={`Editar ${post.title}`}
+                          className={ICON_BUTTON_CLASS}
+                        >
+                          <Pencil
+                            size={18}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          onClick={() => requestDeletePost(post)}
+                          aria-label={`Excluir ${post.title}`}
+                          className={ICON_BUTTON_CLASS}
+                        >
+                          <Trash2
+                            size={18}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))

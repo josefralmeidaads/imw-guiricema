@@ -41,6 +41,12 @@ export class PostEntity {
   @Column({ type: 'varchar', default: 'draft' })
   status!: PostStatus
 
+  /** No máximo um post com featured=true por vez — garantido pelo
+   *  UpdatePostUseCase (clearFeatured antes de marcar um novo), nunca por
+   *  constraint de banco. Só faz sentido para type='news'. */
+  @Column({ type: 'boolean', default: false })
+  featured!: boolean
+
   @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
   publishedAt!: Date | null
 

@@ -14,6 +14,7 @@ export function postToHttp(post: Post) {
     eventDate: post.eventDate,
     eventLocation: post.eventLocation,
     status: post.status,
+    featured: post.featured,
     publishedAt: post.publishedAt,
     authorId: post.authorId,
     createdAt: post.createdAt,

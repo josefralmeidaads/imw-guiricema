@@ -16,6 +16,7 @@ export interface Post {
   eventDate: Date | null
   eventLocation: string | null
   status: PostStatus
+  featured: boolean
   publishedAt: Date | null
   authorId: string
   deletedAt: Date | null

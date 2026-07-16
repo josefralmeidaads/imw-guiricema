@@ -136,6 +136,14 @@ mini-widget de agenda/mídia/mensagens, um módulo completo de "Cartas Gceu"
 - Site: `cinematic-carousel.tsx` busca `GET /featured-slides` em vez do
   array `SLIDES` local; mantém 100% do efeito de parallax/tilt 3D já
   existente, só troca a fonte do conteúdo.
+- **Regra inegociável (reforçada pelo usuário em 2026-07-16):** o cadastro
+  novo só entrega **dado** (eyebrow/título/descrição/tags/imagem) — a
+  estilização do carrossel (parallax 3D, partículas, gradients, glow,
+  anéis, blur, todas as classes/efeitos de `cinematic-carousel.tsx` e seu
+  CSS) é fixa e nunca pode ser sobrescrita por conteúdo cadastrado no
+  admin. Nada de permitir cor/gradiente/estilo customizado por slide vindo
+  do formulário — só os campos de texto/imagem listados acima. Isso é
+  hard-coded no componente, não parametrizável pelo cadastro.
 
 ### Fase 5 — Mini-widget "Agenda / Galeria do evento / Mensagens" na seção Nossa essência
 Sub-fases, cada uma com seu próprio commit:

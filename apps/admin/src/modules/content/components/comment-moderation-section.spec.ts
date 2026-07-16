@@ -47,6 +47,7 @@ describe('resolvePostLabel', () => {
       eventDate: null,
       eventLocation: null,
       status: 'published',
+      featured: false,
       publishedAt: '2026-07-01T00:00:00.000Z',
       authorId: 'user-1',
       createdAt: '2026-07-01T00:00:00.000Z',

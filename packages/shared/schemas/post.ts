@@ -33,7 +33,12 @@ export const createPostSchema = basePostSchema.superRefine((data, ctx) => {
 })
 export type CreatePostDto = z.infer<typeof createPostSchema>
 
-export const updatePostSchema = basePostSchema.partial()
+// `featured` nunca entra no create — todo post nasce `featured: false` (mesmo
+// racional de status/publishedAt), só é ligado depois via update. No máximo
+// um post `featured: true` por vez, garantido pelo use-case, não pelo schema.
+export const updatePostSchema = basePostSchema
+  .partial()
+  .extend({ featured: z.boolean().optional() })
 export type UpdatePostDto = z.infer<typeof updatePostSchema>
 
 export const publishPostSchema = z.object({

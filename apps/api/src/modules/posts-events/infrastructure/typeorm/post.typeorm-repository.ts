@@ -64,6 +64,16 @@ export class PostTypeOrmRepository implements PostRepository {
     await this.posts.softDelete(id)
   }
 
+  async clearFeatured(exceptId: string): Promise<void> {
+    await this.posts
+      .createQueryBuilder()
+      .update()
+      .set({ featured: false })
+      .where('featured = true')
+      .andWhere('id != :exceptId', { exceptId })
+      .execute()
+  }
+
   async findById(id: string): Promise<Post | null> {
     const entity = await this.posts.findOne({ where: { id } })
     return entity ? toDomainPost(entity) : null

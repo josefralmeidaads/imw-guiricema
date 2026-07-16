@@ -16,6 +16,7 @@ export function toDomainPost(entity: PostEntity): Post {
     eventDate: entity.eventDate,
     eventLocation: entity.eventLocation,
     status: entity.status,
+    featured: entity.featured,
     publishedAt: entity.publishedAt,
     authorId: entity.authorId,
     deletedAt: entity.deletedAt,
