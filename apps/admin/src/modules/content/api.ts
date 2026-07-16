@@ -1,6 +1,7 @@
 import type {
   ContactMessage,
   CreateCarouselImageDto,
+  CreateMinistryDto,
   CreatePostDto,
   ImageUploadResponseDto,
   MarkContactMessageReadDto,
@@ -9,11 +10,17 @@ import type {
   PublishPostDto,
   ReorderCarouselDto,
   UpdateCarouselImageDto,
+  UpdateMinistryDto,
   UpdatePostDto,
 } from '@imw/shared'
 
 import { apiClient } from '../../lib/api-client'
-import type { AdminCommentDto, CarouselImageDto, PostDto } from './types'
+import type {
+  AdminCommentDto,
+  CarouselImageDto,
+  MinistryDto,
+  PostDto,
+} from './types'
 
 /** Wrappers finos sobre `apiClient` — sem lógica, só os endpoints prontos do
  * backend (ver apps/api/src/modules/posts-events/presentation/routes). */
@@ -110,6 +117,33 @@ export async function reorderCarouselImagesRequest(
 
 export async function deleteCarouselImageRequest(id: string): Promise<void> {
   await apiClient.delete(`/carousel-images/${id}`)
+}
+
+export async function fetchAdminMinistries(): Promise<MinistryDto[]> {
+  const { data } = await apiClient.get<MinistryDto[]>('/admin/ministries')
+  return data
+}
+
+export async function createMinistryRequest(
+  payload: CreateMinistryDto,
+): Promise<MinistryDto> {
+  const { data } = await apiClient.post<MinistryDto>('/ministries', payload)
+  return data
+}
+
+export async function updateMinistryRequest(
+  id: string,
+  payload: UpdateMinistryDto,
+): Promise<MinistryDto> {
+  const { data } = await apiClient.patch<MinistryDto>(
+    `/ministries/${id}`,
+    payload,
+  )
+  return data
+}
+
+export async function deleteMinistryRequest(id: string): Promise<void> {
+  await apiClient.delete(`/ministries/${id}`)
 }
 
 /**

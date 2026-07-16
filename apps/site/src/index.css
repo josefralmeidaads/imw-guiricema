@@ -640,12 +640,15 @@ header.scrolled {
   margin-top: 50px;
 }
 .ministry-card {
+  display: block;
   border-radius: 26px;
   padding: 32px;
   min-height: 255px;
   position: relative;
   overflow: hidden;
   transition: 0.3s;
+  text-decoration: none;
+  color: inherit;
 }
 .ministry-card:hover {
   transform: translateY(-8px);

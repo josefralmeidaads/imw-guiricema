@@ -1,4 +1,9 @@
-import type { PostCommentStatus, PostStatus, PostType } from '@imw/shared'
+import type {
+  MinistryIcon,
+  PostCommentStatus,
+  PostStatus,
+  PostType,
+} from '@imw/shared'
 
 /**
  * Formatos de resposta da API (JSON — datas chegam como string ISO, nunca
@@ -23,6 +28,22 @@ export interface PostDto {
   featured: boolean
   publishedAt: string | null
   authorId: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** Espelha `ministryToHttp` em
+ * apps/api/src/modules/ministries/presentation/mappers/to-http.ts. */
+export interface MinistryDto {
+  id: string
+  slug: string
+  name: string
+  shortDescription: string
+  longDescription: string
+  coverImageUrl: string | null
+  icon: MinistryIcon
+  order: number
+  isActive: boolean
   createdAt: string
   updatedAt: string
 }

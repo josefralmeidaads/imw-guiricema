@@ -136,6 +136,14 @@ import { WorshipServiceController } from '../modules/financeiro/presentation/con
 import { registerExportRoutes } from '../modules/financeiro/presentation/routes/export.routes'
 import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
 import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
+import { CreateMinistryUseCase } from '../modules/ministries/application/use-cases/create-ministry.use-case'
+import { DeleteMinistryUseCase } from '../modules/ministries/application/use-cases/delete-ministry.use-case'
+import { GetActiveMinistryBySlugUseCase } from '../modules/ministries/application/use-cases/get-active-ministry-by-slug.use-case'
+import { ListMinistriesUseCase } from '../modules/ministries/application/use-cases/list-ministries.use-case'
+import { UpdateMinistryUseCase } from '../modules/ministries/application/use-cases/update-ministry.use-case'
+import { MinistryTypeOrmRepository } from '../modules/ministries/infrastructure/typeorm'
+import { MinistryController } from '../modules/ministries/presentation/controllers/ministry.controller'
+import { registerMinistriesRoutes } from '../modules/ministries/presentation/routes/ministries.routes'
 import { CreateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/create-carousel-image.use-case'
 import { CreatePostUseCase } from '../modules/posts-events/application/use-cases/create-post.use-case'
 import { DeleteCarouselImageUseCase } from '../modules/posts-events/application/use-cases/delete-carousel-image.use-case'
@@ -389,6 +397,21 @@ export function registerRoutes(
     postController,
     carouselImageController,
   )
+
+  // ministries — cadastro real dos ministérios da igreja, com rota pública
+  // por slug (/ministerios/:slug no site, ver
+  // specs/site-v2-content-expansion.md, Fase 2). Módulo separado de
+  // posts-events: não é Post nem CarouselImage, é conteúdo institucional
+  // próprio com identidade (slug) e ícone fixo.
+  const ministryRepository = new MinistryTypeOrmRepository(dataSource)
+  const ministryController = new MinistryController(
+    new ListMinistriesUseCase(ministryRepository),
+    new GetActiveMinistryBySlugUseCase(ministryRepository),
+    new CreateMinistryUseCase(ministryRepository),
+    new UpdateMinistryUseCase(ministryRepository),
+    new DeleteMinistryUseCase(ministryRepository),
+  )
+  registerMinistriesRoutes(app, tokenService, ministryController)
 
   // content-freshness — GET /content/freshness, endpoint público (sem auth)
   // consumido pelo apps/site via polling a cada 30s pra mostrar o banner

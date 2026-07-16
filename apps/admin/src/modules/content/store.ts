@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import type { CarouselImageDto, PostDto } from './types'
+import type { CarouselImageDto, MinistryDto, PostDto } from './types'
 
 /**
  * Estado de UI local do módulo de conteúdo — Sheet aberto/fechado, item em
@@ -21,6 +21,11 @@ interface PostSheetState {
 interface CarouselSheetState {
   open: boolean
   item: CarouselImageDto | null
+}
+
+interface MinistrySheetState {
+  open: boolean
+  ministry: MinistryDto | null
 }
 
 interface ContentUiState {
@@ -44,6 +49,15 @@ interface ContentUiState {
   carouselItemToDelete: CarouselImageDto | null
   requestDeleteCarouselImage: (item: CarouselImageDto) => void
   cancelDeleteCarouselImage: () => void
+
+  ministrySheet: MinistrySheetState
+  openCreateMinistry: () => void
+  openEditMinistry: (ministry: MinistryDto) => void
+  closeMinistrySheet: () => void
+
+  ministryToDelete: MinistryDto | null
+  requestDeleteMinistry: (ministry: MinistryDto) => void
+  cancelDeleteMinistry: () => void
 }
 
 export const useContentUiStore = create<ContentUiState>((set) => ({
@@ -72,4 +86,18 @@ export const useContentUiStore = create<ContentUiState>((set) => ({
   carouselItemToDelete: null,
   requestDeleteCarouselImage: (item) => set({ carouselItemToDelete: item }),
   cancelDeleteCarouselImage: () => set({ carouselItemToDelete: null }),
+
+  ministrySheet: { open: false, ministry: null },
+  openCreateMinistry: () =>
+    set({ ministrySheet: { open: true, ministry: null } }),
+  openEditMinistry: (ministry) =>
+    set({ ministrySheet: { open: true, ministry } }),
+  closeMinistrySheet: () =>
+    set((state) => ({
+      ministrySheet: { ...state.ministrySheet, open: false },
+    })),
+
+  ministryToDelete: null,
+  requestDeleteMinistry: (ministry) => set({ ministryToDelete: ministry }),
+  cancelDeleteMinistry: () => set({ ministryToDelete: null }),
 }))

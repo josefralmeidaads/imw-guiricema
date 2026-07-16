@@ -2,8 +2,10 @@ import { Breadcrumbs } from '../../components/breadcrumbs'
 import { CarouselSection } from './components/carousel-section'
 import { CommentModerationSection } from './components/comment-moderation-section'
 import { ContactMessagesSection } from './components/contact-messages-section'
+import { MinistriesSection } from './components/ministries-section'
 import { PostsSection } from './components/posts-section'
 import { useCarouselImages } from './hooks/use-carousel-images'
+import { useMinistries } from './hooks/use-ministries'
 import { usePosts } from './hooks/use-posts'
 
 /**
@@ -29,10 +31,14 @@ import { usePosts } from './hooks/use-posts'
  * seção, abaixo da moderação de comentários — inbox do formulário público
  * "Planeje sua visita". Não recebe `posts`: mensagens de contato não se
  * relacionam a nenhum post, diferente de comentários.
+ *
+ * `MinistriesSection` (ver specs/site-v2-content-expansion.md, Fase 2) é a
+ * quinta seção — cadastro próprio, sem relação com posts/carousel.
  */
 export function ContentPage() {
   const posts = usePosts()
   const carousel = useCarouselImages()
+  const ministries = useMinistries()
 
   return (
     <div className="flex flex-col gap-6">
@@ -41,6 +47,7 @@ export function ContentPage() {
       />
       <PostsSection posts={posts} />
       <CarouselSection carousel={carousel} posts={posts} />
+      <MinistriesSection ministries={ministries} />
       <CommentModerationSection posts={posts} />
       <ContactMessagesSection />
     </div>

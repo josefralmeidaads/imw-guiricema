@@ -1,5 +1,6 @@
 import type {
   ContentFreshnessResponseDto,
+  MinistryIcon,
   PostCommentStatus,
   PostStatus,
   PostType,
@@ -25,6 +26,24 @@ export interface PostResponse {
   featured: boolean
   publishedAt: string | null
   authorId: string
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * Shape da resposta HTTP pública de `/ministries` e `/ministries/:slug`,
+ * espelhando `apps/api/src/modules/ministries/presentation/mappers/to-http.ts`.
+ */
+export interface MinistryResponse {
+  id: string
+  slug: string
+  name: string
+  shortDescription: string
+  longDescription: string
+  coverImageUrl: string | null
+  icon: MinistryIcon
+  order: number
+  isActive: boolean
   createdAt: string
   updatedAt: string
 }

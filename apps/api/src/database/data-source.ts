@@ -13,6 +13,7 @@ import { CarouselImageEntity } from './entities/carousel-image.entity'
 import { ContactMessageEntity } from './entities/contact-message.entity'
 import { FinancialAuditLogEntity } from './entities/financial-audit-log.entity'
 import { ImportJobEntity } from './entities/import-job.entity'
+import { MinistryEntity } from './entities/ministry.entity'
 import { MonthlyReportEntity } from './entities/monthly-report.entity'
 import { PasswordResetTokenEntity } from './entities/password-reset-token.entity'
 import { PostEntity } from './entities/post.entity'
@@ -49,6 +50,7 @@ import { CreatePostCommentTable1700000000015 } from './migrations/1700000000015-
 import { CreatePasswordResetTokenTable1700000000016 } from './migrations/1700000000016-CreatePasswordResetTokenTable'
 import { CreateContactMessageTable1700000000017 } from './migrations/1700000000017-CreateContactMessageTable'
 import { AddFeaturedToPost1700000000018 } from './migrations/1700000000018-AddFeaturedToPost'
+import { CreateMinistryTable1700000000019 } from './migrations/1700000000019-CreateMinistryTable'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -95,6 +97,7 @@ export const AppDataSource = new DataSource({
     PostCommentEntity,
     PasswordResetTokenEntity,
     ContactMessageEntity,
+    MinistryEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -116,5 +119,6 @@ export const AppDataSource = new DataSource({
     CreatePasswordResetTokenTable1700000000016,
     CreateContactMessageTable1700000000017,
     AddFeaturedToPost1700000000018,
+    CreateMinistryTable1700000000019,
   ],
 })
