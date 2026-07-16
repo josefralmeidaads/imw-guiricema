@@ -1,7 +1,14 @@
 # Spec — Redesign Premium da Home Pública
 
 ## Status
-**Implementado e validado por typecheck/lint/build.** Executado pelo
+**SUPERSEDIDO em 2026-07-16** — ver `specs/site-mockup-fidelity-redesign.md`.
+A identidade editorial clara (pergaminho/ink/gold/terracota/sage) descrita
+aqui deixou de ser o alvo visual do site por decisão explícita do usuário
+(dark cinematic, depois refinado para fidelidade estrita a um mockup
+fornecido). Mantido só como registro histórico da rodada anterior.
+
+**Implementado e validado por typecheck/lint/build** (na época, com a
+identidade editorial ainda vigente). Executado pelo
 `site-design-specialist`: Hero (headline reforçada, vitral com gomos radiais
 preenchidos, CTA com ícone, indicador de scroll acessível, textura sutil),
 Eventos (próximo evento em destaque calculado client-side sobre os dados já

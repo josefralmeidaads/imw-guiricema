@@ -18,14 +18,13 @@ A identidade visual deve transmitir:
 
 ## Paleta
 
-Use como direção (ver valores exatos em `apps/site/tailwind.config.js` e
-`apps/admin/src/index.css`):
-
-- azul crepúsculo para profundidade;
-- dourado vela para ações e detalhes;
-- pergaminho para fundos claros;
-- terracota para datas e calor visual;
-- verde musgo para localização/natureza/comunidade.
+Cada app tem a própria calibração de paleta — ver valores exatos em
+`apps/site/tailwind.config.js` e `apps/admin/src/index.css`. Não são mais a
+mesma direção visual (admin é claro/neutro por padrão com toggle dark; site é
+dark cinematográfico fixo, sem toggle, desde 2026-07-16) — só o **mecanismo**
+de token (`ink`/`gold`/`terracotta`/`parchment`/`sage`/`surface`/`border`/
+`muted`/`subtle`, ver `packages/ui-kit/CLAUDE.md`) é compartilhado entre os
+dois, cada um resolvendo os próprios valores.
 
 ## Admin
 
@@ -45,19 +44,25 @@ não, e a combinação quebra contraste no dark mode).
 
 ## Site público
 
-Site deve ser editorial e institucional. Elementos recomendados:
+> **Atualizado em 2026-07-16** — identidade revertida de editorial/clara para
+> dark cinematográfica, por fidelidade estrita a um mockup fornecido pelo
+> usuário. Ver `specs/site-mockup-fidelity-redesign.md` (spec vigente) —
+> `specs/home-premium-redesign.md` está supersedido, mantido só por histórico.
 
-- arco/vitral;
-- textura sutil;
-- cards com overlay;
-- datas destacadas;
-- títulos serifados;
-- microinterações suaves.
+Site é dark premium, espiritual e cinematográfico — fundo `#050914`, vidro
+translúcido, dourado `#f7c96b`/azul `#7cb7ff`, Inter (sem serifada dedicada).
+Elementos recorrentes:
 
-Ver `apps/site/CLAUDE.md` (seção "Direção visual") para a lista completa do
-que evitar (neon, glassmorphism em excesso, gradientes agressivos, visual
-SaaS genérico) e `specs/home-premium-redesign.md` para o brief de redesign
-vigente da home.
+- cabeçalho fixo translúcido com blur ao rolar;
+- hero com canvas de partículas + orbe + energia reativa ao mouse;
+- tilt 3D no hover de todos os cards "glass";
+- carrossel cinematográfico com depth parallax;
+- vitrine própria de fallbacks/empty states (além dos empty states reais de
+  cada seção com dado assíncrono).
+
+Ver `apps/site/CLAUDE.md` (seção "Direção visual") para a paleta exata e o
+mecanismo de token, e `specs/site-mockup-fidelity-redesign.md` para o brief
+completo e as decisões de conteúdo real.
 
 ## Acessibilidade
 
