@@ -572,30 +572,31 @@ header.scrolled {
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
 }
-.cross {
+.crest-group {
   position: absolute;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
-  width: 210px;
-  height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.crest {
+  width: 260px;
+  height: 260px;
   filter: drop-shadow(0 0 45px rgba(247, 201, 107, 0.3));
 }
-.cross::before,
-.cross::after {
-  content: '';
-  position: absolute;
-  background: linear-gradient(#fff8db, var(--gold));
-  border-radius: 999px;
-}
-.cross::before {
-  width: 46px;
-  height: 100%;
-  left: 82px;
-}
-.cross::after {
-  height: 46px;
-  width: 100%;
-  top: 86px;
+.crest-wordmark {
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-size: 1.7rem;
+  background: linear-gradient(180deg, #fff8db, #f7c96b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .orbit {
   position: absolute;

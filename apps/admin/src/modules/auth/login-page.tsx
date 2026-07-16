@@ -17,6 +17,7 @@ import {
   AuthCardHeader,
   AuthCardTitle,
 } from './components/card'
+import { ChurchCrestIcon } from './components/church-crest-icon'
 import { AuthInput } from './components/input'
 import { AuthLabel } from './components/label'
 import { GoogleAuthButton } from './google-auth-button'
@@ -111,6 +112,9 @@ export function LoginPage() {
         </div>
 
         <AuthCardHeader>
+          <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+            <ChurchCrestIcon className="h-6 w-6 text-[#f7c96b]" />
+          </span>
           <AuthCardTitle>IMW Guiricema</AuthCardTitle>
           <AuthCardDescription>
             Entre com sua conta para acessar o painel administrativo.
