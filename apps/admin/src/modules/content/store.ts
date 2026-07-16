@@ -1,7 +1,12 @@
 import type { PostType } from '@imw/shared'
 import { create } from 'zustand'
 
-import type { CarouselImageDto, MinistryDto, PostDto } from './types'
+import type {
+  CarouselImageDto,
+  FeaturedSlideDto,
+  MinistryDto,
+  PostDto,
+} from './types'
 
 /**
  * Estado de UI local do módulo de conteúdo — Sheet aberto/fechado, item em
@@ -34,6 +39,11 @@ interface MinistrySheetState {
   ministry: MinistryDto | null
 }
 
+interface FeaturedSlideSheetState {
+  open: boolean
+  slide: FeaturedSlideDto | null
+}
+
 interface ContentUiState {
   postSheet: PostSheetState
   openCreatePost: (type: PostType) => void
@@ -61,6 +71,15 @@ interface ContentUiState {
   ministryToDelete: MinistryDto | null
   requestDeleteMinistry: (ministry: MinistryDto) => void
   cancelDeleteMinistry: () => void
+
+  featuredSlideSheet: FeaturedSlideSheetState
+  openCreateFeaturedSlide: () => void
+  openEditFeaturedSlide: (slide: FeaturedSlideDto) => void
+  closeFeaturedSlideSheet: () => void
+
+  featuredSlideToDelete: FeaturedSlideDto | null
+  requestDeleteFeaturedSlide: (slide: FeaturedSlideDto) => void
+  cancelDeleteFeaturedSlide: () => void
 }
 
 export const useContentUiStore = create<ContentUiState>((set) => ({
@@ -102,4 +121,18 @@ export const useContentUiStore = create<ContentUiState>((set) => ({
   ministryToDelete: null,
   requestDeleteMinistry: (ministry) => set({ ministryToDelete: ministry }),
   cancelDeleteMinistry: () => set({ ministryToDelete: null }),
+
+  featuredSlideSheet: { open: false, slide: null },
+  openCreateFeaturedSlide: () =>
+    set({ featuredSlideSheet: { open: true, slide: null } }),
+  openEditFeaturedSlide: (slide) =>
+    set({ featuredSlideSheet: { open: true, slide } }),
+  closeFeaturedSlideSheet: () =>
+    set((state) => ({
+      featuredSlideSheet: { ...state.featuredSlideSheet, open: false },
+    })),
+
+  featuredSlideToDelete: null,
+  requestDeleteFeaturedSlide: (slide) => set({ featuredSlideToDelete: slide }),
+  cancelDeleteFeaturedSlide: () => set({ featuredSlideToDelete: null }),
 }))

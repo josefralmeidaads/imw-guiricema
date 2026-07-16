@@ -51,6 +51,25 @@ export interface MinistryResponse {
 }
 
 /**
+ * Shape da resposta HTTP pública de `/featured-slides`, espelhando
+ * `apps/api/src/modules/featured-slides/presentation/mappers/to-http.ts`.
+ * Alimenta o carrossel cinematográfico "Experiência IMW" — ver
+ * specs/site-v2-content-expansion.md, Fase 4.
+ */
+export interface FeaturedSlideResponse {
+  id: string
+  eyebrow: string
+  title: string
+  description: string
+  imageUrl: string | null
+  tags: string[]
+  order: number
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/**
  * Shape da resposta HTTP pública de `GET /posts/:id/engagement`, espelhando
  * `PostEngagementSummary`
  * (`apps/api/src/modules/engagement/application/use-cases/get-post-engagement.use-case.ts`).

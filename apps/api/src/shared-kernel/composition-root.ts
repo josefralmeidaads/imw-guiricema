@@ -101,6 +101,13 @@ import {
 import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
 import { ScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/schedule-assignment.controller'
 import { registerEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/escalacoes.routes'
+import { CreateFeaturedSlideUseCase } from '../modules/featured-slides/application/use-cases/create-featured-slide.use-case'
+import { DeleteFeaturedSlideUseCase } from '../modules/featured-slides/application/use-cases/delete-featured-slide.use-case'
+import { ListFeaturedSlidesUseCase } from '../modules/featured-slides/application/use-cases/list-featured-slides.use-case'
+import { UpdateFeaturedSlideUseCase } from '../modules/featured-slides/application/use-cases/update-featured-slide.use-case'
+import { FeaturedSlideTypeOrmRepository } from '../modules/featured-slides/infrastructure/typeorm'
+import { FeaturedSlideController } from '../modules/featured-slides/presentation/controllers/featured-slide.controller'
+import { registerFeaturedSlidesRoutes } from '../modules/featured-slides/presentation/routes/featured-slides.routes'
 import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/create-monthly-report.use-case'
 import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
@@ -412,6 +419,19 @@ export function registerRoutes(
     new DeleteMinistryUseCase(ministryRepository),
   )
   registerMinistriesRoutes(app, tokenService, ministryController)
+
+  // featured-slides — cadastro real do carrossel cinematográfico
+  // "Experiência IMW" (ver specs/site-v2-content-expansion.md, Fase 4). Só
+  // entrega DADO (eyebrow/título/descrição/imagem/tags) — a estilização do
+  // carrossel é fixa no componente do site, nunca parametrizável por aqui.
+  const featuredSlideRepository = new FeaturedSlideTypeOrmRepository(dataSource)
+  const featuredSlideController = new FeaturedSlideController(
+    new ListFeaturedSlidesUseCase(featuredSlideRepository),
+    new CreateFeaturedSlideUseCase(featuredSlideRepository),
+    new UpdateFeaturedSlideUseCase(featuredSlideRepository),
+    new DeleteFeaturedSlideUseCase(featuredSlideRepository),
+  )
+  registerFeaturedSlidesRoutes(app, tokenService, featuredSlideController)
 
   // content-freshness — GET /content/freshness, endpoint público (sem auth)
   // consumido pelo apps/site via polling a cada 30s pra mostrar o banner

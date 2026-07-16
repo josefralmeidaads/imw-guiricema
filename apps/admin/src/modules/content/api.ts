@@ -1,6 +1,7 @@
 import type {
   ContactMessage,
   CreateCarouselImageDto,
+  CreateFeaturedSlideDto,
   CreateMinistryDto,
   CreatePostDto,
   ImageUploadResponseDto,
@@ -10,6 +11,7 @@ import type {
   PublishPostDto,
   ReorderCarouselDto,
   UpdateCarouselImageDto,
+  UpdateFeaturedSlideDto,
   UpdateMinistryDto,
   UpdatePostDto,
 } from '@imw/shared'
@@ -18,6 +20,7 @@ import { apiClient } from '../../lib/api-client'
 import type {
   AdminCommentDto,
   CarouselImageDto,
+  FeaturedSlideDto,
   MinistryDto,
   PostDto,
 } from './types'
@@ -144,6 +147,38 @@ export async function updateMinistryRequest(
 
 export async function deleteMinistryRequest(id: string): Promise<void> {
   await apiClient.delete(`/ministries/${id}`)
+}
+
+export async function fetchAdminFeaturedSlides(): Promise<FeaturedSlideDto[]> {
+  const { data } = await apiClient.get<FeaturedSlideDto[]>(
+    '/admin/featured-slides',
+  )
+  return data
+}
+
+export async function createFeaturedSlideRequest(
+  payload: CreateFeaturedSlideDto,
+): Promise<FeaturedSlideDto> {
+  const { data } = await apiClient.post<FeaturedSlideDto>(
+    '/featured-slides',
+    payload,
+  )
+  return data
+}
+
+export async function updateFeaturedSlideRequest(
+  id: string,
+  payload: UpdateFeaturedSlideDto,
+): Promise<FeaturedSlideDto> {
+  const { data } = await apiClient.patch<FeaturedSlideDto>(
+    `/featured-slides/${id}`,
+    payload,
+  )
+  return data
+}
+
+export async function deleteFeaturedSlideRequest(id: string): Promise<void> {
+  await apiClient.delete(`/featured-slides/${id}`)
 }
 
 /**

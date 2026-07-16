@@ -1,12 +1,5 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Heart,
-  type LucideIcon,
-  Music,
-  Sparkles,
-  Users,
-} from 'lucide-react'
+import { EmptyState, ErrorFallback, Skeleton } from '@imw/ui-kit'
+import { ChevronLeft, ChevronRight, Clapperboard } from 'lucide-react'
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
@@ -15,76 +8,56 @@ import type {
 import { useEffect, useRef, useState } from 'react'
 
 import { Reveal } from '../../components/reveal'
+import { useApiResource } from '../../hooks/use-api-resource'
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { useTiltCard } from '../../hooks/use-tilt-card'
+import { apiClient } from '../../lib/api-client'
+import type { FeaturedSlideResponse } from '../../types/api'
 
-interface Slide {
-  id: string
-  icon: LucideIcon
-  kicker: string
-  title: string
-  description: string
-  tags: string[]
+async function fetchFeaturedSlides(): Promise<FeaturedSlideResponse[]> {
+  const { data } =
+    await apiClient.get<FeaturedSlideResponse[]>('/featured-slides')
+  return data
 }
-
-const SLIDES: Slide[] = [
-  {
-    id: 'louvor',
-    icon: Music,
-    kicker: 'Adoração que transforma',
-    title: 'Uma presença que muda atmosferas.',
-    description:
-      'Louvor, palavra e comunhão em uma experiência visual cinematográfica, preparada para acolher desde o primeiro contato.',
-    tags: ['Louvor', 'Palavra', 'Comunhão'],
-  },
-  {
-    id: 'comunidade',
-    icon: Users,
-    kicker: 'Pessoas antes de programas',
-    title: 'Relacionamentos que se tornam família.',
-    description:
-      'Uma igreja viva é formada por pessoas que caminham juntas, cuidam umas das outras e descobrem propósito em comunidade.',
-    tags: ['Acolhimento', 'Família', 'Discipulado'],
-  },
-  {
-    id: 'oracao',
-    icon: Heart,
-    kicker: 'Profundidade espiritual',
-    title: 'Um espaço para silenciar e ouvir Deus.',
-    description:
-      'Movimento sutil, luz atmosférica e contraste ajudam a comunicar reverência sem tornar a experiência pesada.',
-    tags: ['Oração', 'Cuidado', 'Esperança'],
-  },
-  {
-    id: 'proxima-geracao',
-    icon: Sparkles,
-    kicker: 'Próxima geração',
-    title: 'Fé relevante para quem está construindo o futuro.',
-    description:
-      'Uma linguagem moderna e responsiva aproxima jovens e famílias sem perder a essência bíblica da identidade da igreja.',
-    tags: ['Jovens', 'Criatividade', 'Propósito'],
-  },
-]
 
 const AUTOPLAY_DELAY_MS = 6000
 const SWIPE_THRESHOLD_PX = 45
 
 /**
- * Placeholder visual para cada slide — o mockup referencia
- * `assets/worship-night.svg` etc., que não existem no projeto (não há fonte
- * de mídia real para "experiência em destaque" na API). Mesmo raciocínio de
- * `NewsPlaceholder` (news-grid.tsx): gradiente + ícone Lucide grande em vez
- * de deixar a tag `<img>` quebrar em 404, recalibrado pra paleta azul/dourado
- * do mockup em vez do motivo arco/vitral (retirado nesta reconstrução).
+ * Mídia do slide — imagem real cadastrada no admin (ver
+ * specs/site-v2-content-expansion.md, Fase 4), com o mesmo fallback de
+ * gradiente + ícone genérico usado por `NewsPlaceholder`/`SlideMedia`
+ * anterior quando ainda não há imagem cadastrada.
  */
-function SlideMedia({ icon: Icon }: { icon: LucideIcon }) {
+function SlideMedia({
+  imageUrl,
+  alt,
+}: {
+  imageUrl: string | null
+  alt: string
+}) {
+  if (imageUrl) {
+    return (
+      <div className="carousel-slide-media relative" aria-hidden="true">
+        <img src={imageUrl} alt={alt} className="h-full w-full object-cover" />
+      </div>
+    )
+  }
   return (
     <div
       className="carousel-slide-media relative flex items-center justify-center bg-[radial-gradient(circle_at_30%_20%,rgba(124,183,255,.35),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(247,201,107,.28),transparent_50%),linear-gradient(160deg,#0b1326,#050914)]"
       aria-hidden="true"
     >
-      <Icon className="h-28 w-28 text-white/10" strokeWidth={1} />
+      <Clapperboard className="h-28 w-28 text-white/10" strokeWidth={1} />
     </div>
+  )
+}
+
+function CarouselSkeleton() {
+  return (
+    <Reveal delayMs={80}>
+      <Skeleton className="carousel-shell h-[480px] w-full rounded-[28px]" />
+    </Reveal>
   )
 }
 
@@ -96,10 +69,21 @@ function SlideMedia({ icon: Icon }: { icon: LucideIcon }) {
  * `ref.style.transform` direto, nunca `useState` por frame). Pausa em
  * hover/foco/aba oculta; `prefers-reduced-motion: reduce` desliga autoplay e
  * todo o parallax, mantendo só a troca de slide por clique/teclado.
+ *
+ * Conteúdo real via `GET /featured-slides` (ver
+ * specs/site-v2-content-expansion.md, Fase 4) — o cadastro admin só entrega
+ * dado (eyebrow/título/descrição/imagem/tags); toda a estilização acima
+ * (parallax, partículas, gradients, glow, anéis) é fixa neste componente e
+ * nunca é parametrizável pelo cadastro.
  */
 export function CinematicCarousel() {
   const reducedMotion = useReducedMotion()
   const tiltRef = useTiltCard<HTMLDivElement>()
+  const {
+    status,
+    data: slides,
+    refetch,
+  } = useApiResource(fetchFeaturedSlides, [])
 
   const shellRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
@@ -112,7 +96,8 @@ export function CinematicCarousel() {
   const [activeIndex, setActiveIndex] = useState(0)
 
   function setSlide(nextIndex: number) {
-    const resolved = (nextIndex + SLIDES.length) % SLIDES.length
+    if (slides.length === 0) return
+    const resolved = (nextIndex + slides.length) % slides.length
     indexRef.current = resolved
     setActiveIndex(resolved)
   }
@@ -125,7 +110,7 @@ export function CinematicCarousel() {
   }
 
   function startAutoplay() {
-    if (reducedMotion) return
+    if (reducedMotion || slides.length <= 1) return
     stopAutoplay()
     timerRef.current = setInterval(next, AUTOPLAY_DELAY_MS)
     shellRef.current?.classList.remove('paused')
@@ -140,7 +125,7 @@ export function CinematicCarousel() {
   }
 
   useEffect(() => {
-    if (reducedMotion) {
+    if (reducedMotion || slides.length <= 1) {
       stopAutoplay()
       return undefined
     }
@@ -156,7 +141,7 @@ export function CinematicCarousel() {
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reducedMotion])
+  }, [reducedMotion, slides.length])
 
   function handleMouseEnter() {
     pausedByUserRef.current = true
@@ -226,108 +211,135 @@ export function CinematicCarousel() {
           </p>
         </Reveal>
 
-        <Reveal delayMs={80}>
-          <div
-            ref={(node) => {
-              shellRef.current = node
-              tiltRef(node)
-            }}
-            className="carousel-shell tilt-card"
-            id="cinematicCarousel"
-            aria-roledescription="carrossel"
-            aria-label="Destaques da comunidade"
-            tabIndex={0}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            onMouseMove={handleMouseMove}
-            onFocus={handleFocusIn}
-            onBlur={handleFocusOut}
-            onKeyDown={handleKeyDown}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            <div ref={stageRef} className="carousel-stage">
-              {SLIDES.map((slide, index) => (
-                <article
-                  key={slide.id}
-                  className={`carousel-slide ${index === activeIndex ? 'active' : ''}`}
-                  aria-hidden={index !== activeIndex}
-                >
-                  <SlideMedia icon={slide.icon} />
-                  <div className="carousel-copy">
-                    <span className="slide-kicker">{slide.kicker}</span>
-                    <h3 className="text-ink">{slide.title}</h3>
-                    <p>{slide.description}</p>
-                    <div className="slide-meta">
-                      {slide.tags.map((tag) => (
-                        <span key={tag}>{tag}</span>
-                      ))}
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+        {status === 'loading' && <CarouselSkeleton />}
 
-            <div ref={depthRef} className="carousel-depth" aria-hidden="true" />
-            <div className="carousel-grid" aria-hidden="true" />
-            <div className="carousel-hint">Arraste • explore • selecione</div>
+        {status === 'error' && (
+          <div className="mt-8">
+            <ErrorFallback
+              onRetry={refetch}
+              title="Não foi possível carregar o carrossel"
+            />
+          </div>
+        )}
 
-            <div className="carousel-controls">
-              <div className="carousel-arrows">
-                <button
-                  type="button"
-                  className="carousel-arrow"
-                  aria-label="Imagem anterior"
-                  onClick={() => {
-                    prev()
-                    restartAutoplay()
-                  }}
-                >
-                  <ChevronLeft
-                    className="h-5 w-5"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                </button>
-                <button
-                  type="button"
-                  className="carousel-arrow"
-                  aria-label="Próxima imagem"
-                  onClick={() => {
-                    next()
-                    restartAutoplay()
-                  }}
-                >
-                  <ChevronRight
-                    className="h-5 w-5"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
+        {status === 'empty' && (
+          <div className="fallback-card mt-8">
+            <EmptyState
+              icon={Clapperboard}
+              title="Nenhum slide cadastrado ainda"
+              description="Assim que a igreja cadastrar o conteúdo do carrossel, ele aparece aqui."
+            />
+          </div>
+        )}
 
-              <div className="carousel-dots" aria-label="Selecionar imagem">
-                {SLIDES.map((slide, index) => (
-                  <button
+        {status === 'success' && (
+          <Reveal delayMs={80}>
+            <div
+              ref={(node) => {
+                shellRef.current = node
+                tiltRef(node)
+              }}
+              className="carousel-shell tilt-card"
+              id="cinematicCarousel"
+              aria-roledescription="carrossel"
+              aria-label="Destaques da comunidade"
+              tabIndex={0}
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+              onMouseMove={handleMouseMove}
+              onFocus={handleFocusIn}
+              onBlur={handleFocusOut}
+              onKeyDown={handleKeyDown}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+            >
+              <div ref={stageRef} className="carousel-stage">
+                {slides.map((slide, index) => (
+                  <article
                     key={slide.id}
-                    type="button"
-                    className={`carousel-dot ${index === activeIndex ? 'active' : ''}`}
-                    aria-label={`Selecionar imagem ${index + 1}`}
-                    onClick={() => {
-                      setSlide(index)
-                      restartAutoplay()
-                    }}
-                  />
+                    className={`carousel-slide ${index === activeIndex ? 'active' : ''}`}
+                    aria-hidden={index !== activeIndex}
+                  >
+                    <SlideMedia imageUrl={slide.imageUrl} alt={slide.title} />
+                    <div className="carousel-copy">
+                      <span className="slide-kicker">{slide.eyebrow}</span>
+                      <h3 className="text-ink">{slide.title}</h3>
+                      <p>{slide.description}</p>
+                      <div className="slide-meta">
+                        {slide.tags.map((tag) => (
+                          <span key={tag}>{tag}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </article>
                 ))}
               </div>
 
-              <div className="carousel-count">
-                <strong>{String(activeIndex + 1).padStart(2, '0')}</strong> /{' '}
-                {String(SLIDES.length).padStart(2, '0')}
+              <div
+                ref={depthRef}
+                className="carousel-depth"
+                aria-hidden="true"
+              />
+              <div className="carousel-grid" aria-hidden="true" />
+              <div className="carousel-hint">Arraste • explore • selecione</div>
+
+              <div className="carousel-controls">
+                <div className="carousel-arrows">
+                  <button
+                    type="button"
+                    className="carousel-arrow"
+                    aria-label="Imagem anterior"
+                    onClick={() => {
+                      prev()
+                      restartAutoplay()
+                    }}
+                  >
+                    <ChevronLeft
+                      className="h-5 w-5"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    className="carousel-arrow"
+                    aria-label="Próxima imagem"
+                    onClick={() => {
+                      next()
+                      restartAutoplay()
+                    }}
+                  >
+                    <ChevronRight
+                      className="h-5 w-5"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+
+                <div className="carousel-dots" aria-label="Selecionar imagem">
+                  {slides.map((slide, index) => (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      className={`carousel-dot ${index === activeIndex ? 'active' : ''}`}
+                      aria-label={`Selecionar imagem ${index + 1}`}
+                      onClick={() => {
+                        setSlide(index)
+                        restartAutoplay()
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div className="carousel-count">
+                  <strong>{String(activeIndex + 1).padStart(2, '0')}</strong> /{' '}
+                  {String(slides.length).padStart(2, '0')}
+                </div>
               </div>
             </div>
-          </div>
-        </Reveal>
+          </Reveal>
+        )}
       </div>
     </section>
   )

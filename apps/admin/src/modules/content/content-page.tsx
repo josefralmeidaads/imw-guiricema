@@ -3,10 +3,12 @@ import { AgendaSection } from './components/agenda-section'
 import { CarouselSection } from './components/carousel-section'
 import { CommentModerationSection } from './components/comment-moderation-section'
 import { ContactMessagesSection } from './components/contact-messages-section'
+import { FeaturedSlidesSection } from './components/featured-slides-section'
 import { MinistriesSection } from './components/ministries-section'
 import { NoticiasSection } from './components/news-section'
 import { PostFormSheet } from './components/post-form-sheet'
 import { useCarouselImages } from './hooks/use-carousel-images'
+import { useFeaturedSlides } from './hooks/use-featured-slides'
 import { useMinistries } from './hooks/use-ministries'
 import { usePosts } from './hooks/use-posts'
 
@@ -34,11 +36,17 @@ import { usePosts } from './hooks/use-posts'
  *
  * `MinistriesSection` (ver specs/site-v2-content-expansion.md, Fase 2) —
  * cadastro próprio, sem relação com posts/carousel.
+ *
+ * `FeaturedSlidesSection` (ver specs/site-v2-content-expansion.md, Fase 4)
+ * — cadastro do carrossel cinematográfico "Experiência IMW", cadastro
+ * próprio, sem relação com `CarouselSection` (que virou "Galeria da home",
+ * a faixa simples de fotos — os dois eram confundidos antes).
  */
 export function ContentPage() {
   const posts = usePosts()
   const carousel = useCarouselImages()
   const ministries = useMinistries()
+  const featuredSlides = useFeaturedSlides()
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,6 +60,7 @@ export function ContentPage() {
         updatePost={posts.updatePost}
         publishPost={posts.publishPost}
       />
+      <FeaturedSlidesSection featuredSlides={featuredSlides} />
       <CarouselSection carousel={carousel} posts={posts} />
       <MinistriesSection ministries={ministries} />
       <CommentModerationSection posts={posts} />

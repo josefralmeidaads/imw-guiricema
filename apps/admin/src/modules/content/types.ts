@@ -60,6 +60,21 @@ export interface CarouselImageDto {
   createdAt: string
 }
 
+/** Espelha `featuredSlideToHttp` em
+ * apps/api/src/modules/featured-slides/presentation/mappers/to-http.ts. */
+export interface FeaturedSlideDto {
+  id: string
+  eyebrow: string
+  title: string
+  description: string
+  imageUrl: string | null
+  tags: string[]
+  order: number
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 /**
  * Espelha `commentToHttp` em
  * apps/api/src/modules/engagement/presentation/mappers/to-http.ts — nunca
