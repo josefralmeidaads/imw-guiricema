@@ -5,6 +5,7 @@ import type {
   CarouselImageDto,
   DevotionalDto,
   FeaturedSlideDto,
+  GceuLetterDto,
   MinistryDto,
   PostDto,
 } from './types'
@@ -48,6 +49,11 @@ interface FeaturedSlideSheetState {
 interface DevotionalSheetState {
   open: boolean
   devotional: DevotionalDto | null
+}
+
+interface GceuLetterSheetState {
+  open: boolean
+  letter: GceuLetterDto | null
 }
 
 interface ContentUiState {
@@ -95,6 +101,15 @@ interface ContentUiState {
   devotionalToDelete: DevotionalDto | null
   requestDeleteDevotional: (devotional: DevotionalDto) => void
   cancelDeleteDevotional: () => void
+
+  gceuLetterSheet: GceuLetterSheetState
+  openCreateGceuLetter: () => void
+  openEditGceuLetter: (letter: GceuLetterDto) => void
+  closeGceuLetterSheet: () => void
+
+  gceuLetterToDelete: GceuLetterDto | null
+  requestDeleteGceuLetter: (letter: GceuLetterDto) => void
+  cancelDeleteGceuLetter: () => void
 }
 
 export const useContentUiStore = create<ContentUiState>((set) => ({
@@ -165,4 +180,18 @@ export const useContentUiStore = create<ContentUiState>((set) => ({
   requestDeleteDevotional: (devotional) =>
     set({ devotionalToDelete: devotional }),
   cancelDeleteDevotional: () => set({ devotionalToDelete: null }),
+
+  gceuLetterSheet: { open: false, letter: null },
+  openCreateGceuLetter: () =>
+    set({ gceuLetterSheet: { open: true, letter: null } }),
+  openEditGceuLetter: (letter) =>
+    set({ gceuLetterSheet: { open: true, letter } }),
+  closeGceuLetterSheet: () =>
+    set((state) => ({
+      gceuLetterSheet: { ...state.gceuLetterSheet, open: false },
+    })),
+
+  gceuLetterToDelete: null,
+  requestDeleteGceuLetter: (letter) => set({ gceuLetterToDelete: letter }),
+  cancelDeleteGceuLetter: () => set({ gceuLetterToDelete: null }),
 }))

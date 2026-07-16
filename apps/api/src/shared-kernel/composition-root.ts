@@ -151,6 +151,20 @@ import { WorshipServiceController } from '../modules/financeiro/presentation/con
 import { registerExportRoutes } from '../modules/financeiro/presentation/routes/export.routes'
 import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
 import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
+import { CreateGceuLetterUseCase } from '../modules/gceu/application/use-cases/create-gceu-letter.use-case'
+import { DeleteGceuLetterUseCase } from '../modules/gceu/application/use-cases/delete-gceu-letter.use-case'
+import { ListGceuLettersUseCase } from '../modules/gceu/application/use-cases/list-gceu-letters.use-case'
+import { ListGceuRecipientsUseCase } from '../modules/gceu/application/use-cases/list-gceu-recipients.use-case'
+import { SendGceuLetterWhatsAppUseCase } from '../modules/gceu/application/use-cases/send-gceu-letter-whatsapp.use-case'
+import { UpdateGceuLetterUseCase } from '../modules/gceu/application/use-cases/update-gceu-letter.use-case'
+import { UploadGceuDocumentUseCase } from '../modules/gceu/application/use-cases/upload-gceu-document.use-case'
+import { LocalGceuStorageAdapter } from '../modules/gceu/infrastructure/storage/local-gceu-storage.adapter'
+import {
+  GceuLetterTypeOrmRepository,
+  GceuRecipientDirectoryTypeOrmAdapter,
+} from '../modules/gceu/infrastructure/typeorm'
+import { GceuLetterController } from '../modules/gceu/presentation/controllers/gceu-letter.controller'
+import { registerGceuRoutes } from '../modules/gceu/presentation/routes/gceu.routes'
 import { CreateMinistryUseCase } from '../modules/ministries/application/use-cases/create-ministry.use-case'
 import { DeleteMinistryUseCase } from '../modules/ministries/application/use-cases/delete-ministry.use-case'
 import { GetActiveMinistryBySlugUseCase } from '../modules/ministries/application/use-cases/get-active-ministry-by-slug.use-case'
@@ -817,6 +831,32 @@ export function registerRoutes(
     whatsAppWebClient,
     whatsAppWebStatusBroadcaster,
   )
+
+  // gceu — cartas cadastradas pelo admin (Word/PDF), disponíveis pra
+  // download no site e envio via WhatsApp (ver
+  // specs/site-v2-content-expansion.md, Fase 5b). Sempre pelo canal
+  // alternativo (whatsAppWebSender/whatsAppWebGroupSender, já construídos
+  // acima) — nunca Twilio, não pedido pra este fluxo.
+  const gceuLetterRepository = new GceuLetterTypeOrmRepository(dataSource)
+  const gceuRecipientDirectory = new GceuRecipientDirectoryTypeOrmAdapter(
+    dataSource,
+  )
+  const gceuFileStorage = new LocalGceuStorageAdapter()
+  const gceuLetterController = new GceuLetterController(
+    new ListGceuLettersUseCase(gceuLetterRepository),
+    new CreateGceuLetterUseCase(gceuLetterRepository),
+    new UpdateGceuLetterUseCase(gceuLetterRepository),
+    new DeleteGceuLetterUseCase(gceuLetterRepository),
+    new UploadGceuDocumentUseCase(gceuFileStorage),
+    new ListGceuRecipientsUseCase(gceuRecipientDirectory),
+    new SendGceuLetterWhatsAppUseCase(
+      gceuLetterRepository,
+      gceuRecipientDirectory,
+      whatsAppWebSender,
+      whatsAppWebGroupSender,
+    ),
+  )
+  registerGceuRoutes(app, tokenService, gceuLetterController)
 
   // analytics — POST /analytics/track (semi-pública) e GET /analytics/summary
   // (super_admin), ver specs/analytics-backend.md e

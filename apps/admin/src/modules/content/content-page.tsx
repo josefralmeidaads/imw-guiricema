@@ -5,12 +5,14 @@ import { CommentModerationSection } from './components/comment-moderation-sectio
 import { ContactMessagesSection } from './components/contact-messages-section'
 import { DevotionalsSection } from './components/devotionals-section'
 import { FeaturedSlidesSection } from './components/featured-slides-section'
+import { GceuSection } from './components/gceu-section'
 import { MinistriesSection } from './components/ministries-section'
 import { NoticiasSection } from './components/news-section'
 import { PostFormSheet } from './components/post-form-sheet'
 import { useCarouselImages } from './hooks/use-carousel-images'
 import { useDevotionals } from './hooks/use-devotionals'
 import { useFeaturedSlides } from './hooks/use-featured-slides'
+import { useGceuLetters } from './hooks/use-gceu-letters'
 import { useMinistries } from './hooks/use-ministries'
 import { usePosts } from './hooks/use-posts'
 
@@ -48,6 +50,10 @@ import { usePosts } from './hooks/use-posts'
  * cadastro próprio dos versículos/reflexões sorteados no card "Mensagens"
  * do mini-widget da seção "Nossa essência" (a montar no site nas próximas
  * fases).
+ *
+ * `GceuSection` (ver specs/site-v2-content-expansion.md, Fase 5b) —
+ * cadastro próprio das cartas Gceu (Word/PDF), com envio por WhatsApp
+ * (canal alternativo, whatsapp-web.js). Sem relação com posts/carousel.
  */
 export function ContentPage() {
   const posts = usePosts()
@@ -55,6 +61,7 @@ export function ContentPage() {
   const ministries = useMinistries()
   const featuredSlides = useFeaturedSlides()
   const devotionals = useDevotionals()
+  const gceuLetters = useGceuLetters()
 
   return (
     <div className="flex flex-col gap-6">
@@ -72,6 +79,7 @@ export function ContentPage() {
       <CarouselSection carousel={carousel} posts={posts} />
       <MinistriesSection ministries={ministries} />
       <DevotionalsSection devotionals={devotionals} />
+      <GceuSection gceuLetters={gceuLetters} />
       <CommentModerationSection posts={posts} />
       <ContactMessagesSection />
     </div>

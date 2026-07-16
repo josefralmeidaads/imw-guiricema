@@ -3,17 +3,23 @@ import type {
   CreateCarouselImageDto,
   CreateDevotionalDto,
   CreateFeaturedSlideDto,
+  CreateGceuLetterDto,
   CreateMinistryDto,
   CreatePostDto,
+  GceuDocumentUploadResponseDto,
+  GceuRecipientDto,
   ImageUploadResponseDto,
   MarkContactMessageReadDto,
   ModerateCommentDto,
   PostCommentStatus,
   PublishPostDto,
   ReorderCarouselDto,
+  SendGceuLetterWhatsAppDto,
+  SendGceuLetterWhatsAppResult,
   UpdateCarouselImageDto,
   UpdateDevotionalDto,
   UpdateFeaturedSlideDto,
+  UpdateGceuLetterDto,
   UpdateMinistryDto,
   UpdatePostDto,
 } from '@imw/shared'
@@ -24,6 +30,7 @@ import type {
   CarouselImageDto,
   DevotionalDto,
   FeaturedSlideDto,
+  GceuLetterDto,
   MinistryDto,
   PostDto,
 } from './types'
@@ -209,6 +216,80 @@ export async function updateDevotionalRequest(
 
 export async function deleteDevotionalRequest(id: string): Promise<void> {
   await apiClient.delete(`/devotionals/${id}`)
+}
+
+/** Cartas Gceu (ver apps/api/src/modules/gceu/presentation/routes e
+ * specs/site-v2-content-expansion.md, Fase 5b). `GET /admin/gceu/letters`
+ * traz ativas e inativas (diferente da rota pública `GET /gceu/letters`,
+ * que só traz ativas — nunca usada aqui). */
+export async function fetchAdminGceuLetters(): Promise<GceuLetterDto[]> {
+  const { data } = await apiClient.get<GceuLetterDto[]>('/admin/gceu/letters')
+  return data
+}
+
+export async function createGceuLetterRequest(
+  payload: CreateGceuLetterDto,
+): Promise<GceuLetterDto> {
+  const { data } = await apiClient.post<GceuLetterDto>('/gceu/letters', payload)
+  return data
+}
+
+export async function updateGceuLetterRequest(
+  id: string,
+  payload: UpdateGceuLetterDto,
+): Promise<GceuLetterDto> {
+  const { data } = await apiClient.patch<GceuLetterDto>(
+    `/gceu/letters/${id}`,
+    payload,
+  )
+  return data
+}
+
+export async function deleteGceuLetterRequest(id: string): Promise<void> {
+  await apiClient.delete(`/gceu/letters/${id}`)
+}
+
+/** Upload do documento (Word ou PDF) da carta — mesmo padrão de
+ * `uploadImageRequest` acima, só monta o `FormData` e devolve a URL
+ * pública; validação de tipo/tamanho roda antes, no
+ * `GceuDocumentUploadField` (não reaproveita o `Dropzone` do ui-kit, que é
+ * hardcoded pra imagem). */
+export async function uploadGceuDocumentRequest(
+  file: File,
+): Promise<GceuDocumentUploadResponseDto> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await apiClient.post<GceuDocumentUploadResponseDto>(
+    '/gceu/upload',
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    },
+  )
+  return data
+}
+
+/** Destinatários cadastrados com telefone — popula o `Select` do modo
+ * "Individual" do envio por WhatsApp. */
+export async function fetchAdminGceuRecipients(): Promise<GceuRecipientDto[]> {
+  const { data } = await apiClient.get<GceuRecipientDto[]>(
+    '/admin/gceu/recipients',
+  )
+  return data
+}
+
+/** Envio síncrono pelo canal alternativo (whatsapp-web.js) — diferente da
+ * notificação de escala (Escalações), a resposta já traz o resultado
+ * final, sem stage de progresso via WebSocket. */
+export async function sendGceuLetterWhatsAppRequest(
+  letterId: string,
+  payload: SendGceuLetterWhatsAppDto,
+): Promise<SendGceuLetterWhatsAppResult> {
+  const { data } = await apiClient.post<SendGceuLetterWhatsAppResult>(
+    `/gceu/letters/${letterId}/notify-whatsapp-web`,
+    payload,
+  )
+  return data
 }
 
 /**

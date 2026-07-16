@@ -1,4 +1,5 @@
 import type {
+  GceuLetterFileFormat,
   MinistryIcon,
   PostCommentStatus,
   PostEventCategory,
@@ -82,6 +83,18 @@ export interface DevotionalDto {
   verseReference: string
   verseText: string
   message: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** Espelha `gceuLetterToHttp` em
+ * apps/api/src/modules/gceu/presentation/mappers/to-http.ts. */
+export interface GceuLetterDto {
+  id: string
+  title: string
+  fileUrl: string
+  fileFormat: GceuLetterFileFormat
   isActive: boolean
   createdAt: string
   updatedAt: string
