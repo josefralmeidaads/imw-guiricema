@@ -103,8 +103,9 @@ export function DashboardHomePage() {
       to: '/conteudo',
       icon: FileText,
       accentColor: CONTEUDO_ACCENT_COLOR,
-      title: 'Notícias & Eventos',
-      description: 'Publique posts, eventos e gerencie o carousel do site.',
+      title: 'Notícias & Agenda',
+      description:
+        'Publique notícias, eventos, ministérios e gerencie o carousel do site.',
     },
     canSeeFinanceiro && {
       to: '/financeiro',

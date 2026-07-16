@@ -89,7 +89,7 @@ export function SidebarNav() {
           <SidebarNavItem
             to="/conteudo"
             icon={FileText}
-            label="Notícias & Eventos"
+            label="Notícias & Agenda"
           />
         </SidebarSection>
       ) : null}

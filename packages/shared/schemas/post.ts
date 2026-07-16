@@ -44,7 +44,7 @@ export const createPostSchema = basePostSchema.superRefine((data, ctx) => {
   ) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'Eventos exigem eventDate, eventLocation e eventCategory',
+      message: 'Eventos exigem data, local e categoria preenchidos',
       path: ['eventDate'],
     })
   }

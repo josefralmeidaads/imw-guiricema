@@ -1,3 +1,4 @@
+import type { PostEventCategory } from '@imw/shared'
 import { EmptyState, ErrorFallback, Skeleton } from '@imw/ui-kit'
 import { ArrowRight, CalendarX, MapPin } from 'lucide-react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -11,6 +12,19 @@ import { apiClient } from '../../lib/api-client'
 import { formatEventDateParts } from '../../lib/format-date'
 import { usePostModalStore } from '../../store/post-modal.store'
 import type { PostResponse } from '../../types/api'
+
+// Espelha EVENT_CATEGORY_OPTIONS em
+// apps/admin/src/modules/content/components/post-form-sheet.tsx — só rótulo
+// de exibição, sem ícone (a categoria não carrega identidade visual própria
+// aqui, é um tag neutro ao lado do local).
+const EVENT_CATEGORY_LABEL: Record<PostEventCategory, string> = {
+  culto: 'Culto',
+  encontro: 'Encontro',
+  conferencia: 'Conferência',
+  bazar: 'Bazar',
+  'escola-biblica': 'Escola bíblica',
+  outro: 'Outro',
+}
 
 /**
  * `<article>` não é nativamente focável/acionável por teclado — cada linha
@@ -68,16 +82,23 @@ function EventRow({ post, delayMs }: { post: PostResponse; delayMs: number }) {
           <h3 className="text-ink">{post.title}</h3>
           <p>{post.description}</p>
         </div>
-        {post.eventLocation ? (
-          <span className="tag inline-flex items-center gap-1.5">
-            <MapPin
-              className="h-3.5 w-3.5"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            {post.eventLocation}
-          </span>
-        ) : null}
+        <div className="flex flex-col items-end gap-2">
+          {post.eventCategory ? (
+            <span className="tag">
+              {EVENT_CATEGORY_LABEL[post.eventCategory]}
+            </span>
+          ) : null}
+          {post.eventLocation ? (
+            <span className="tag inline-flex items-center gap-1.5">
+              <MapPin
+                className="h-3.5 w-3.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              {post.eventLocation}
+            </span>
+          ) : null}
+        </div>
       </article>
     </Reveal>
   )
