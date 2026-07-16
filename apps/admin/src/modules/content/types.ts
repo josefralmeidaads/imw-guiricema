@@ -75,6 +75,18 @@ export interface FeaturedSlideDto {
   updatedAt: string
 }
 
+/** Espelha `devotionalToHttp` em
+ * apps/api/src/modules/devotionals/presentation/mappers/to-http.ts. */
+export interface DevotionalDto {
+  id: string
+  verseReference: string
+  verseText: string
+  message: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 /**
  * Espelha `commentToHttp` em
  * apps/api/src/modules/engagement/presentation/mappers/to-http.ts — nunca

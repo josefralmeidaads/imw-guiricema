@@ -3,11 +3,13 @@ import { AgendaSection } from './components/agenda-section'
 import { CarouselSection } from './components/carousel-section'
 import { CommentModerationSection } from './components/comment-moderation-section'
 import { ContactMessagesSection } from './components/contact-messages-section'
+import { DevotionalsSection } from './components/devotionals-section'
 import { FeaturedSlidesSection } from './components/featured-slides-section'
 import { MinistriesSection } from './components/ministries-section'
 import { NoticiasSection } from './components/news-section'
 import { PostFormSheet } from './components/post-form-sheet'
 import { useCarouselImages } from './hooks/use-carousel-images'
+import { useDevotionals } from './hooks/use-devotionals'
 import { useFeaturedSlides } from './hooks/use-featured-slides'
 import { useMinistries } from './hooks/use-ministries'
 import { usePosts } from './hooks/use-posts'
@@ -41,12 +43,18 @@ import { usePosts } from './hooks/use-posts'
  * — cadastro do carrossel cinematográfico "Experiência IMW", cadastro
  * próprio, sem relação com `CarouselSection` (que virou "Galeria da home",
  * a faixa simples de fotos — os dois eram confundidos antes).
+ *
+ * `DevotionalsSection` (ver specs/site-v2-content-expansion.md, Fase 5a) —
+ * cadastro próprio dos versículos/reflexões sorteados no card "Mensagens"
+ * do mini-widget da seção "Nossa essência" (a montar no site nas próximas
+ * fases).
  */
 export function ContentPage() {
   const posts = usePosts()
   const carousel = useCarouselImages()
   const ministries = useMinistries()
   const featuredSlides = useFeaturedSlides()
+  const devotionals = useDevotionals()
 
   return (
     <div className="flex flex-col gap-6">
@@ -63,6 +71,7 @@ export function ContentPage() {
       <FeaturedSlidesSection featuredSlides={featuredSlides} />
       <CarouselSection carousel={carousel} posts={posts} />
       <MinistriesSection ministries={ministries} />
+      <DevotionalsSection devotionals={devotionals} />
       <CommentModerationSection posts={posts} />
       <ContactMessagesSection />
     </div>

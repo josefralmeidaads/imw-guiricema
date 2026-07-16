@@ -1,6 +1,7 @@
 export * from '../schemas/analytics'
 export * from '../schemas/contact'
 export * from '../schemas/content-freshness'
+export * from '../schemas/devotional'
 export * from '../schemas/engagement'
 export * from '../schemas/escalacoes'
 export * from '../schemas/featured-slide'

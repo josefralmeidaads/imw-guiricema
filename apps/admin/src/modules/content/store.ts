@@ -3,6 +3,7 @@ import { create } from 'zustand'
 
 import type {
   CarouselImageDto,
+  DevotionalDto,
   FeaturedSlideDto,
   MinistryDto,
   PostDto,
@@ -44,6 +45,11 @@ interface FeaturedSlideSheetState {
   slide: FeaturedSlideDto | null
 }
 
+interface DevotionalSheetState {
+  open: boolean
+  devotional: DevotionalDto | null
+}
+
 interface ContentUiState {
   postSheet: PostSheetState
   openCreatePost: (type: PostType) => void
@@ -80,6 +86,15 @@ interface ContentUiState {
   featuredSlideToDelete: FeaturedSlideDto | null
   requestDeleteFeaturedSlide: (slide: FeaturedSlideDto) => void
   cancelDeleteFeaturedSlide: () => void
+
+  devotionalSheet: DevotionalSheetState
+  openCreateDevotional: () => void
+  openEditDevotional: (devotional: DevotionalDto) => void
+  closeDevotionalSheet: () => void
+
+  devotionalToDelete: DevotionalDto | null
+  requestDeleteDevotional: (devotional: DevotionalDto) => void
+  cancelDeleteDevotional: () => void
 }
 
 export const useContentUiStore = create<ContentUiState>((set) => ({
@@ -135,4 +150,19 @@ export const useContentUiStore = create<ContentUiState>((set) => ({
   featuredSlideToDelete: null,
   requestDeleteFeaturedSlide: (slide) => set({ featuredSlideToDelete: slide }),
   cancelDeleteFeaturedSlide: () => set({ featuredSlideToDelete: null }),
+
+  devotionalSheet: { open: false, devotional: null },
+  openCreateDevotional: () =>
+    set({ devotionalSheet: { open: true, devotional: null } }),
+  openEditDevotional: (devotional) =>
+    set({ devotionalSheet: { open: true, devotional } }),
+  closeDevotionalSheet: () =>
+    set((state) => ({
+      devotionalSheet: { ...state.devotionalSheet, open: false },
+    })),
+
+  devotionalToDelete: null,
+  requestDeleteDevotional: (devotional) =>
+    set({ devotionalToDelete: devotional }),
+  cancelDeleteDevotional: () => set({ devotionalToDelete: null }),
 }))

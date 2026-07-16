@@ -11,6 +11,7 @@ import { AnalyticsClickSummaryEntity } from './entities/analytics-click-summary.
 import { AnalyticsSummaryEntity } from './entities/analytics-summary.entity'
 import { CarouselImageEntity } from './entities/carousel-image.entity'
 import { ContactMessageEntity } from './entities/contact-message.entity'
+import { DevotionalEntity } from './entities/devotional.entity'
 import { FeaturedSlideEntity } from './entities/featured-slide.entity'
 import { FinancialAuditLogEntity } from './entities/financial-audit-log.entity'
 import { ImportJobEntity } from './entities/import-job.entity'
@@ -54,6 +55,7 @@ import { AddFeaturedToPost1700000000018 } from './migrations/1700000000018-AddFe
 import { CreateMinistryTable1700000000019 } from './migrations/1700000000019-CreateMinistryTable'
 import { AddEventCategoryToPost1700000000020 } from './migrations/1700000000020-AddEventCategoryToPost'
 import { CreateFeaturedSlideTable1700000000021 } from './migrations/1700000000021-CreateFeaturedSlideTable'
+import { CreateDevotionalTable1700000000022 } from './migrations/1700000000022-CreateDevotionalTable'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -102,6 +104,7 @@ export const AppDataSource = new DataSource({
     ContactMessageEntity,
     MinistryEntity,
     FeaturedSlideEntity,
+    DevotionalEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -126,5 +129,6 @@ export const AppDataSource = new DataSource({
     CreateMinistryTable1700000000019,
     AddEventCategoryToPost1700000000020,
     CreateFeaturedSlideTable1700000000021,
+    CreateDevotionalTable1700000000022,
   ],
 })

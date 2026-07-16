@@ -1,6 +1,7 @@
 import type {
   ContactMessage,
   CreateCarouselImageDto,
+  CreateDevotionalDto,
   CreateFeaturedSlideDto,
   CreateMinistryDto,
   CreatePostDto,
@@ -11,6 +12,7 @@ import type {
   PublishPostDto,
   ReorderCarouselDto,
   UpdateCarouselImageDto,
+  UpdateDevotionalDto,
   UpdateFeaturedSlideDto,
   UpdateMinistryDto,
   UpdatePostDto,
@@ -20,6 +22,7 @@ import { apiClient } from '../../lib/api-client'
 import type {
   AdminCommentDto,
   CarouselImageDto,
+  DevotionalDto,
   FeaturedSlideDto,
   MinistryDto,
   PostDto,
@@ -179,6 +182,33 @@ export async function updateFeaturedSlideRequest(
 
 export async function deleteFeaturedSlideRequest(id: string): Promise<void> {
   await apiClient.delete(`/featured-slides/${id}`)
+}
+
+export async function fetchAdminDevotionals(): Promise<DevotionalDto[]> {
+  const { data } = await apiClient.get<DevotionalDto[]>('/admin/devotionals')
+  return data
+}
+
+export async function createDevotionalRequest(
+  payload: CreateDevotionalDto,
+): Promise<DevotionalDto> {
+  const { data } = await apiClient.post<DevotionalDto>('/devotionals', payload)
+  return data
+}
+
+export async function updateDevotionalRequest(
+  id: string,
+  payload: UpdateDevotionalDto,
+): Promise<DevotionalDto> {
+  const { data } = await apiClient.patch<DevotionalDto>(
+    `/devotionals/${id}`,
+    payload,
+  )
+  return data
+}
+
+export async function deleteDevotionalRequest(id: string): Promise<void> {
+  await apiClient.delete(`/devotionals/${id}`)
 }
 
 /**

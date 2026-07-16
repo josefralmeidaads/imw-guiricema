@@ -67,6 +67,14 @@ import { GetContentFreshnessUseCase } from '../modules/content-freshness/applica
 import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
 import { ContentFreshnessController } from '../modules/content-freshness/presentation/controllers/content-freshness.controller'
 import { registerContentFreshnessRoutes } from '../modules/content-freshness/presentation/routes/content-freshness.routes'
+import { CreateDevotionalUseCase } from '../modules/devotionals/application/use-cases/create-devotional.use-case'
+import { DeleteDevotionalUseCase } from '../modules/devotionals/application/use-cases/delete-devotional.use-case'
+import { GetRandomDevotionalUseCase } from '../modules/devotionals/application/use-cases/get-random-devotional.use-case'
+import { ListDevotionalsUseCase } from '../modules/devotionals/application/use-cases/list-devotionals.use-case'
+import { UpdateDevotionalUseCase } from '../modules/devotionals/application/use-cases/update-devotional.use-case'
+import { DevotionalTypeOrmRepository } from '../modules/devotionals/infrastructure/typeorm'
+import { DevotionalController } from '../modules/devotionals/presentation/controllers/devotional.controller'
+import { registerDevotionalsRoutes } from '../modules/devotionals/presentation/routes/devotionals.routes'
 import { CreateCommentUseCase } from '../modules/engagement/application/use-cases/create-comment.use-case'
 import { GetPostEngagementUseCase } from '../modules/engagement/application/use-cases/get-post-engagement.use-case'
 import { ListApprovedCommentsUseCase } from '../modules/engagement/application/use-cases/list-approved-comments.use-case'
@@ -432,6 +440,19 @@ export function registerRoutes(
     new DeleteFeaturedSlideUseCase(featuredSlideRepository),
   )
   registerFeaturedSlidesRoutes(app, tokenService, featuredSlideController)
+
+  // devotionals — card "Mensagens" do mini-widget da seção "Nossa essência"
+  // (ver specs/site-v2-content-expansion.md, Fase 5a). Um versículo +
+  // reflexão curta escolhido aleatoriamente entre os ativos a cada visita.
+  const devotionalRepository = new DevotionalTypeOrmRepository(dataSource)
+  const devotionalController = new DevotionalController(
+    new ListDevotionalsUseCase(devotionalRepository),
+    new GetRandomDevotionalUseCase(devotionalRepository),
+    new CreateDevotionalUseCase(devotionalRepository),
+    new UpdateDevotionalUseCase(devotionalRepository),
+    new DeleteDevotionalUseCase(devotionalRepository),
+  )
+  registerDevotionalsRoutes(app, tokenService, devotionalController)
 
   // content-freshness — GET /content/freshness, endpoint público (sem auth)
   // consumido pelo apps/site via polling a cada 30s pra mostrar o banner
