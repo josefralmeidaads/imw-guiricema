@@ -9,6 +9,7 @@ import { z } from 'zod'
 
 import { createAuthenticate } from '../../../../shared-kernel/http/middlewares/authenticate'
 import { requireRole } from '../../../../shared-kernel/http/middlewares/require-role'
+import { tryReadVisitorId } from '../../../../shared-kernel/http/middlewares/try-read-visitor-id'
 import type { TokenService } from '../../../auth/domain/services/token.service'
 import type { ContactController } from '../controllers/contact.controller'
 import type { ContactInboxController } from '../controllers/contact-inbox.controller'
@@ -43,6 +44,9 @@ export function registerContactRoutes(
       // chave sempre por IP, default do @fastify/rate-limit já registrado
       // globalmente em build-app.ts.
       config: { rateLimit: { max: 5, timeWindow: '10 minutes' } },
+      // Opcional (ver try-read-visitor-id.ts) — alimenta o log de auditoria
+      // "quem pediu visita" da Fase 6, nunca bloqueia o envio sem o header.
+      preHandler: tryReadVisitorId,
     },
     (request, reply) => contactController.create(request, reply),
   )

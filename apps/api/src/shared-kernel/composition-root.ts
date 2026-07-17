@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { brazilianPhoneE164Schema } from '@imw/shared'
 import type { FastifyInstance } from 'fastify'
 import type { Redis } from 'ioredis'
 import type { DataSource } from 'typeorm'
@@ -59,6 +60,7 @@ import { registerWebauthnRoutes } from '../modules/auth/presentation/routes/weba
 import { CreateContactMessageUseCase } from '../modules/contact/application/use-cases/create-contact-message.use-case'
 import { ListContactMessagesUseCase } from '../modules/contact/application/use-cases/list-contact-messages.use-case'
 import { MarkContactMessageReadUseCase } from '../modules/contact/application/use-cases/mark-contact-message-read.use-case'
+import { RedisVisitRequestLogAdapter } from '../modules/contact/infrastructure/redis/redis-visit-request-log.adapter'
 import { ContactMessageTypeOrmRepository } from '../modules/contact/infrastructure/typeorm'
 import { ContactController } from '../modules/contact/presentation/controllers/contact.controller'
 import { ContactInboxController } from '../modules/contact/presentation/controllers/contact-inbox.controller'
@@ -539,6 +541,25 @@ export function registerRoutes(
     commentModerationController,
   )
 
+  // WhatsApp (ver specs/escalacoes-whatsapp-notificacao.md, "Decisão: por
+  // que Twilio") — sem as 3 variáveis, cai no adapter "não configurado" pra
+  // não derrubar o boot da API inteira (o SDK do Twilio valida o Account
+  // SID no construtor). Declarado aqui (antes do bloco `contact` abaixo, que
+  // já precisa dele pro aviso ao pastor da Fase 6) e reaproveitado mais
+  // abaixo pelo bloco `escalacoes` — MESMA instância, nunca um segundo
+  // TwilioWhatsAppAdapter.
+  const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID
+  const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN
+  const twilioWhatsAppFrom = process.env.TWILIO_WHATSAPP_FROM
+  const whatsAppSender: WhatsAppSenderPort =
+    twilioAccountSid && twilioAuthToken && twilioWhatsAppFrom
+      ? new TwilioWhatsAppAdapter(
+          twilioAccountSid,
+          twilioAuthToken,
+          twilioWhatsAppFrom,
+        )
+      : new UnconfiguredWhatsAppSenderAdapter()
+
   // contact — formulário público de contato do site ("Planeje sua visita",
   // ver specs/site-contact-form.md). Módulo separado, mesmo motivo de
   // engagement acima (escrita pública anônima + revisão administrativa
@@ -552,12 +573,21 @@ export function registerRoutes(
     dataSource,
   )
 
+  // Fase 6 (ver specs/site-v2-content-expansion.md): log de auditoria de
+  // "quem pediu visita" (Redis) + aviso ao pastor por WhatsApp — número
+  // validado uma única vez aqui (nunca hardcoded solto dentro do use case).
+  const visitRequestLog = new RedisVisitRequestLogAdapter(redis)
+  const pastorWhatsAppNumber = brazilianPhoneE164Schema.parse('+5532999312681')
+
   const contactController = new ContactController(
     new CreateContactMessageUseCase(
       contactMessageRepository,
       contentAdminDirectory,
       emailSender,
       adminUrl,
+      visitRequestLog,
+      whatsAppSender,
+      pastorWhatsAppNumber,
     ),
   )
   const contactInboxController = new ContactInboxController(
@@ -699,22 +729,6 @@ export function registerRoutes(
   const userDirectoryPort = new UserDirectoryTypeOrmAdapter(dataSource)
   const scheduleCapabilityRepository =
     new SchedulePersonCapabilityTypeOrmRepository(dataSource)
-
-  // WhatsApp (ver specs/escalacoes-whatsapp-notificacao.md, "Decisão: por
-  // que Twilio") — sem as 3 variáveis, cai no adapter "não configurado" pra
-  // não derrubar o boot da API inteira (o SDK do Twilio valida o Account
-  // SID no construtor).
-  const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID
-  const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN
-  const twilioWhatsAppFrom = process.env.TWILIO_WHATSAPP_FROM
-  const whatsAppSender: WhatsAppSenderPort =
-    twilioAccountSid && twilioAuthToken && twilioWhatsAppFrom
-      ? new TwilioWhatsAppAdapter(
-          twilioAccountSid,
-          twilioAuthToken,
-          twilioWhatsAppFrom,
-        )
-      : new UnconfiguredWhatsAppSenderAdapter()
 
   // whatsapp-web.js — segundo canal de notificação de escala, independente
   // do Twilio (ver specs/whatsapp-web-notificacao.md). Bounded context
