@@ -155,3 +155,49 @@ lógica nova.
   incluindo `gerar-escala-louvor.spec.ts`, `build-louvor-whatsapp-message.spec.ts`,
   `louvor-escalacoes.routes.spec.ts` (21 testes) e
   `escalacoes.routes.spec.ts` (39 testes, Mídia intocada).
+
+## Validação (2026-07-17, sessão seguinte) — teste real ponta a ponta contra API/Postgres locais
+
+Diferente da rodada anterior (só typecheck/lint/test com fakes em memória),
+esta rodada exerceu o fluxo de verdade contra a API e o Postgres locais já
+rodando (`:3000`), sem mockar nada:
+
+- Adicionado ao seed de desenvolvimento (`apps/api/src/database/seeds/seed.ts`,
+  nunca roda em produção) um `content_admin_louvor` e 6 usuários de linha de
+  frente (2 `louvor_vocal`, 2 `louvor_back_vocal`, 2 `louvor_instrumental`)
+  — sem isso `listActiveLouvorMembers()` devolve pool vazio e a geração
+  falha com `EmptyRotationPoolError`; nenhum usuário real tinha sido
+  atribuído aos roles novos até então.
+- Login real como `content_admin_louvor`, `POST .../generate` real pra
+  agosto/2026 com capacidades (incluindo 1 `isMinistrante`), 1 exclusão de
+  pessoa+data e o pin do ministrante do 1º domingo: **54 assignments
+  gerados, 0 warnings**, exclusão respeitada (pessoa excluída não aparece
+  na data, função foi pra outra pessoa elegível) e ministrante aplicado
+  corretamente no 1º domingo do mês (02/08/2026).
+- `GET .../export` real: `.xlsx` válido gerado (confirmado
+  `Microsoft Excel 2007+` via `file`).
+- **Bug real encontrado e corrigido nesta rodada**: reimportar o próprio
+  arquivo recém-exportado (`POST .../import`) fazia toda linha de posição
+  instrumental (24 das 54 linhas) falhar com `"Funcao ... nao
+  reconhecida"` — o writer embutia o instrumento na coluna "Funcao" (label
+  combinado `"Instrumental (Bateria)"`) mas o parser só reconhece
+  `"Instrumental"` sozinho ali, esperando o instrumento numa 4ª coluna
+  separada. Um segundo bug irmão apareceu ao corrigir o primeiro: o label
+  do instrumento "Violão (Auxiliar)" (com parênteses) não batia com
+  nenhuma chave do parser. Ver `apps/api/src/modules/escalacoes/CLAUDE.md`,
+  seção "Louvor", para o detalhe completo do fix + o teste de regressão
+  novo (`louvor-schedule-workbook-writer.spec.ts`, roundtrip real
+  escrever→ler cobrindo os 6 instrumentos). Reverificado ao vivo depois do
+  fix: limpar o mês + reimportar o mesmo arquivo → 0 erros de parsing
+  (só os esperados de "já existe" quando o mês não estava vazio).
+- Dados de teste (as 54 linhas de agosto/2026) removidos ao final via
+  `DELETE` real por id — não ficou nenhuma escala fake no calendário.
+  Os 7 usuários de seed permanecem (reutilizáveis pra próxima sessão de
+  teste manual).
+- `pnpm test`/`typecheck`/`lint` na raiz — 573/573 testes, 5 pacotes
+  limpos, sem regressão.
+
+**Ainda não verificado nesta rodada** (fora do alcance de automação):
+pareamento real do WhatsApp-web.js do Louvor via QR code (exige celular
+físico escaneando), e a superfície visual do admin em navegador (Playwright
+E2E ainda não existe pra Louvor — só Mídia tem suíte E2E hoje).

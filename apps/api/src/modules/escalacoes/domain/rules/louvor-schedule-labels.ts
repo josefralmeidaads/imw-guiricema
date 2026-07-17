@@ -28,3 +28,24 @@ export function louvorFunctionLabel(fn: LouvorScheduleFunction): string {
   const instrument = fn.slice('instrumental:'.length)
   return `Instrumental (${INSTRUMENT_LABELS[instrument] ?? instrument})`
 }
+
+/**
+ * Separa `LouvorScheduleFunction` em `Funcao`/`Instrumento` -- as duas
+ * colunas que `excel-louvor-schedule-assignment.parser.ts` de fato lê (só o
+ * label combinado de `louvorFunctionLabel` NÃO é reconhecido de volta pelo
+ * parser: "Instrumental (Bateria)" não bate com nenhuma chave de
+ * `BASE_FUNCTION_LABEL_TO_VALUE`). Usado só pelo workbook writer, pra manter
+ * o roundtrip exportar → reimportar funcionando pra posições instrumentais.
+ */
+export function louvorFunctionSpreadsheetColumns(fn: LouvorScheduleFunction): {
+  functionLabel: string
+  instrumentLabel: string
+} {
+  if (fn in BASE_LABELS)
+    return { functionLabel: BASE_LABELS[fn]!, instrumentLabel: '' }
+  const instrument = fn.slice('instrumental:'.length)
+  return {
+    functionLabel: 'Instrumental',
+    instrumentLabel: INSTRUMENT_LABELS[instrument] ?? instrument,
+  }
+}

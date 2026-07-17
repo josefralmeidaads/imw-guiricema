@@ -25,6 +25,10 @@ import { useEffect, useState } from 'react'
 import { Reveal } from '../../components/reveal'
 import { useTiltCard } from '../../hooks/use-tilt-card'
 import { apiClient } from '../../lib/api-client'
+import {
+  getCachedDailyVerse,
+  setCachedDailyVerse,
+} from '../../lib/daily-verse-cache'
 import type {
   CarouselImageResponse,
   DevotionalResponse,
@@ -102,10 +106,17 @@ interface VersiculoDoDia {
 /** `GET /bible-verse/daily` nunca falha pro visitante (o backend já cai no
  *  fallback estático em NTLH sozinho, ver GetDailyVerseUseCase) — por isso
  *  este helper não tem tratamento de "vazio", só o de erro genérico já
- *  coberto por `useSingleResource`. */
+ *  coberto por `useSingleResource`. A rota é paga/limitada na origem
+ *  (BIBLIAAPI) — cache local em `daily-verse-cache.ts` garante no máximo
+ *  uma chamada de sucesso por dia por visitante, reaproveitada em
+ *  recarregamentos até a data local mudar. */
 async function fetchDailyVerse(): Promise<DailyVerseResponseDto> {
+  const cached = getCachedDailyVerse()
+  if (cached) return cached
+
   const { data } =
     await apiClient.get<DailyVerseResponseDto>('/bible-verse/daily')
+  setCachedDailyVerse(data)
   return data
 }
 

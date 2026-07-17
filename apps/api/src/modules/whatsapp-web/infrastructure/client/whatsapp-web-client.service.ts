@@ -53,10 +53,24 @@ export interface WhatsAppWebGroupInfo {
  *  specs/site-v2-content-expansion.md, Fase 5c — primeiro consumidor de
  *  mensagem recebida deste client, antes só existia `message_ack` de
  *  confirmação de entrega). `from` é o JID do chat de origem (`xxxxx@g.us`
- *  pra grupo, `xxxxx@c.us` pra contato individual). */
+ *  pra grupo, `xxxxx@c.us` pra contato individual).
+ *
+ *  `author` e `imageBuffer` foram adicionados pra
+ *  specs/agenda-whatsapp-ia-eventos.md: em mensagem de GRUPO, `from` é o
+ *  grupo, nunca a pessoa — `author` é o JID de quem realmente enviou dentro
+ *  do grupo (`null` em conversa individual, onde `from` já é a pessoa).
+ *  `imageBuffer`/`imageMimeType` só são preenchidos quando a mensagem tem
+ *  mídia de imagem (flyer de evento) — outros tipos de mídia (áudio, PDF)
+ *  ficam `null` de propósito, o classificador de IA só lida com
+ *  texto+imagem. `imageMimeType` é o mimetype REAL da mídia (jpeg/png/webp
+ *  etc, flyers do WhatsApp não são sempre jpeg) — nunca assumir um formato
+ *  fixo na hora de mandar pra API de visão. */
 export interface WhatsAppWebIncomingMessage {
   from: string
+  author: string | null
   body: string
+  imageBuffer: Buffer | null
+  imageMimeType: string | null
 }
 
 /** Interface enxuta pra listar/enviar a GRUPOS do WhatsApp — capacidade
@@ -168,12 +182,63 @@ export class WhatsAppWebClientService
 
     // Mensagem RECEBIDA (diferente de `message_ack` acima, que é confirmação
     // de entrega de mensagem ENVIADA) — primeiro listener deste tipo no
-    // client (ver specs/site-v2-content-expansion.md, Fase 5c). Só repassa
-    // `from`/`body`, nunca o objeto `Message` inteiro da lib, mesmo
-    // princípio de `WhatsAppWebSenderClient`/`WhatsAppWebGroupClient` acima:
-    // quem consome (composition-root) nunca depende de tipo da lib.
-    this.client.on('message', (message: { from: string; body: string }) => {
-      this.emit('message', { from: message.from, body: message.body })
+    // client (ver specs/site-v2-content-expansion.md, Fase 5c). Repassa só
+    // `from`/`author`/`body`/`imageBuffer`, nunca o objeto `Message` inteiro
+    // da lib, mesmo princípio de `WhatsAppWebSenderClient`/
+    // `WhatsAppWebGroupClient` acima: quem consome (composition-root) nunca
+    // depende de tipo da lib. `author`/`imageBuffer` foram adicionados pra
+    // specs/agenda-whatsapp-ia-eventos.md — não quebra os consumidores
+    // existentes (Fase 5c só lê `from`/`body`).
+    this.client.on(
+      'message',
+      (message: {
+        from: string
+        author?: string
+        body: string
+        hasMedia: boolean
+        downloadMedia: () => Promise<{ mimetype: string; data: string }>
+      }) => {
+        void this.handleIncomingMessage(message)
+      },
+    )
+  }
+
+  /** Baixa a mídia da mensagem ANTES de emitir `message` — só quando for
+   *  imagem (flyer de evento, ver specs/agenda-whatsapp-ia-eventos.md); PDF,
+   *  áudio e outros tipos de mídia ficam com `imageBuffer: null` de
+   *  propósito, o classificador de IA só lida com texto+imagem. Tolerante a
+   *  falha de download (rede, mídia expirada no WhatsApp) — nunca perde a
+   *  mensagem inteira por causa disso, só emite sem imagem. */
+  private async handleIncomingMessage(message: {
+    from: string
+    author?: string
+    body: string
+    hasMedia: boolean
+    downloadMedia: () => Promise<{ mimetype: string; data: string }>
+  }): Promise<void> {
+    let imageBuffer: Buffer | null = null
+    let imageMimeType: string | null = null
+    if (message.hasMedia) {
+      try {
+        const media = await message.downloadMedia()
+        if (media?.mimetype?.startsWith('image/')) {
+          imageBuffer = Buffer.from(media.data, 'base64')
+          imageMimeType = media.mimetype
+        }
+      } catch (error) {
+        console.error(
+          'Falha ao baixar mídia de mensagem recebida no WhatsApp Web:',
+          error,
+        )
+      }
+    }
+
+    this.emit('message', {
+      from: message.from,
+      author: message.author ?? null,
+      body: message.body,
+      imageBuffer,
+      imageMimeType,
     })
   }
 

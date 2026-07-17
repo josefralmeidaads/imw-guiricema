@@ -1,13 +1,18 @@
 import ExcelJS from 'exceljs'
 
 import type { LouvorScheduleAssignment } from '../../domain/entities/louvor.entities'
-import { louvorFunctionLabel } from '../../domain/rules/louvor-schedule-labels'
+import { louvorFunctionSpreadsheetColumns } from '../../domain/rules/louvor-schedule-labels'
 
 /**
  * Sibling de schedule-workbook-writer.ts (Midia) -- gera `.xlsx` do zero
  * (mesma justificativa: nao ha planilha fisica oficial pra escala de
- * voluntarios). Colunas: Culto Data | Nome | Funcao (label ja resolvido,
- * incluindo o instrumento entre parenteses quando aplicavel).
+ * voluntarios). Colunas: Culto Data | Nome | Funcao | Instrumento -- a 4a
+ * coluna (só preenchida em linhas Instrumental) espelha exatamente o que
+ * `excel-louvor-schedule-assignment.parser.ts` lê de volta; usar o label
+ * combinado de `louvorFunctionLabel` ("Instrumental (Bateria)") direto na
+ * coluna Funcao quebrava o roundtrip exportar → reimportar (bug real,
+ * corrigido nesta sessão -- toda linha instrumental virava "Funcao nao
+ * reconhecida" ao reimportar o próprio arquivo exportado).
  */
 export async function writeLouvorScheduleAssignmentsWorkbook(
   assignments: readonly LouvorScheduleAssignment[],
@@ -18,17 +23,22 @@ export async function writeLouvorScheduleAssignmentsWorkbook(
   sheet.columns = [
     { header: 'Culto Data', key: 'serviceDate', width: 16 },
     { header: 'Nome', key: 'userName', width: 32 },
-    { header: 'Funcao', key: 'function', width: 28 },
+    { header: 'Funcao', key: 'function', width: 20 },
+    { header: 'Instrumento', key: 'instrument', width: 20 },
   ]
 
   sheet.getRow(1).font = { bold: true }
   sheet.views = [{ state: 'frozen', ySplit: 1 }]
 
   for (const assignment of assignments) {
+    const { functionLabel, instrumentLabel } = louvorFunctionSpreadsheetColumns(
+      assignment.function,
+    )
     sheet.addRow({
       serviceDate: formatDateBr(assignment.serviceDate),
       userName: assignment.userName,
-      function: louvorFunctionLabel(assignment.function),
+      function: functionLabel,
+      instrument: instrumentLabel,
     })
   }
 

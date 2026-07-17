@@ -94,6 +94,19 @@ Revertido pra `nvi` (default) depois do teste.
   - O card em si (mesma estilização visual exata de `.essencia-card`/`.essencia-quote`, sem alterar nenhum detalhe) cresce/expande para o centro da tela com uma transição de escala+profundidade via CSS (`transform: scale()` + `perspective`/`rotateX` sutil, seguindo a mesma técnica de `useTiltCard` e a restrição do projeto de **não usar Framer Motion** — só CSS transform + `useReducedMotion` como gate), mostrando o texto completo sem truncar.
   - Fecha ao clicar fora ou no X, devolvendo ao estado normal do card na grade.
 
+## Atualização (2026-07-17, mesma sessão) — cache local no site pra economizar chamadas pagas
+
+`GET /bible-verse/daily` é pago e limitado por mês na origem (BIBLIAAPI) — o
+backend já cacheia por 24h (Redis, `GetDailyVerseUseCase`), mas o site ainda
+rechamava a rota a cada recarregamento do visitante. Adicionado
+`apps/site/src/lib/daily-verse-cache.ts`: a primeira resposta de sucesso do
+dia (real ou fallback) fica em `localStorage` (`imw-daily-verse-cache`,
+chaveado pela data local do dispositivo) e é reaproveitada em
+recarregamentos subsequentes sem nova chamada à rota, até a data mudar — só
+então o processo se repete. Só se aplica ao caminho automático (sem
+devocional cadastrado); a checagem de `Devotional` manual continua sempre
+ao vivo (não é paga/limitada).
+
 ## Fora de escopo
 - Cadastro de múltiplos devocionais "do dia" com rotação por data — o `GET /devotionals/random` já existente resolve isso quando o admin cadastra conteúdo; esta spec só cobre o caminho automático via API quando não há devocional cadastrado.
 - Conseguir efetivamente uma chave de API com NTLH — depende de ação do usuário fora do código (cadastro em API.Bible/YouVersion como parceiro).
@@ -107,3 +120,4 @@ Revertido pra `nvi` (default) depois do teste.
 - [ ] Versículo cadastrado manualmente como `Devotional` ativo tem prioridade sobre o da API.
 - [ ] Versículo longo (>180 caracteres) trunca no card e expande em modal 3D com fundo desfocado ao clicar, sem alterar a estilização visual de nenhum dos dois cards.
 - [ ] Nenhuma dependência de Framer Motion introduzida.
+- [x] Sem devocional cadastrado, `GET /bible-verse/daily` é chamado no máximo uma vez por dia por visitante — recarregamentos subsequentes no mesmo dia reaproveitam o cache local, sem nova chamada à rota paga.

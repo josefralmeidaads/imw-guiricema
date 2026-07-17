@@ -1,3 +1,4 @@
+export * from '../schemas/agenda-ia'
 export * from '../schemas/analytics'
 export * from '../schemas/bible-verse'
 export * from '../schemas/contact'

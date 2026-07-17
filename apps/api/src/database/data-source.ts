@@ -7,6 +7,8 @@ import 'dotenv/config'
 
 import { DataSource } from 'typeorm'
 
+import { AgendaApprovalTokenEntity } from './entities/agenda-approval-token.entity'
+import { AgendaApprovedSenderEntity } from './entities/agenda-approved-sender.entity'
 import { AnalyticsClickSummaryEntity } from './entities/analytics-click-summary.entity'
 import { AnalyticsSummaryEntity } from './entities/analytics-summary.entity'
 import { CarouselImageEntity } from './entities/carousel-image.entity'
@@ -64,6 +66,7 @@ import { CreateGceuLetterTable1700000000023 } from './migrations/1700000000023-C
 import { AddIconToFeaturedSlide1700000000024 } from './migrations/1700000000024-AddIconToFeaturedSlide'
 import { CreateSiteSettingsTable1700000000025 } from './migrations/1700000000025-CreateSiteSettingsTable'
 import { CreateLouvorScheduleTables1700000000026 } from './migrations/1700000000026-CreateLouvorScheduleTables'
+import { CreateAgendaIaTables1700000000027 } from './migrations/1700000000027-CreateAgendaIaTables'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -117,6 +120,8 @@ export const AppDataSource = new DataSource({
     SiteSettingsEntity,
     LouvorScheduleAssignmentEntity,
     LouvorPersonCapabilityEntity,
+    AgendaApprovedSenderEntity,
+    AgendaApprovalTokenEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -146,5 +151,6 @@ export const AppDataSource = new DataSource({
     AddIconToFeaturedSlide1700000000024,
     CreateSiteSettingsTable1700000000025,
     CreateLouvorScheduleTables1700000000026,
+    CreateAgendaIaTables1700000000027,
   ],
 })

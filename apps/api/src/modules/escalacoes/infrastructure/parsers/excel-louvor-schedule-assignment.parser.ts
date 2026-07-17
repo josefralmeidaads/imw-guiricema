@@ -42,6 +42,11 @@ const INSTRUMENT_LABEL_TO_VALUE: Record<string, LouvorInstrument> = {
   violao: 'violao',
   'violao auxiliar': 'violao_aux',
   'violao aux': 'violao_aux',
+  // Label exato escrito por `louvorFunctionSpreadsheetColumns` (workbook
+  // writer) na coluna Instrumento -- sem essa chave, reimportar o próprio
+  // arquivo exportado falhava pra violão auxiliar (bug real corrigido
+  // junto com o de "Instrumental (Bateria)" na coluna Funcao).
+  'violao (auxiliar)': 'violao_aux',
 }
 
 function toDate(value: unknown): Date | null {
