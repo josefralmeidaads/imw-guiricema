@@ -1,4 +1,5 @@
 import type {
+  BibleVersionSettingResponseDto,
   ContactMessage,
   CreateCarouselImageDto,
   CreateDevotionalDto,
@@ -16,6 +17,7 @@ import type {
   ReorderCarouselDto,
   SendGceuLetterWhatsAppDto,
   SendGceuLetterWhatsAppResult,
+  UpdateBibleVersionSettingDto,
   UpdateCarouselImageDto,
   UpdateDevotionalDto,
   UpdateFeaturedSlideDto,
@@ -216,6 +218,22 @@ export async function updateDevotionalRequest(
 
 export async function deleteDevotionalRequest(id: string): Promise<void> {
   await apiClient.delete(`/devotionals/${id}`)
+}
+
+/** Config "Versão da Bíblia" do card Devocional do dia (ver
+ * specs/devocional-versiculo-do-dia.md). Linha única de configuração global,
+ * sem lista/create/delete — só GET/PATCH. */
+export async function fetchBibleVersionSetting(): Promise<BibleVersionSettingResponseDto> {
+  const { data } = await apiClient.get<BibleVersionSettingResponseDto>(
+    '/admin/settings/bible-version',
+  )
+  return data
+}
+
+export async function updateBibleVersionSetting(
+  payload: UpdateBibleVersionSettingDto,
+): Promise<void> {
+  await apiClient.patch('/admin/settings/bible-version', payload)
 }
 
 /** Cartas Gceu (ver apps/api/src/modules/gceu/presentation/routes e

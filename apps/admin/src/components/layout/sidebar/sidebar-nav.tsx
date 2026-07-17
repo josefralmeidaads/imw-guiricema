@@ -72,10 +72,20 @@ export function SidebarNav() {
   // mesmo padrão de dado financeiro (ver specs/analytics-admin-dashboard.md
   // e o requireRole('super_admin') em GET /analytics/summary|top-clicks).
   const canSeeAnalytics = user?.role === 'super_admin'
-  const canSeeEscalacoes =
+  // Mídia e Louvor são gerenciados por roles gestores ISOLADOS um do outro
+  // (content_admin nunca vê Louvor, content_admin_louvor nunca vê Mídia) —
+  // só super_admin vê os dois submenus. Ver specs/escalacoes-louvor-rodizio.md.
+  const canSeeMidia =
     user?.role === 'content_admin' ||
     user?.role === 'super_admin' ||
     user?.role === 'user_music'
+  const canSeeLouvor =
+    user?.role === 'content_admin_louvor' ||
+    user?.role === 'super_admin' ||
+    user?.role === 'louvor_vocal' ||
+    user?.role === 'louvor_back_vocal' ||
+    user?.role === 'louvor_instrumental'
+  const canSeeEscalacoes = canSeeMidia || canSeeLouvor
   const canSeeGestao = canSeeFinanceiro || canSeeUsuarios || canSeeAnalytics
 
   return (
@@ -119,16 +129,20 @@ export function SidebarNav() {
             label="Escalações"
             matchPaths={['/escalacoes']}
           >
-            <SidebarNavItem
-              to="/escalacoes/midia"
-              icon={Projector}
-              label="Mídia (Projeção / Stories)"
-            />
-            <SidebarNavItem
-              to="/escalacoes/louvor"
-              icon={Mic2}
-              label="Louvor (Vocal)"
-            />
+            {canSeeMidia ? (
+              <SidebarNavItem
+                to="/escalacoes/midia"
+                icon={Projector}
+                label="Mídia (Projeção / Stories)"
+              />
+            ) : null}
+            {canSeeLouvor ? (
+              <SidebarNavItem
+                to="/escalacoes/louvor"
+                icon={Mic2}
+                label="Louvor (Vocal)"
+              />
+            ) : null}
           </SidebarNavGroup>
         </SidebarSection>
       ) : null}

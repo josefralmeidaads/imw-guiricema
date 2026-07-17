@@ -105,9 +105,13 @@ body.menu-open {
 /* ---------- Header ---------- */
 header {
   position: fixed;
-  inset: 0 0 auto 0;
+  top: var(--banner-height, 0px);
+  right: 0;
+  left: 0;
   z-index: 50;
-  transition: 0.35s ease;
+  transition:
+    0.35s ease,
+    top 0.2s ease;
   border-bottom: 1px solid transparent;
 }
 header.scrolled {
@@ -1132,6 +1136,52 @@ footer a:hover {
 @media (max-width: 620px) {
   .essencia-widget {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Modal de expansão do versículo do dia (clique quando o texto é grande
+   demais pro card, ver specs/devocional-versiculo-do-dia.md) — o
+   DialogContent recebe as classes `essencia-card essencia-verse-modal`
+   (as utilitárias de fundo/borda/raio/sombra/padding padrão do Dialog são
+   canceladas via twMerge no componente, ver essencia-widget.tsx), então o
+   modal herda a MESMA aparência visual do card na grade, sem duplicar
+   nenhuma regra de cor/gradiente. Seletor com 3 classes/atributo (0-3-0)
+   de propósito — precisa vencer a regra gerada pelo Tailwind pra
+   `data-[state=open]:animate-dialog-show` (0-2-0) independente da ordem no
+   CSS final, então substitui a animação padrão do Dialog só aqui. */
+.essencia-card.essencia-verse-modal {
+  perspective: 1200px;
+}
+.essencia-card.essencia-verse-modal[data-state='open'] {
+  animation: essencia-verse-modal-show 320ms ease-out;
+}
+.essencia-card.essencia-verse-modal[data-state='closed'] {
+  animation: essencia-verse-modal-hide 200ms ease-in;
+}
+@keyframes essencia-verse-modal-show {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85) rotateX(8deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotateX(0deg);
+  }
+}
+@keyframes essencia-verse-modal-hide {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotateX(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85) rotateX(8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .essencia-card.essencia-verse-modal[data-state='open'],
+  .essencia-card.essencia-verse-modal[data-state='closed'] {
+    animation: none;
   }
 }
 

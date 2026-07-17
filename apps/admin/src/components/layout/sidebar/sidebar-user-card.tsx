@@ -8,6 +8,10 @@ const ROLE_LABELS: Record<UserRole, string> = {
   financial_manager: 'Tesouraria',
   super_admin: 'Super admin',
   user_music: 'Mídia',
+  content_admin_louvor: 'Admin de Louvor',
+  louvor_vocal: 'Louvor — Vocal',
+  louvor_back_vocal: 'Louvor — Back vocal',
+  louvor_instrumental: 'Louvor — Instrumental',
 }
 
 const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
@@ -15,6 +19,10 @@ const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   financial_manager: 'Acesso ao módulo financeiro.',
   super_admin: 'Acesso total ao sistema.',
   user_music: 'Acesso só à escala de Mídia (Projeção/Stories).',
+  content_admin_louvor: 'Acesso só à gestão da escala de Louvor.',
+  louvor_vocal: 'Acesso só à própria escala de Louvor.',
+  louvor_back_vocal: 'Acesso só à própria escala de Louvor.',
+  louvor_instrumental: 'Acesso só à própria escala de Louvor.',
 }
 
 /**

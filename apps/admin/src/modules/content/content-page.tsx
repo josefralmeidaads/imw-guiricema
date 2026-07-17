@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '../../components/breadcrumbs'
 import { AgendaSection } from './components/agenda-section'
+import { BibleVersionSection } from './components/bible-version-section'
 import { CarouselSection } from './components/carousel-section'
 import { CommentModerationSection } from './components/comment-moderation-section'
 import { ContactMessagesSection } from './components/contact-messages-section'
@@ -9,6 +10,7 @@ import { GceuSection } from './components/gceu-section'
 import { MinistriesSection } from './components/ministries-section'
 import { NoticiasSection } from './components/news-section'
 import { PostFormSheet } from './components/post-form-sheet'
+import { useBibleVersionSetting } from './hooks/use-bible-version-setting'
 import { useCarouselImages } from './hooks/use-carousel-images'
 import { useDevotionals } from './hooks/use-devotionals'
 import { useFeaturedSlides } from './hooks/use-featured-slides'
@@ -54,6 +56,10 @@ import { usePosts } from './hooks/use-posts'
  * `GceuSection` (ver specs/site-v2-content-expansion.md, Fase 5b) —
  * cadastro próprio das cartas Gceu (Word/PDF), com envio por WhatsApp
  * (canal alternativo, whatsapp-web.js). Sem relação com posts/carousel.
+ *
+ * `BibleVersionSection` (ver specs/devocional-versiculo-do-dia.md) — config
+ * global de 1 linha (não uma lista), versão da Bíblia usada pelo card
+ * "Devocional do dia" do site quando não há devocional cadastrado.
  */
 export function ContentPage() {
   const posts = usePosts()
@@ -61,6 +67,7 @@ export function ContentPage() {
   const ministries = useMinistries()
   const featuredSlides = useFeaturedSlides()
   const devotionals = useDevotionals()
+  const bibleVersionSetting = useBibleVersionSetting()
   const gceuLetters = useGceuLetters()
 
   return (
@@ -79,6 +86,7 @@ export function ContentPage() {
       <CarouselSection carousel={carousel} posts={posts} />
       <MinistriesSection ministries={ministries} />
       <DevotionalsSection devotionals={devotionals} />
+      <BibleVersionSection bibleVersionSetting={bibleVersionSetting} />
       <GceuSection gceuLetters={gceuLetters} />
       <CommentModerationSection posts={posts} />
       <ContactMessagesSection />

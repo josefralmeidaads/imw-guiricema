@@ -16,6 +16,8 @@ import { FeaturedSlideEntity } from './entities/featured-slide.entity'
 import { FinancialAuditLogEntity } from './entities/financial-audit-log.entity'
 import { GceuLetterEntity } from './entities/gceu-letter.entity'
 import { ImportJobEntity } from './entities/import-job.entity'
+import { LouvorPersonCapabilityEntity } from './entities/louvor-person-capability.entity'
+import { LouvorScheduleAssignmentEntity } from './entities/louvor-schedule-assignment.entity'
 import { MinistryEntity } from './entities/ministry.entity'
 import { MonthlyReportEntity } from './entities/monthly-report.entity'
 import { PasswordResetTokenEntity } from './entities/password-reset-token.entity'
@@ -26,6 +28,7 @@ import { RefreshTokenEntity } from './entities/refresh-token.entity'
 import { ScheduleAssignmentEntity } from './entities/schedule-assignment.entity'
 import { SchedulePersonCapabilityEntity } from './entities/schedule-person-capability.entity'
 import { ServiceExpenseEntity } from './entities/service-expense.entity'
+import { SiteSettingsEntity } from './entities/site-settings.entity'
 import { TitheEntryEntity } from './entities/tithe-entry.entity'
 import { UserEntity } from './entities/user.entity'
 import { WebauthnCredentialEntity } from './entities/webauthn-credential.entity'
@@ -59,6 +62,8 @@ import { CreateFeaturedSlideTable1700000000021 } from './migrations/170000000002
 import { CreateDevotionalTable1700000000022 } from './migrations/1700000000022-CreateDevotionalTable'
 import { CreateGceuLetterTable1700000000023 } from './migrations/1700000000023-CreateGceuLetterTable'
 import { AddIconToFeaturedSlide1700000000024 } from './migrations/1700000000024-AddIconToFeaturedSlide'
+import { CreateSiteSettingsTable1700000000025 } from './migrations/1700000000025-CreateSiteSettingsTable'
+import { CreateLouvorScheduleTables1700000000026 } from './migrations/1700000000026-CreateLouvorScheduleTables'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -109,6 +114,9 @@ export const AppDataSource = new DataSource({
     FeaturedSlideEntity,
     DevotionalEntity,
     GceuLetterEntity,
+    SiteSettingsEntity,
+    LouvorScheduleAssignmentEntity,
+    LouvorPersonCapabilityEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -136,5 +144,7 @@ export const AppDataSource = new DataSource({
     CreateDevotionalTable1700000000022,
     CreateGceuLetterTable1700000000023,
     AddIconToFeaturedSlide1700000000024,
+    CreateSiteSettingsTable1700000000025,
+    CreateLouvorScheduleTables1700000000026,
   ],
 })

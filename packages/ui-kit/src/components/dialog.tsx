@@ -38,12 +38,20 @@ export const DialogOverlay = forwardRef<
 ))
 DialogOverlay.displayName = 'DialogOverlay'
 
+export interface DialogContentProps extends ComponentPropsWithoutRef<
+  typeof DialogPrimitive.Content
+> {
+  /** Classe extra só pro overlay (ex.: `backdrop-blur-md`) — opcional, não
+   *  muda o overlay padrão (`bg-ink/40`) de quem não passar nada. */
+  overlayClassName?: string
+}
+
 export const DialogContent = forwardRef<
   ElementRef<typeof DialogPrimitive.Content>,
-  ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  DialogContentProps
+>(({ className, overlayClassName, children, ...props }, ref) => (
   <DialogPortal>
-    <DialogOverlay />
+    <DialogOverlay className={overlayClassName} />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(

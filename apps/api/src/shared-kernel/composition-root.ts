@@ -57,6 +57,14 @@ import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.rou
 import { registerPasswordResetRoutes } from '../modules/auth/presentation/routes/password-reset.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
 import { registerWebauthnRoutes } from '../modules/auth/presentation/routes/webauthn.routes'
+import { GetBibleVersionSettingUseCase } from '../modules/bible-verse/application/use-cases/get-bible-version-setting.use-case'
+import { GetDailyVerseUseCase } from '../modules/bible-verse/application/use-cases/get-daily-verse.use-case'
+import { UpdateBibleVersionSettingUseCase } from '../modules/bible-verse/application/use-cases/update-bible-version-setting.use-case'
+import { ABibliaDigitalProvider } from '../modules/bible-verse/infrastructure/providers/a-biblia-digital.provider'
+import { RedisDailyVerseCacheAdapter } from '../modules/bible-verse/infrastructure/redis/redis-daily-verse-cache.adapter'
+import { SiteSettingsTypeOrmRepository } from '../modules/bible-verse/infrastructure/typeorm'
+import { BibleVerseController } from '../modules/bible-verse/presentation/controllers/bible-verse.controller'
+import { registerBibleVerseRoutes } from '../modules/bible-verse/presentation/routes/bible-verse.routes'
 import { CreateContactMessageUseCase } from '../modules/contact/application/use-cases/create-contact-message.use-case'
 import { ListContactMessagesUseCase } from '../modules/contact/application/use-cases/list-contact-messages.use-case'
 import { MarkContactMessageReadUseCase } from '../modules/contact/application/use-cases/mark-contact-message-read.use-case'
@@ -91,26 +99,42 @@ import { CommentController } from '../modules/engagement/presentation/controller
 import { CommentModerationController } from '../modules/engagement/presentation/controllers/comment-moderation.controller'
 import { LikeController } from '../modules/engagement/presentation/controllers/like.controller'
 import { registerEngagementRoutes } from '../modules/engagement/presentation/routes/engagement.routes'
+import { CreateLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-louvor-schedule-assignment.use-case'
 import { CreateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-schedule-assignment.use-case'
+import { DeleteLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-louvor-schedule-assignment.use-case'
 import { DeleteScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-schedule-assignment.use-case'
+import { ExportLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-louvor-schedule-assignments.use-case'
 import { ExportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-schedule-assignments.use-case'
+import { GenerateMonthlyLouvorScheduleUseCase } from '../modules/escalacoes/application/use-cases/generate-monthly-louvor-schedule.use-case'
 import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/application/use-cases/generate-monthly-schedule.use-case'
+import { ImportLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-louvor-schedule-assignments.use-case'
 import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
+import { ListEligibleLouvorUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-louvor-users.use-case'
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
+import { ListLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-louvor-schedule-assignments.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
 import { NotifyFullScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-schedule-whatsapp.use-case'
+import { NotifyLouvorScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-louvor-schedule-whatsapp.use-case'
 import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
+import { UpdateLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-louvor-schedule-assignment.use-case'
 import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
+import { LouvorSchedulePdfRenderer } from '../modules/escalacoes/infrastructure/export/louvor-schedule-pdf-renderer'
 import { SchedulePdfRenderer } from '../modules/escalacoes/infrastructure/export/schedule-pdf-renderer'
 import { LocalPdfStorageAdapter } from '../modules/escalacoes/infrastructure/storage/local-pdf-storage.adapter'
 import {
+  LouvorPersonCapabilityTypeOrmRepository,
+  LouvorScheduleAssignmentTypeOrmRepository,
+  LouvorUserDirectoryTypeOrmAdapter,
   ScheduleAssignmentTypeOrmRepository,
   SchedulePersonCapabilityTypeOrmRepository,
   UserDirectoryTypeOrmAdapter,
 } from '../modules/escalacoes/infrastructure/typeorm'
 import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
+import { LouvorExportController } from '../modules/escalacoes/presentation/controllers/louvor-export.controller'
+import { LouvorScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/louvor-schedule-assignment.controller'
 import { ScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/schedule-assignment.controller'
 import { registerEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/escalacoes.routes'
+import { registerLouvorEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/louvor-escalacoes.routes'
 import { CreateFeaturedSlideUseCase } from '../modules/featured-slides/application/use-cases/create-featured-slide.use-case'
 import { DeleteFeaturedSlideUseCase } from '../modules/featured-slides/application/use-cases/delete-featured-slide.use-case'
 import { ListFeaturedSlidesUseCase } from '../modules/featured-slides/application/use-cases/list-featured-slides.use-case'
@@ -208,6 +232,7 @@ import {
 import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
 import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
 import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
+import { registerWhatsAppWebLouvorRoutes } from '../modules/whatsapp-web-louvor/presentation/routes/whatsapp-web-louvor.routes'
 import { ContentAdminDirectoryTypeOrmAdapter } from './infrastructure/content-admin-directory.typeorm-adapter'
 import { NodemailerSmtpAdapter } from './infrastructure/nodemailer-smtp.adapter'
 import { TwilioWhatsAppAdapter } from './infrastructure/twilio-whatsapp.adapter'
@@ -490,6 +515,28 @@ export function registerRoutes(
     new GetContentFreshnessUseCase(contentFreshnessRepository),
   )
   registerContentFreshnessRoutes(app, contentFreshnessController)
+
+  // bible-verse — "Versículo do dia" do card Devocional do dia (ver
+  // specs/devocional-versiculo-do-dia.md). GET /bible-verse/daily é
+  // público; a versão da Bíblia usada é uma config global de 1 linha
+  // (SiteSettingsTypeOrmRepository), editável só por content_admin/
+  // super_admin. Cache Redis de 24h por versão evita bater no limite
+  // gratuito da API externa (A Bíblia Digital) a cada visitante.
+  const siteSettingsRepository = new SiteSettingsTypeOrmRepository(dataSource)
+  const bibleVerseProvider = new ABibliaDigitalProvider(
+    process.env.BIBLE_API_TOKEN,
+  )
+  const dailyVerseCache = new RedisDailyVerseCacheAdapter(redis)
+  const bibleVerseController = new BibleVerseController(
+    new GetDailyVerseUseCase(
+      siteSettingsRepository,
+      bibleVerseProvider,
+      dailyVerseCache,
+    ),
+    new GetBibleVersionSettingUseCase(siteSettingsRepository),
+    new UpdateBibleVersionSettingUseCase(siteSettingsRepository),
+  )
+  registerBibleVerseRoutes(app, tokenService, bibleVerseController)
 
   // engagement — curtidas/comentários públicos de post (ver
   // specs/post-engagement.md). Módulo separado de posts-events pelo MESMO
@@ -900,6 +947,124 @@ export function registerRoutes(
     whatsAppWebStatusController,
     whatsAppWebClient,
     whatsAppWebStatusBroadcaster,
+  )
+
+  // escalacoes-louvor — submenu Escalações > Louvor (ver
+  // specs/escalacoes-louvor-rodizio.md). Aditivo: nenhuma linha do bloco
+  // `escalacoes` (Mídia) acima foi alterada. Leitura aceita
+  // content_admin_louvor/super_admin/louvor_vocal/louvor_back_vocal/
+  // louvor_instrumental; escrita só content_admin_louvor/super_admin —
+  // `content_admin` (Mídia) nunca tem acesso aqui. Sessão do canal
+  // alternativo (whatsapp-web.js) é uma SEGUNDA instância TOTALMENTE
+  // SEPARADA da de Mídia (WHATSAPP_WEB_LOUVOR_SESSION_DIR, client próprio,
+  // WS de status próprio) — nunca compartilha sessão/client com Mídia.
+  const louvorScheduleAssignmentRepository =
+    new LouvorScheduleAssignmentTypeOrmRepository(dataSource)
+  const louvorUserDirectoryPort = new LouvorUserDirectoryTypeOrmAdapter(
+    dataSource,
+  )
+  const louvorCapabilityRepository =
+    new LouvorPersonCapabilityTypeOrmRepository(dataSource)
+
+  const whatsAppWebLouvorSessionDir = path.resolve(
+    process.env.WHATSAPP_WEB_LOUVOR_SESSION_DIR ?? './.wwebjs_auth_louvor',
+  )
+  const whatsAppWebLouvorClient = new WhatsAppWebClientService(
+    whatsAppWebLouvorSessionDir,
+  )
+  const whatsAppWebLouvorStatusBroadcaster = new WhatsAppWebStatusBroadcaster()
+  for (const event of [
+    'qr',
+    'ready',
+    'disconnected',
+    'auth_failure',
+  ] as const) {
+    whatsAppWebLouvorClient.on(event, () => {
+      whatsAppWebLouvorStatusBroadcaster.broadcast(
+        whatsAppWebLouvorClient.getSnapshot(),
+      )
+    })
+  }
+  whatsAppWebLouvorClient.start()
+
+  const whatsAppWebLouvorSender = new WhatsAppWebJsAdapter(
+    whatsAppWebLouvorClient,
+  )
+  const whatsAppWebLouvorGroupSender = new WhatsAppWebGroupSenderAdapter(
+    whatsAppWebLouvorClient,
+  )
+  const whatsAppWebLouvorStatusController = new WhatsAppWebStatusController(
+    whatsAppWebLouvorClient,
+    whatsAppWebLouvorStatusBroadcaster,
+    whatsAppWebLouvorGroupSender,
+  )
+
+  const louvorScheduleAssignmentController =
+    new LouvorScheduleAssignmentController(
+      new CreateLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new UpdateLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new DeleteLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new ListLouvorScheduleAssignmentsUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+      ),
+      new GenerateMonthlyLouvorScheduleUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        louvorCapabilityRepository,
+      ),
+      new ListEligibleLouvorUsersUseCase(
+        louvorUserDirectoryPort,
+        louvorCapabilityRepository,
+      ),
+      new ImportLouvorScheduleAssignmentsUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+      ),
+      // Twilio -- MESMA instância `whatsAppSender` construída acima pro
+      // bloco `escalacoes` (Mídia), reaproveitada aqui (não é uma sessão
+      // whatsapp-web.js, é a integração oficial, genuinamente compartilhada
+      // entre os dois submenus).
+      new NotifyLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        new LouvorSchedulePdfRenderer(),
+        new LocalPdfStorageAdapter(),
+        whatsAppSender,
+      ),
+      // Canal alternativo -- sessão PRÓPRIA de Louvor
+      // (whatsAppWebLouvorSender), nunca a de Mídia.
+      new NotifyLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        new LouvorSchedulePdfRenderer(),
+        new LocalPdfStorageAdapter(),
+        whatsAppWebLouvorSender,
+      ),
+    )
+  const louvorExportController = new LouvorExportController(
+    new ExportLouvorScheduleAssignmentsUseCase(
+      louvorScheduleAssignmentRepository,
+    ),
+  )
+  registerLouvorEscalacoesRoutes(
+    app,
+    tokenService,
+    louvorScheduleAssignmentController,
+    louvorExportController,
+  )
+  registerWhatsAppWebLouvorRoutes(
+    app,
+    tokenService,
+    whatsAppWebLouvorStatusController,
+    whatsAppWebLouvorClient,
+    whatsAppWebLouvorStatusBroadcaster,
   )
 
   // gceu — cartas cadastradas pelo admin (Word/PDF), disponíveis pra

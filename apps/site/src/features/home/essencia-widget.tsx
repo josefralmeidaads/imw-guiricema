@@ -1,4 +1,6 @@
+import type { DailyVerseResponseDto } from '@imw/shared'
 import {
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -30,6 +32,10 @@ import type {
   GceuLetterResponse,
   PostResponse,
 } from '../../types/api'
+
+/** Acima do quê o versículo passa a truncar no card e ganhar expansão em
+ *  modal (ver specs/devocional-versiculo-do-dia.md). */
+const VERSE_EXPAND_THRESHOLD = 180
 
 type ResourceStatus = 'loading' | 'error' | 'empty' | 'success'
 
@@ -86,6 +92,47 @@ async function fetchRandomDevotional(): Promise<DevotionalResponse | null> {
   }
 }
 
+interface VersiculoDoDia {
+  reference: string
+  text: string
+  message: string | null
+  version: string | null
+}
+
+/** `GET /bible-verse/daily` nunca falha pro visitante (o backend já cai no
+ *  fallback estático em NTLH sozinho, ver GetDailyVerseUseCase) — por isso
+ *  este helper não tem tratamento de "vazio", só o de erro genérico já
+ *  coberto por `useSingleResource`. */
+async function fetchDailyVerse(): Promise<DailyVerseResponseDto> {
+  const { data } =
+    await apiClient.get<DailyVerseResponseDto>('/bible-verse/daily')
+  return data
+}
+
+/** Devocional cadastrado manualmente tem prioridade sobre o versículo da
+ *  API externa — sem nenhum cadastrado, cai no versículo do dia (que por
+ *  sua vez já tem o próprio fallback estático interno). Resultado nunca é
+ *  `null`: o card "Devocional do dia" nunca mais mostra estado vazio. */
+async function fetchVersiculoDoDia(): Promise<VersiculoDoDia> {
+  const devotional = await fetchRandomDevotional()
+  if (devotional) {
+    return {
+      reference: devotional.verseReference,
+      text: devotional.verseText,
+      message: devotional.message,
+      version: null,
+    }
+  }
+
+  const verse = await fetchDailyVerse()
+  return {
+    reference: verse.reference,
+    text: verse.text,
+    message: null,
+    version: verse.version,
+  }
+}
+
 async function fetchGceuLetters(): Promise<GceuLetterResponse[]> {
   const { data } = await apiClient.get<GceuLetterResponse[]>('/gceu/letters')
   return data
@@ -106,11 +153,13 @@ async function fetchEventGallery(): Promise<EventGalleryResponse> {
 function EssenciaCard({
   icon: Icon,
   title,
+  eyebrow = 'Nossa essência',
   delayMs,
   children,
 }: {
   icon: typeof BookOpenText
   title: string
+  eyebrow?: string
   delayMs: number
   children: React.ReactNode
 }) {
@@ -122,7 +171,7 @@ function EssenciaCard({
         <div className="essencia-icon" aria-hidden="true">
           <Icon strokeWidth={1.7} />
         </div>
-        <span className="eyebrow">Nossa essência</span>
+        <span className="eyebrow">{eyebrow}</span>
         <h3 className="text-ink">{title}</h3>
         {children}
       </article>
@@ -130,15 +179,26 @@ function EssenciaCard({
   )
 }
 
-/** Card "Mensagens" — versículo/reflexão sorteados aleatoriamente (ver
- *  specs/site-v2-content-expansion.md, Fase 5a: backend/admin já existiam,
- *  a montagem visual no site ficou pra esta fase, junto com os outros
- *  cards do mini-widget). */
-function MensagensCard({ delayMs }: { delayMs: number }) {
-  const { status, data } = useSingleResource(fetchRandomDevotional)
+/** Card "Devocional do dia" (eyebrow "Versículo do dia") — devocional
+ *  cadastrado manualmente ou, na ausência de um, versículo buscado de uma
+ *  API bíblica externa com fallback estático (ver
+ *  specs/devocional-versiculo-do-dia.md; substitui o antigo card
+ *  "Mensagens" de specs/site-v2-content-expansion.md, Fase 5a). Nunca mais
+ *  fica vazio — sempre há um versículo. Versículo longo demais pro card
+ *  trunca e expande num modal ao clicar (mesma estilização visual do card,
+ *  fundo desfocado). */
+function VersiculoDoDiaCard({ delayMs }: { delayMs: number }) {
+  const { status, data } = useSingleResource(fetchVersiculoDoDia)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const isLong = data !== null && data.text.length > VERSE_EXPAND_THRESHOLD
 
   return (
-    <EssenciaCard icon={BookOpenText} title="Mensagens" delayMs={delayMs}>
+    <EssenciaCard
+      icon={BookOpenText}
+      title="Devocional do dia"
+      eyebrow="Versículo do dia"
+      delayMs={delayMs}
+    >
       {status === 'loading' && (
         <div className="flex flex-col gap-2">
           <Skeleton className="h-4 w-2/3" />
@@ -148,22 +208,55 @@ function MensagensCard({ delayMs }: { delayMs: number }) {
       )}
       {status === 'error' && (
         <p className="text-sm" style={{ color: 'var(--muted)' }}>
-          Não foi possível carregar a mensagem de hoje.
+          Não foi possível carregar o versículo de hoje.
         </p>
       )}
-      {status === 'empty' && (
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>
-          Nenhuma mensagem cadastrada ainda.
-        </p>
-      )}
-      {status === 'success' && data && (
+      {status === 'success' && data && !isLong && (
         <>
           <blockquote className="essencia-quote">
-            &ldquo;{data.verseText}&rdquo;
+            &ldquo;{data.text}&rdquo;
           </blockquote>
-          <p className="font-semibold text-ink">{data.verseReference}</p>
-          <p>{data.message}</p>
+          <p className="font-semibold text-ink">{data.reference}</p>
+          {data.message ? <p>{data.message}</p> : null}
         </>
+      )}
+      {status === 'success' && data && isLong && (
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogTrigger asChild>
+            <button
+              type="button"
+              className="flex flex-col gap-2 text-left"
+              aria-label={`Ler ${data.reference} na íntegra`}
+            >
+              <blockquote className="essencia-quote line-clamp-3">
+                &ldquo;{data.text}&rdquo;
+              </blockquote>
+              <p className="font-semibold text-ink">{data.reference}</p>
+              <span className="text-xs" style={{ color: 'var(--muted)' }}>
+                Clique para ler na íntegra
+              </span>
+            </button>
+          </DialogTrigger>
+          <DialogContent
+            overlayClassName="backdrop-blur-md"
+            className={cn(
+              'essencia-card essencia-verse-modal',
+              'max-w-md rounded-none border-0 bg-transparent shadow-none',
+            )}
+          >
+            <DialogTitle className="sr-only">{data.reference}</DialogTitle>
+            <blockquote className="essencia-quote">
+              &ldquo;{data.text}&rdquo;
+            </blockquote>
+            <p className="font-semibold text-ink">{data.reference}</p>
+            {data.message ? <p>{data.message}</p> : null}
+            {data.version ? (
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                Versão: {data.version.toUpperCase()}
+              </p>
+            ) : null}
+          </DialogContent>
+        </Dialog>
       )}
     </EssenciaCard>
   )
@@ -371,9 +464,10 @@ function GaleriaDoEventoCard({ delayMs }: { delayMs: number }) {
 }
 
 /**
- * Mini-widget da seção "Nossa essência" — 4 cards com dado real (Mensagens/
- * Cartas Gceu/Agenda hoje/Galeria do evento), ver
- * specs/site-v2-content-expansion.md, Fases 5a-5d.
+ * Mini-widget da seção "Nossa essência" — 4 cards com dado real (Devocional
+ * do dia/Cartas Gceu/Agenda hoje/Galeria do evento), ver
+ * specs/site-v2-content-expansion.md, Fases 5a-5d, e
+ * specs/devocional-versiculo-do-dia.md (renomeação + versículo por API).
  *
  * Renderizado como sua própria `<section>` logo após `Sobre` (não dentro
  * dela) — mantém `sobre.tsx` sem alteração (evita reabrir e arriscar o
@@ -384,7 +478,7 @@ export function EssenciaWidget() {
     <section className="section" style={{ paddingTop: 0 }}>
       <div className="container">
         <div className="essencia-widget">
-          <MensagensCard delayMs={0} />
+          <VersiculoDoDiaCard delayMs={0} />
           <CartasGceuCard delayMs={80} />
           <AgendaHojeCard delayMs={160} />
           <GaleriaDoEventoCard delayMs={240} />
