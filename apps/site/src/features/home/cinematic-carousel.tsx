@@ -1,3 +1,4 @@
+import type { FeaturedSlideIcon } from '@imw/shared'
 import { EmptyState, ErrorFallback, Skeleton } from '@imw/ui-kit'
 import { ChevronLeft, ChevronRight, Clapperboard } from 'lucide-react'
 import type {
@@ -12,6 +13,7 @@ import { useApiResource } from '../../hooks/use-api-resource'
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { useTiltCard } from '../../hooks/use-tilt-card'
 import { apiClient } from '../../lib/api-client'
+import { FEATURED_SLIDE_ICON_COMPONENTS } from '../../lib/featured-slide-icons'
 import type { FeaturedSlideResponse } from '../../types/api'
 
 async function fetchFeaturedSlides(): Promise<FeaturedSlideResponse[]> {
@@ -32,9 +34,11 @@ const SWIPE_THRESHOLD_PX = 45
 function SlideMedia({
   imageUrl,
   alt,
+  icon,
 }: {
   imageUrl: string | null
   alt: string
+  icon: FeaturedSlideIcon
 }) {
   if (imageUrl) {
     return (
@@ -43,12 +47,13 @@ function SlideMedia({
       </div>
     )
   }
+  const Icon = FEATURED_SLIDE_ICON_COMPONENTS[icon]
   return (
     <div
       className="carousel-slide-media relative flex items-center justify-center bg-[radial-gradient(circle_at_30%_20%,rgba(124,183,255,.35),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(247,201,107,.28),transparent_50%),linear-gradient(160deg,#0b1326,#050914)]"
       aria-hidden="true"
     >
-      <Clapperboard className="h-28 w-28 text-white/10" strokeWidth={1} />
+      <Icon className="h-28 w-28 text-white/10" strokeWidth={1} />
     </div>
   )
 }
@@ -260,7 +265,11 @@ export function CinematicCarousel() {
                     className={`carousel-slide ${index === activeIndex ? 'active' : ''}`}
                     aria-hidden={index !== activeIndex}
                   >
-                    <SlideMedia imageUrl={slide.imageUrl} alt={slide.title} />
+                    <SlideMedia
+                      imageUrl={slide.imageUrl}
+                      alt={slide.title}
+                      icon={slide.icon}
+                    />
                     <div className="carousel-copy">
                       <span className="slide-kicker">{slide.eyebrow}</span>
                       <h3 className="text-ink">{slide.title}</h3>

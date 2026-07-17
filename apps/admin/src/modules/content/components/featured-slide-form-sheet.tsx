@@ -12,6 +12,11 @@ import {
   Input,
   Label,
   SectionCardHeader,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -25,6 +30,7 @@ import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { uploadImageRequest } from '../api'
+import { FEATURED_SLIDE_ICON_OPTIONS } from '../lib/featured-slide-icons'
 import { useContentUiStore } from '../store'
 import type { FeaturedSlideDto } from '../types'
 
@@ -41,6 +47,7 @@ function buildDefaultValues(
     description: slide?.description ?? '',
     imageUrl: slide?.imageUrl ?? null,
     tags: slide?.tags ?? [],
+    icon: slide?.icon ?? 'clapperboard',
     order: slide?.order ?? nextOrder,
     isActive: slide?.isActive ?? true,
   }
@@ -215,6 +222,30 @@ export function FeaturedSlideFormSheet({
                         return url
                       }}
                     />
+                  )}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="featured-slide-icon">
+                  Ícone (usado enquanto não houver imagem)
+                </Label>
+                <Controller
+                  control={control}
+                  name="icon"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="featured-slide-icon">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {FEATURED_SLIDE_ICON_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   )}
                 />
               </div>

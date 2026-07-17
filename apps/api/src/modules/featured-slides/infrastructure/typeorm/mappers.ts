@@ -11,6 +11,7 @@ export function toDomainFeaturedSlide(
     description: entity.description,
     imageUrl: entity.imageUrl,
     tags: entity.tags,
+    icon: entity.icon,
     order: entity.order,
     isActive: entity.isActive,
     createdAt: entity.createdAt,

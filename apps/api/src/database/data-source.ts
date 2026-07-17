@@ -58,6 +58,7 @@ import { AddEventCategoryToPost1700000000020 } from './migrations/1700000000020-
 import { CreateFeaturedSlideTable1700000000021 } from './migrations/1700000000021-CreateFeaturedSlideTable'
 import { CreateDevotionalTable1700000000022 } from './migrations/1700000000022-CreateDevotionalTable'
 import { CreateGceuLetterTable1700000000023 } from './migrations/1700000000023-CreateGceuLetterTable'
+import { AddIconToFeaturedSlide1700000000024 } from './migrations/1700000000024-AddIconToFeaturedSlide'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -134,5 +135,6 @@ export const AppDataSource = new DataSource({
     CreateFeaturedSlideTable1700000000021,
     CreateDevotionalTable1700000000022,
     CreateGceuLetterTable1700000000023,
+    AddIconToFeaturedSlide1700000000024,
   ],
 })

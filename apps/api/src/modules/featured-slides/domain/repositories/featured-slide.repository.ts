@@ -1,4 +1,7 @@
-import type { FeaturedSlide } from '../entities/featured-slide.entities'
+import type {
+  FeaturedSlide,
+  FeaturedSlideIcon,
+} from '../entities/featured-slide.entities'
 
 export interface CreateFeaturedSlideInput {
   eyebrow: string
@@ -6,6 +9,7 @@ export interface CreateFeaturedSlideInput {
   description: string
   imageUrl: string | null
   tags: string[]
+  icon: FeaturedSlideIcon
   order: number
   isActive: boolean
 }

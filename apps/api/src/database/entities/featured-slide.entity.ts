@@ -6,6 +6,18 @@ import {
   UpdateDateColumn,
 } from 'typeorm'
 
+export type FeaturedSlideIcon =
+  | 'clapperboard'
+  | 'music'
+  | 'camera'
+  | 'heart'
+  | 'users'
+  | 'book-open'
+  | 'sparkles'
+  | 'star'
+  | 'mic'
+  | 'church'
+
 @Entity('featured_slide')
 export class FeaturedSlideEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -25,6 +37,9 @@ export class FeaturedSlideEntity {
 
   @Column({ type: 'jsonb', default: [] })
   tags!: string[]
+
+  @Column({ type: 'varchar', default: 'clapperboard' })
+  icon!: FeaturedSlideIcon
 
   @Column({ name: 'order', type: 'int' })
   order!: number

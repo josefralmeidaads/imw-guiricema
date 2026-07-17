@@ -1,5 +1,6 @@
 import type {
   ContentFreshnessResponseDto,
+  FeaturedSlideIcon,
   MinistryIcon,
   PostCommentStatus,
   PostEventCategory,
@@ -62,6 +63,7 @@ export interface FeaturedSlideResponse {
   title: string
   description: string
   imageUrl: string | null
+  icon: FeaturedSlideIcon
   tags: string[]
   order: number
   isActive: boolean

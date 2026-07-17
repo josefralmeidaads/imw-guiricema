@@ -1,4 +1,5 @@
 import type {
+  FeaturedSlideIcon,
   GceuLetterFileFormat,
   MinistryIcon,
   PostCommentStatus,
@@ -70,6 +71,7 @@ export interface FeaturedSlideDto {
   description: string
   imageUrl: string | null
   tags: string[]
+  icon: FeaturedSlideIcon
   order: number
   isActive: boolean
   createdAt: string

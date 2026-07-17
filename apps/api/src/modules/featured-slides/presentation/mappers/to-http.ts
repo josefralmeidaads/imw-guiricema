@@ -8,6 +8,7 @@ export function featuredSlideToHttp(slide: FeaturedSlide) {
     description: slide.description,
     imageUrl: slide.imageUrl,
     tags: slide.tags,
+    icon: slide.icon,
     order: slide.order,
     isActive: slide.isActive,
     createdAt: slide.createdAt,

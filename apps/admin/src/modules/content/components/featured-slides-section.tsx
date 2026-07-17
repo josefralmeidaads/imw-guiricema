@@ -18,6 +18,7 @@ import {
 import { Clapperboard, Pencil, Plus, Trash2 } from 'lucide-react'
 
 import type { UseFeaturedSlidesResult } from '../hooks/use-featured-slides'
+import { FEATURED_SLIDE_ICON_COMPONENTS } from '../lib/featured-slide-icons'
 import { useContentUiStore } from '../store'
 import { FeaturedSlideFormSheet } from './featured-slide-form-sheet'
 
@@ -130,80 +131,98 @@ export function FeaturedSlidesSection({
           />
         ) : (
           <div className="flex flex-col gap-2.5 p-4">
-            {featuredSlides.featuredSlides.map((slide) => (
-              <div
-                key={slide.id}
-                className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm sm:flex-row sm:items-center"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  {slide.imageUrl ? (
-                    <img
-                      src={slide.imageUrl}
-                      alt=""
-                      className="h-11 w-16 flex-shrink-0 rounded-md object-cover"
-                    />
-                  ) : (
-                    <div className="h-11 w-16 flex-shrink-0 rounded-md bg-gradient-to-br from-info/50 to-ink/40" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">
-                      {slide.title}
-                    </p>
-                    <p className="truncate text-xs text-muted">
-                      {slide.eyebrow} · {slide.isActive ? 'ativo' : 'inativo'}
-                    </p>
-                    {slide.tags.length > 0 ? (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {slide.tags.map((tag) => (
-                          <Badge key={tag} variant="neutral">
-                            {tag}
-                          </Badge>
-                        ))}
+            {featuredSlides.featuredSlides.map((slide) => {
+              const SlideIcon = FEATURED_SLIDE_ICON_COMPONENTS[slide.icon]
+              return (
+                <div
+                  key={slide.id}
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm sm:flex-row sm:items-center"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    {slide.imageUrl ? (
+                      <img
+                        src={slide.imageUrl}
+                        alt=""
+                        className="h-11 w-16 flex-shrink-0 rounded-md object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-16 flex-shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-info/50 to-ink/40">
+                        <SlideIcon
+                          size={18}
+                          strokeWidth={1.75}
+                          className="text-surface"
+                          aria-hidden="true"
+                        />
                       </div>
-                    ) : null}
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">
+                        {slide.title}
+                      </p>
+                      <p className="truncate text-xs text-muted">
+                        {slide.eyebrow} · {slide.isActive ? 'ativo' : 'inativo'}
+                      </p>
+                      {slide.tags.length > 0 ? (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {slide.tags.map((tag) => (
+                            <Badge key={tag} variant="neutral">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 sm:border-t-0 sm:pt-0">
-                  <label className="flex items-center gap-1.5 text-xs text-muted">
-                    <Checkbox
-                      checked={slide.isActive}
-                      onCheckedChange={() =>
-                        void featuredSlides.toggleFeaturedSlideActive(slide)
-                      }
-                      aria-label={
-                        slide.isActive
-                          ? `Desativar ${slide.title}`
-                          : `Ativar ${slide.title}`
-                      }
-                    />
-                    Ativo
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => openEditFeaturedSlide(slide)}
-                      aria-label={`Editar ${slide.title}`}
-                      className={ICON_BUTTON_CLASS}
-                    >
-                      <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="icon"
-                      onClick={() => requestDeleteFeaturedSlide(slide)}
-                      aria-label={`Excluir ${slide.title}`}
-                      className={ICON_BUTTON_CLASS}
-                    >
-                      <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                    </Button>
+                  <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 sm:border-t-0 sm:pt-0">
+                    <label className="flex items-center gap-1.5 text-xs text-muted">
+                      <Checkbox
+                        checked={slide.isActive}
+                        onCheckedChange={() =>
+                          void featuredSlides.toggleFeaturedSlideActive(slide)
+                        }
+                        aria-label={
+                          slide.isActive
+                            ? `Desativar ${slide.title}`
+                            : `Ativar ${slide.title}`
+                        }
+                      />
+                      Ativo
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => openEditFeaturedSlide(slide)}
+                        aria-label={`Editar ${slide.title}`}
+                        className={ICON_BUTTON_CLASS}
+                      >
+                        <Pencil
+                          size={16}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => requestDeleteFeaturedSlide(slide)}
+                        aria-label={`Excluir ${slide.title}`}
+                        className={ICON_BUTTON_CLASS}
+                      >
+                        <Trash2
+                          size={16}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </Card>
