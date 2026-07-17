@@ -35,3 +35,15 @@ export function carouselImageToHttp(image: CarouselImage) {
     updatedAt: image.updatedAt,
   }
 }
+
+/** Card "Galeria do evento" (ver GetEventGalleryUseCase, Fase 5d) —
+ *  `event: null` quando nenhum evento tem foto vinculada ainda. */
+export function eventGalleryToHttp(result: {
+  event: Post | null
+  images: CarouselImage[]
+}) {
+  return {
+    event: result.event ? postToHttp(result.event) : null,
+    images: result.images.map(carouselImageToHttp),
+  }
+}

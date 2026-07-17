@@ -114,6 +114,18 @@ export interface CarouselImageResponse {
   createdAt: string
 }
 
+/**
+ * Shape da resposta HTTP pública de `GET /event-gallery`, espelhando
+ * `eventGalleryToHttp` (`apps/api/src/modules/posts-events/presentation/
+ * mappers/to-http.ts`). Alimenta o card "Galeria do evento" do mini-widget
+ * — ver specs/site-v2-content-expansion.md, Fase 5d. `event: null` quando
+ * nenhum evento realizado tem foto vinculada ainda.
+ */
+export interface EventGalleryResponse {
+  event: PostResponse | null
+  images: CarouselImageResponse[]
+}
+
 /** Shape da resposta HTTP pública de `/content/freshness` — validada por `contentFreshnessResponseSchema` em `@imw/shared`. */
 export type ContentFreshnessResponse = ContentFreshnessResponseDto
 

@@ -23,6 +23,7 @@ import { createAuthenticate } from '../../../../shared-kernel/http/middlewares/a
 import { requireRole } from '../../../../shared-kernel/http/middlewares/require-role'
 import type { TokenService } from '../../../auth/domain/services/token.service'
 import type { CarouselImageController } from '../controllers/carousel-image.controller'
+import type { EventGalleryController } from '../controllers/event-gallery.controller'
 import type { PostController } from '../controllers/post.controller'
 
 const idParamSchema = z.object({ id: z.string().uuid() })
@@ -50,6 +51,7 @@ export function registerPostsEventsRoutes(
   tokenService: TokenService,
   postController: PostController,
   carouselImageController: CarouselImageController,
+  eventGalleryController: EventGalleryController,
 ): void {
   const adminPreHandler = [
     createAuthenticate(tokenService),
@@ -69,6 +71,9 @@ export function registerPostsEventsRoutes(
   )
   app.get('/carousel-images', (request, reply) =>
     carouselImageController.listPublic(request, reply),
+  )
+  app.get('/event-gallery', (request, reply) =>
+    eventGalleryController.get(request, reply),
   )
 
   // --- Admin (content_admin / super_admin) -------------------------------

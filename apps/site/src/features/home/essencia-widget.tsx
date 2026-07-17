@@ -1,10 +1,20 @@
-import { Skeleton } from '@imw/ui-kit'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Skeleton,
+} from '@imw/ui-kit'
 import { isAxiosError } from 'axios'
 import {
   BookOpenText,
   CalendarDays,
   Download,
   FileText,
+  Image as ImageIcon,
+  ImageOff,
   MailOpen,
   MapPin,
 } from 'lucide-react'
@@ -14,7 +24,9 @@ import { Reveal } from '../../components/reveal'
 import { useTiltCard } from '../../hooks/use-tilt-card'
 import { apiClient } from '../../lib/api-client'
 import type {
+  CarouselImageResponse,
   DevotionalResponse,
+  EventGalleryResponse,
   GceuLetterResponse,
   PostResponse,
 } from '../../types/api'
@@ -86,6 +98,11 @@ async function fetchTodayEvents(): Promise<PostResponse[]> {
   return data
 }
 
+async function fetchEventGallery(): Promise<EventGalleryResponse> {
+  const { data } = await apiClient.get<EventGalleryResponse>('/event-gallery')
+  return data
+}
+
 function EssenciaCard({
   icon: Icon,
   title,
@@ -101,10 +118,11 @@ function EssenciaCard({
 
   return (
     <Reveal delayMs={delayMs}>
-      <article ref={tiltRef} className="essencia-card glass tilt-card">
+      <article ref={tiltRef} className="essencia-card tilt-card">
         <div className="essencia-icon" aria-hidden="true">
-          <Icon size={22} strokeWidth={1.75} />
+          <Icon strokeWidth={1.7} />
         </div>
+        <span className="eyebrow">Nossa essência</span>
         <h3 className="text-ink">{title}</h3>
         {children}
       </article>
@@ -222,7 +240,7 @@ function AgendaHojeCard({ delayMs }: { delayMs: number }) {
         </p>
       )}
       {status === 'empty' && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
+        <div className="flex flex-col items-center gap-1 text-center">
           <MailOpen
             size={22}
             strokeWidth={1.75}
@@ -256,13 +274,106 @@ function AgendaHojeCard({ delayMs }: { delayMs: number }) {
   )
 }
 
+/** Card "Galeria do evento" — fotos do evento já realizado mais recente com
+ *  `CarouselImage.linkedPostId` preenchido (ver
+ *  specs/site-v2-content-expansion.md, Fase 5d: `GET /event-gallery`
+ *  escolhe esse evento no backend, o card só exibe). Tira do estado
+ *  "success" só quando existe evento com pelo menos uma foto ativa
+ *  vinculada — a checagem de `result.event` dentro do `? :` já estreita o
+ *  tipo do objeto devolvido pra `event: PostResponse` (não-nulo), evitando
+ *  `!` espalhado no JSX abaixo. Miniaturas abrem um `Dialog` com a galeria
+ *  completa (spec permite Dialog/Sheet em vez de rota própria pro volume
+ *  esperado). */
+function GaleriaDoEventoCard({ delayMs }: { delayMs: number }) {
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const { status, data } = useSingleResource<{
+    event: PostResponse
+    images: CarouselImageResponse[]
+  }>(async () => {
+    const result = await fetchEventGallery()
+    return result.event && result.images.length > 0
+      ? { event: result.event, images: result.images }
+      : null
+  })
+
+  return (
+    <EssenciaCard icon={ImageIcon} title="Galeria do evento" delayMs={delayMs}>
+      {status === 'loading' && (
+        <div className="flex gap-2">
+          <Skeleton className="h-14 w-14 rounded-xl" />
+          <Skeleton className="h-14 w-14 rounded-xl" />
+          <Skeleton className="h-14 w-14 rounded-xl" />
+          <Skeleton className="h-14 w-14 rounded-xl" />
+        </div>
+      )}
+      {status === 'error' && (
+        <p className="text-sm" style={{ color: 'var(--muted)' }}>
+          Não foi possível carregar a galeria do evento.
+        </p>
+      )}
+      {status === 'empty' && (
+        <div className="flex flex-col items-center gap-1 text-center">
+          <ImageOff
+            size={22}
+            strokeWidth={1.75}
+            style={{ color: 'var(--muted)' }}
+            aria-hidden="true"
+          />
+          <p className="text-sm" style={{ color: 'var(--muted)' }}>
+            Nenhuma foto de evento disponível ainda.
+          </p>
+        </div>
+      )}
+      {status === 'success' && data && (
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <p className="truncate font-semibold text-ink">{data.event.title}</p>
+          <DialogTrigger asChild>
+            <button
+              type="button"
+              className="essencia-gallery-strip"
+              aria-label={`Ver todas as fotos de ${data.event.title}`}
+            >
+              {data.images.slice(0, 4).map((image) => (
+                <img
+                  key={image.id}
+                  src={image.imageUrl}
+                  alt={image.caption ?? data.event.title}
+                  className="essencia-gallery-thumb"
+                  loading="lazy"
+                />
+              ))}
+            </button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{data.event.title}</DialogTitle>
+              <DialogDescription>
+                {data.images.length}{' '}
+                {data.images.length === 1 ? 'foto' : 'fotos'} deste evento.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {data.images.map((image) => (
+                <img
+                  key={image.id}
+                  src={image.imageUrl}
+                  alt={image.caption ?? data.event.title}
+                  className="h-28 w-full rounded-lg object-cover"
+                  loading="lazy"
+                />
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </EssenciaCard>
+  )
+}
+
 /**
- * Mini-widget da seção "Nossa essência" — 3 cards com dado real (Mensagens/
- * Cartas Gceu/Agenda hoje), ver specs/site-v2-content-expansion.md, Fase
- * 5c: "a montagem visual fica pra quando as peças são reunidas de uma vez
- * só". O 4º card do mockup original ("Galeria do evento") fica pra Fase
- * 5d — precisa da funcionalidade de fotos vinculadas a um evento
- * (`CarouselImage.linkedPostId`), que ainda não foi construída.
+ * Mini-widget da seção "Nossa essência" — 4 cards com dado real (Mensagens/
+ * Cartas Gceu/Agenda hoje/Galeria do evento), ver
+ * specs/site-v2-content-expansion.md, Fases 5a-5d.
  *
  * Renderizado como sua própria `<section>` logo após `Sobre` (não dentro
  * dela) — mantém `sobre.tsx` sem alteração (evita reabrir e arriscar o
@@ -276,6 +387,7 @@ export function EssenciaWidget() {
           <MensagensCard delayMs={0} />
           <CartasGceuCard delayMs={80} />
           <AgendaHojeCard delayMs={160} />
+          <GaleriaDoEventoCard delayMs={240} />
         </div>
       </div>
     </section>

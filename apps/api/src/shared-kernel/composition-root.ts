@@ -177,6 +177,7 @@ import { CreateCarouselImageUseCase } from '../modules/posts-events/application/
 import { CreatePostUseCase } from '../modules/posts-events/application/use-cases/create-post.use-case'
 import { DeleteCarouselImageUseCase } from '../modules/posts-events/application/use-cases/delete-carousel-image.use-case'
 import { DeletePostUseCase } from '../modules/posts-events/application/use-cases/delete-post.use-case'
+import { GetEventGalleryUseCase } from '../modules/posts-events/application/use-cases/get-event-gallery.use-case'
 import { GetPublishedPostUseCase } from '../modules/posts-events/application/use-cases/get-published-post.use-case'
 import { ListCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/list-carousel-images.use-case'
 import { ListPostsUseCase } from '../modules/posts-events/application/use-cases/list-posts.use-case'
@@ -190,6 +191,7 @@ import {
   PostTypeOrmRepository,
 } from '../modules/posts-events/infrastructure/typeorm'
 import { CarouselImageController } from '../modules/posts-events/presentation/controllers/carousel-image.controller'
+import { EventGalleryController } from '../modules/posts-events/presentation/controllers/event-gallery.controller'
 import { PostController } from '../modules/posts-events/presentation/controllers/post.controller'
 import { registerPostsEventsRoutes } from '../modules/posts-events/presentation/routes/posts-events.routes'
 import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
@@ -421,11 +423,15 @@ export function registerRoutes(
     new ReorderCarouselImagesUseCase(carouselImageRepository),
     new DeleteCarouselImageUseCase(carouselImageRepository),
   )
+  const eventGalleryController = new EventGalleryController(
+    new GetEventGalleryUseCase(postRepository, carouselImageRepository),
+  )
   registerPostsEventsRoutes(
     app,
     tokenService,
     postController,
     carouselImageController,
+    eventGalleryController,
   )
 
   // ministries — cadastro real dos ministérios da igreja, com rota pública
