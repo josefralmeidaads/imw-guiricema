@@ -49,8 +49,26 @@ todas as outras 7 versões continuam em abibliadigital.com.br (nada muda ali).
 
 **Verificação**: `pnpm typecheck`/`lint`/`test` em todos os 5 pacotes do monorepo — limpo, sem
 regressão (api 572/572 testes, +2 desde a rodada anterior: `bible-verse-provider.router.spec.ts`).
-Teste real de ponta a ponta contra a API do BIBLIAAPI **não foi possível nesta sessão** (sem `BIBLIAAPI_TOKEN`
-real) — pendente de o usuário criar a conta/chave e validar manualmente.
+
+## Atualização (2026-07-17, mesma sessão) — testado de ponta a ponta com chave real
+
+Usuário forneceu a chave real da BIBLIAAPI (`BIBLIAAPI_TOKEN`, salva em `apps/api/.env`, nunca
+versionada). Testado direto contra `GET /versions/ntlh/random` com a chave real — **a resposta vem
+envelopada em `{ data: {...} }`**, formato que o `openapi.yaml` público não documentava:
+
+```json
+{"data":{"reference":"Atos dos Apóstolos 4:19","version":"NTLH","book":{"id":44,"name":"Atos dos Apóstolos","abbrev":"atos","testament":"NT"},"chapter":4,"verse":19,"text":"..."}}
+```
+
+`bibliaapi.provider.ts` corrigido pra desembrulhar `data.data.{reference,text}` (o parsing genérico
+"tenta várias variações de nome de campo" da primeira versão foi substituído por esse shape real,
+confirmado — não é mais uma suposição). Testado de ponta a ponta pelo stack completo (subiu a API
+localmente, trocou `site_settings.bible_version` pra `ntlh` direto no Postgres, bateu em
+`GET /bible-verse/daily` público): resposta real `{"reference":"Levítico 14:24","text":"...","version":"ntlh","isFallback":false}`
+— `isFallback: false` confirma que o versículo veio ao vivo da BIBLIAAPI, não do fallback estático.
+Revertido pra `nvi` (default) depois do teste.
+
+`pnpm typecheck`/`lint`/`test` (api) continuam limpos depois do ajuste.
 
 ## Backend (`apps/api`)
 

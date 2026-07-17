@@ -7,23 +7,22 @@ import type {
 
 const BASE_URL = 'https://bibliaapi.com.br/api/v2'
 
+interface BibliaApiRandomVerseResponse {
+  data: {
+    reference: string
+    text: string
+  }
+}
+
 /**
  * Adapter da BIBLIAAPI (bibliaapi.com.br) — única API encontrada com NTLH
  * de verdade (ver specs/devocional-versiculo-do-dia.md, "BIBLIAAPI — NTLH
- * ao vivo"). Exige chave própria (`BIBLIAAPI_TOKEN`, cadastro em
- * bibliaapi.com.br), header `X-API-Key` (confirmado no OpenAPI da própria
- * API — `components.securitySchemes.ApiKeyAuth`).
- *
- * **Atenção**: o OpenAPI público da BIBLIAAPI não documenta o schema de
- * resposta de `GET /versions/{version}/random` (só a descrição, sem
- * `content`/`schema` no 200) — não foi possível confirmar os nomes exatos
- * dos campos sem uma chave real pra testar. O parsing abaixo tenta algumas
- * variações plausíveis (`text`/`texto`/`content`, `reference` pronto ou
- * `book`+`chapter`+`verse` separados) e falha de forma segura
- * (`BibleVerseUnavailableError`, cai no fallback estático) se nenhuma bater
- * — nunca quebra o site por causa de um campo com nome diferente do
- * esperado. Ajustar o parsing assim que a chave real estiver configurada e
- * a resposta puder ser inspecionada de verdade.
+ * ao vivo"). Header `X-API-Key` (confirmado no OpenAPI da própria API —
+ * `components.securitySchemes.ApiKeyAuth`). Resposta real confirmada com
+ * chave de produção em 2026-07-17 — vem envelopada em `{ data: {...} }`
+ * (o `openapi.yaml` público não documentava isso, só a descrição do
+ * endpoint): `{ data: { reference, version, book: {...}, chapter, verse,
+ * text } }`. Só `reference`/`text` são usados aqui.
  */
 export class BibliaApiProvider implements BibleVerseProviderPort {
   constructor(private readonly apiKey: string | undefined) {}
@@ -46,56 +45,16 @@ export class BibliaApiProvider implements BibleVerseProviderPort {
         throw new Error(`BIBLIAAPI respondeu ${response.status}`)
       }
 
-      const data = (await response.json()) as Record<string, unknown>
-      return parseVerseResponse(data)
+      const { data } = (await response.json()) as BibliaApiRandomVerseResponse
+
+      if (!data?.reference || !data.text) {
+        throw new Error('Resposta da BIBLIAAPI sem reference/text')
+      }
+
+      return { reference: data.reference, text: data.text }
     } catch (error) {
       if (error instanceof BibleVerseUnavailableError) throw error
       throw new BibleVerseUnavailableError(error)
     }
   }
-}
-
-function parseVerseResponse(
-  data: Record<string, unknown>,
-): BibleVerseProviderResult {
-  const text = pickString(data, ['text', 'texto', 'content', 'verse_text'])
-  const reference =
-    pickString(data, ['reference', 'referencia']) ??
-    buildReferenceFromParts(data)
-
-  if (!text || !reference) {
-    throw new BibleVerseUnavailableError(
-      new Error(
-        'Resposta da BIBLIAAPI em formato inesperado (campos de texto/referência não encontrados)',
-      ),
-    )
-  }
-
-  return { reference, text }
-}
-
-function pickString(
-  data: Record<string, unknown>,
-  keys: string[],
-): string | null {
-  for (const key of keys) {
-    const value = data[key]
-    if (typeof value === 'string' && value.length > 0) return value
-  }
-  return null
-}
-
-function buildReferenceFromParts(data: Record<string, unknown>): string | null {
-  const book = data.book
-  const bookName =
-    typeof book === 'string'
-      ? book
-      : book && typeof book === 'object' && 'name' in book
-        ? String((book as { name: unknown }).name)
-        : null
-  const chapter = data.chapter
-  const verse = data.verse ?? data.number
-
-  if (!bookName || chapter === undefined || verse === undefined) return null
-  return `${bookName} ${chapter}:${verse}`
 }
