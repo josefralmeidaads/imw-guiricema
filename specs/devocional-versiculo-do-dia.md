@@ -15,6 +15,43 @@ Pesquisado nesta sessão: **nenhuma API gratuita e pública oferece a versão NT
 
 **Se o usuário conseguir depois uma chave de API com NTLH** (via parceria própria com API.Bible/YouVersion), a troca é só de adapter (ver "Backend" abaixo) — a arquitetura já isola a escolha de fonte atrás de uma porta.
 
+## Atualização (2026-07-17) — BIBLIAAPI: NTLH ao vivo, de verdade
+
+Pesquisa nova a pedido do usuário ("procure uma API paga que tenha NTLH") encontrou **BIBLIAAPI**
+(`bibliaapi.com.br`), API brasileira que lista `NTLH` explicitamente (`"Nova Tradução na Linguagem de
+Hoje - 1988"`, endpoint `GET /versions/{version}`) entre 13 versões. Confirmado via o `openapi.yaml`
+público do serviço: endpoint `GET /versions/{version}/random` (mesmo formato de versículo aleatório já
+usado), autenticação por header `X-API-Key` (ou Bearer), planos `API Free` (R$ 0, 10.000 req/mês —
+mais que suficiente dado o cache de 24h) e `API Pro` (R$ 29/mês, 250.000 req/mês) — NTLH não é
+exclusiva de nenhum plano pago.
+
+**Decisão do usuário**: manter os dois provedores — NTLH passa a ser buscada ao vivo via BIBLIAAPI,
+todas as outras 7 versões continuam em abibliadigital.com.br (nada muda ali).
+
+**Implementação**:
+- `packages/shared/schemas/bible-verse.ts` / `apps/api/.../domain/entities/bible-verse.entities.ts`:
+  `ntlh` adicionado a `BIBLE_VERSIONS`/`bibleVersionSchema` — deixa de ser só o fallback estático e
+  vira uma opção real no Select do admin.
+- `infrastructure/providers/bibliaapi.provider.ts` (`BibliaApiProvider`) — novo adapter, mesma porta
+  `BibleVerseProviderPort`. Chave via `BIBLIAAPI_TOKEN` (env, cadastro em bibliaapi.com.br —
+  **passo manual do usuário, fora do escopo de código**). Sem chave configurada, lança
+  `BibleVerseUnavailableError` (cai no fallback estático, nunca quebra o site).
+- **Ressalva registrada no código**: o `openapi.yaml` da BIBLIAAPI não documenta o schema de resposta
+  do endpoint `/random` (só a descrição, sem `content`/`schema` no 200) — não foi possível confirmar
+  os nomes exatos dos campos sem uma chave real para testar. O parsing tenta variações plausíveis
+  (`text`/`texto`/`content` pro corpo do versículo; `reference` pronta ou `book`+`chapter`+`verse`
+  separados) e falha de forma segura pro fallback se nenhuma bater — `apps/api/CLAUDE.md`/quem for
+  configurar a chave real deve validar a resposta ao vivo e ajustar `parseVerseResponse` se necessário.
+- `infrastructure/providers/bible-verse-provider.router.ts` (`BibleVerseProviderRouter`) — implementa
+  a mesma porta e decide por versão: `ntlh` → `BibliaApiProvider`, qualquer outra →
+  `ABibliaDigitalProvider` (inalterado). Único ponto que muda em `composition-root.ts`.
+- Admin: `BIBLE_VERSION_OPTIONS` ganhou a entrada NTLH.
+
+**Verificação**: `pnpm typecheck`/`lint`/`test` em todos os 5 pacotes do monorepo — limpo, sem
+regressão (api 572/572 testes, +2 desde a rodada anterior: `bible-verse-provider.router.spec.ts`).
+Teste real de ponta a ponta contra a API do BIBLIAAPI **não foi possível nesta sessão** (sem `BIBLIAAPI_TOKEN`
+real) — pendente de o usuário criar a conta/chave e validar manualmente.
+
 ## Backend (`apps/api`)
 
 - Novo módulo `apps/api/src/modules/bible-verse/` (clean architecture, sibling de `devotionals`):

@@ -17,6 +17,10 @@ const BIBLE_VERSION_OPTIONS: { value: BibleVersion; label: string }[] = [
   { value: 'ra', label: 'RA — Almeida Revista e Atualizada (português)' },
   { value: 'acf', label: 'ACF — Almeida Corrigida Fiel (português)' },
   { value: 'apee', label: 'APEE — Almeida Século 21 (português)' },
+  {
+    value: 'ntlh',
+    label: 'NTLH — Nova Tradução na Linguagem de Hoje (português)',
+  },
   { value: 'kjv', label: 'KJV — King James Version (inglês)' },
   { value: 'bbe', label: 'BBE — Bible in Basic English (inglês)' },
   { value: 'rvr', label: 'RVR — Reina Valera (espanhol)' },

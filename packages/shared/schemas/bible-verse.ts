@@ -8,6 +8,10 @@ export const bibleVersionSchema = z.enum([
   'bbe',
   'rvr',
   'apee',
+  // Única versão buscada ao vivo via BIBLIAAPI (bibliaapi.com.br) — as
+  // outras 7 vêm de abibliadigital.com.br. Ver
+  // BibleVerseProviderRouter/specs/devocional-versiculo-do-dia.md.
+  'ntlh',
 ])
 export type BibleVersion = z.infer<typeof bibleVersionSchema>
 

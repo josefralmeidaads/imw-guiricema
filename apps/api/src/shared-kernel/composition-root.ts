@@ -61,6 +61,8 @@ import { GetBibleVersionSettingUseCase } from '../modules/bible-verse/applicatio
 import { GetDailyVerseUseCase } from '../modules/bible-verse/application/use-cases/get-daily-verse.use-case'
 import { UpdateBibleVersionSettingUseCase } from '../modules/bible-verse/application/use-cases/update-bible-version-setting.use-case'
 import { ABibliaDigitalProvider } from '../modules/bible-verse/infrastructure/providers/a-biblia-digital.provider'
+import { BibleVerseProviderRouter } from '../modules/bible-verse/infrastructure/providers/bible-verse-provider.router'
+import { BibliaApiProvider } from '../modules/bible-verse/infrastructure/providers/bibliaapi.provider'
 import { RedisDailyVerseCacheAdapter } from '../modules/bible-verse/infrastructure/redis/redis-daily-verse-cache.adapter'
 import { SiteSettingsTypeOrmRepository } from '../modules/bible-verse/infrastructure/typeorm'
 import { BibleVerseController } from '../modules/bible-verse/presentation/controllers/bible-verse.controller'
@@ -521,10 +523,14 @@ export function registerRoutes(
   // público; a versão da Bíblia usada é uma config global de 1 linha
   // (SiteSettingsTypeOrmRepository), editável só por content_admin/
   // super_admin. Cache Redis de 24h por versão evita bater no limite
-  // gratuito da API externa (A Bíblia Digital) a cada visitante.
+  // gratuito da API externa a cada visitante. NTLH é a única versão
+  // buscada via BIBLIAAPI (bibliaapi.com.br) — todas as outras continuam
+  // em A Bíblia Digital (abibliadigital.com.br); BibleVerseProviderRouter
+  // decide qual das duas chamar por versão.
   const siteSettingsRepository = new SiteSettingsTypeOrmRepository(dataSource)
-  const bibleVerseProvider = new ABibliaDigitalProvider(
-    process.env.BIBLE_API_TOKEN,
+  const bibleVerseProvider = new BibleVerseProviderRouter(
+    new ABibliaDigitalProvider(process.env.BIBLE_API_TOKEN),
+    new BibliaApiProvider(process.env.BIBLIAAPI_TOKEN),
   )
   const dailyVerseCache = new RedisDailyVerseCacheAdapter(redis)
   const bibleVerseController = new BibleVerseController(

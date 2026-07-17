@@ -6,6 +6,9 @@ export const BIBLE_VERSIONS = [
   'bbe',
   'rvr',
   'apee',
+  // Via BIBLIAAPI (bibliaapi.com.br), não abibliadigital.com.br — ver
+  // BibleVerseProviderRouter.
+  'ntlh',
 ] as const
 export type BibleVersion = (typeof BIBLE_VERSIONS)[number]
 
@@ -17,9 +20,10 @@ export interface DailyVerse {
 }
 
 /**
- * Usado quando nenhum devocional está cadastrado E a API externa (A Bíblia
- * Digital) falha/está fora do ar — nunca buscado ao vivo em NTLH (nenhuma API
- * gratuita oferece essa versão, ver specs/devocional-versiculo-do-dia.md).
+ * Usado quando nenhum devocional está cadastrado E a API externa configurada
+ * falha/está fora do ar (inclusive quando a versão escolhida é `ntlh` e a
+ * chave da BIBLIAAPI não foi configurada ainda — ver
+ * BibleVerseProviderRouter/specs/devocional-versiculo-do-dia.md).
  */
 export const FALLBACK_VERSE: DailyVerse = {
   reference: '1 Crônicas 16:34',
