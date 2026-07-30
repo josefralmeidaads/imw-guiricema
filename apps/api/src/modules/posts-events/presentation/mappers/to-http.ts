@@ -13,7 +13,9 @@ export function postToHttp(post: Post) {
     coverImageUrl: post.coverImageUrl,
     eventDate: post.eventDate,
     eventLocation: post.eventLocation,
+    eventCategory: post.eventCategory,
     status: post.status,
+    featured: post.featured,
     publishedAt: post.publishedAt,
     authorId: post.authorId,
     createdAt: post.createdAt,
@@ -31,5 +33,17 @@ export function carouselImageToHttp(image: CarouselImage) {
     isActive: image.isActive,
     createdAt: image.createdAt,
     updatedAt: image.updatedAt,
+  }
+}
+
+/** Card "Galeria do evento" (ver GetEventGalleryUseCase, Fase 5d) —
+ *  `event: null` quando nenhum evento tem foto vinculada ainda. */
+export function eventGalleryToHttp(result: {
+  event: Post | null
+  images: CarouselImage[]
+}) {
+  return {
+    event: result.event ? postToHttp(result.event) : null,
+    images: result.images.map(carouselImageToHttp),
   }
 }

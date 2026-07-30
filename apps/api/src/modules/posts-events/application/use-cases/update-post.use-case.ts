@@ -17,6 +17,13 @@ export class UpdatePostUseCase {
     const existing = await this.repository.findById(id)
     if (!existing) throw new NotFoundError('Post não encontrado')
 
+    // No máximo um post com featured=true por vez — ao ligar o destaque de
+    // um, desliga qualquer outro antes de gravar (nunca depois: evita
+    // janela em que dois posts ficam featured ao mesmo tempo).
+    if (changes.featured === true) {
+      await this.repository.clearFeatured(id)
+    }
+
     return this.repository.update(id, changes)
   }
 }

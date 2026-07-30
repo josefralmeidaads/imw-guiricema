@@ -8,7 +8,17 @@ import {
 } from 'typeorm'
 
 export type UserRole =
-  'content_admin' | 'financial_manager' | 'super_admin' | 'user_music'
+  | 'content_admin'
+  | 'financial_manager'
+  | 'super_admin'
+  | 'user_music'
+  // Escalações → Louvor (ver specs/escalacoes-louvor-rodizio.md) — mesmo
+  // union espelhado em packages/shared/schemas/user.ts e
+  // modules/auth/domain/entities/auth.entities.ts, ver comentário lá.
+  | 'content_admin_louvor'
+  | 'louvor_vocal'
+  | 'louvor_back_vocal'
+  | 'louvor_instrumental'
 
 export type UserGender = 'masculino' | 'feminino'
 

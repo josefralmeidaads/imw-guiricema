@@ -32,6 +32,8 @@ const CONTEUDO_ACCENT_COLOR = '#2563EB'
 const FINANCEIRO_ACCENT_COLOR = '#16A34A'
 const USUARIOS_ACCENT_COLOR = '#0891B2'
 const ESCALACOES_ACCENT_COLOR = '#4F46E5'
+// Mesma cor de LOUVOR_MODULE_ACCENT_COLOR (modules/escalacoes/lib/louvor-colors.ts).
+const LOUVOR_ACCENT_COLOR = '#D97706'
 const SEGURANCA_ACCENT_COLOR = '#0891B2'
 
 /** Atalho de módulo — mesma forma de card usada nos KPIs de
@@ -93,18 +95,29 @@ export function DashboardHomePage() {
   const canSeeFinanceiro =
     user?.role === 'financial_manager' || user?.role === 'super_admin'
   const canSeeUsuarios = user?.role === 'super_admin'
-  const canSeeEscalacoes =
+  // Mídia e Louvor são shortcuts separados (mesma condição de
+  // canSeeMidia/canSeeLouvor de sidebar-nav.tsx — cada perfil gestor só vê o
+  // atalho do seu próprio submenu; só super_admin vê os dois, ver
+  // specs/escalacoes-louvor-rodizio.md).
+  const canSeeMidia =
     user?.role === 'content_admin' ||
     user?.role === 'super_admin' ||
     user?.role === 'user_music'
+  const canSeeLouvor =
+    user?.role === 'content_admin_louvor' ||
+    user?.role === 'super_admin' ||
+    user?.role === 'louvor_vocal' ||
+    user?.role === 'louvor_back_vocal' ||
+    user?.role === 'louvor_instrumental'
 
   const shortcuts: ModuleShortcut[] = [
     canSeeConteudo && {
       to: '/conteudo',
       icon: FileText,
       accentColor: CONTEUDO_ACCENT_COLOR,
-      title: 'Notícias & Eventos',
-      description: 'Publique posts, eventos e gerencie o carousel do site.',
+      title: 'Notícias & Agenda',
+      description:
+        'Publique notícias, eventos, ministérios e gerencie o carousel do site.',
     },
     canSeeFinanceiro && {
       to: '/financeiro',
@@ -120,12 +133,19 @@ export function DashboardHomePage() {
       title: 'Usuários',
       description: 'Aprove cadastros e gerencie perfis de acesso.',
     },
-    canSeeEscalacoes && {
+    canSeeMidia && {
       to: '/escalacoes/midia',
       icon: CalendarDays,
       accentColor: ESCALACOES_ACCENT_COLOR,
-      title: 'Escalações',
+      title: 'Escalações — Mídia',
       description: 'Escala de Mídia (Projeção / Stories) do mês.',
+    },
+    canSeeLouvor && {
+      to: '/escalacoes/louvor',
+      icon: CalendarDays,
+      accentColor: LOUVOR_ACCENT_COLOR,
+      title: 'Escalações — Louvor',
+      description: 'Escala de Louvor (Vocal / Instrumental) do mês.',
     },
     {
       to: '/seguranca',
