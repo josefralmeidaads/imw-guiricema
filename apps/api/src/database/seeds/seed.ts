@@ -302,7 +302,18 @@ async function seedUsers(): Promise<void> {
       (gen_random_uuid(), 'Admin Geral', 'admin@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'super_admin', true),
       (gen_random_uuid(), 'Maria Conteúdo', 'conteudo@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'content_admin', true),
       (gen_random_uuid(), 'José Tesoureiro', 'tesouraria@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'financial_manager', true),
-      (gen_random_uuid(), 'Pedro Mídia', 'midia@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'user_music', true)
+      (gen_random_uuid(), 'Pedro Mídia', 'midia@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'user_music', true),
+      -- Escalações → Louvor (ver specs/escalacoes-louvor-rodizio.md) — pool
+      -- mínimo pra testar geração de rodízio localmente (sem isso
+      -- listActiveLouvorMembers() devolve vazio e a geração falha com
+      -- EmptyRotationPoolError).
+      (gen_random_uuid(), 'Rafael Louvor', 'louvor@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'content_admin_louvor', true),
+      (gen_random_uuid(), 'Ana Vocal', 'ana.vocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_vocal', true),
+      (gen_random_uuid(), 'Bruno Vocal', 'bruno.vocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_vocal', true),
+      (gen_random_uuid(), 'Carla Back Vocal', 'carla.backvocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_back_vocal', true),
+      (gen_random_uuid(), 'Diego Back Vocal', 'diego.backvocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_back_vocal', true),
+      (gen_random_uuid(), 'Elias Instrumental', 'elias.instrumental@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_instrumental', true),
+      (gen_random_uuid(), 'Fabiana Instrumental', 'fabiana.instrumental@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_instrumental', true)
     ON CONFLICT (email) DO NOTHING;
   `)
 }

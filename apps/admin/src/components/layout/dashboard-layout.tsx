@@ -13,7 +13,7 @@ import { ThemeToggle } from './theme-toggle'
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Visão geral',
-  '/conteudo': 'Notícias & Eventos',
+  '/conteudo': 'Notícias & Agenda',
   '/financeiro': 'Financeiro',
   '/usuarios': 'Usuários',
   '/escalacoes/midia': 'Escalações — Mídia',

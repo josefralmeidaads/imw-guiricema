@@ -1,4 +1,12 @@
-import type { PostCommentStatus, PostStatus, PostType } from '@imw/shared'
+import type {
+  FeaturedSlideIcon,
+  GceuLetterFileFormat,
+  MinistryIcon,
+  PostCommentStatus,
+  PostEventCategory,
+  PostStatus,
+  PostType,
+} from '@imw/shared'
 
 /**
  * Formatos de resposta da API (JSON — datas chegam como string ISO, nunca
@@ -19,9 +27,27 @@ export interface PostDto {
   coverImageUrl: string | null
   eventDate: string | null
   eventLocation: string | null
+  eventCategory: PostEventCategory | null
   status: PostStatus
+  featured: boolean
   publishedAt: string | null
   authorId: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** Espelha `ministryToHttp` em
+ * apps/api/src/modules/ministries/presentation/mappers/to-http.ts. */
+export interface MinistryDto {
+  id: string
+  slug: string
+  name: string
+  shortDescription: string
+  longDescription: string
+  coverImageUrl: string | null
+  icon: MinistryIcon
+  order: number
+  isActive: boolean
   createdAt: string
   updatedAt: string
 }
@@ -34,6 +60,46 @@ export interface CarouselImageDto {
   order: number
   isActive: boolean
   createdAt: string
+}
+
+/** Espelha `featuredSlideToHttp` em
+ * apps/api/src/modules/featured-slides/presentation/mappers/to-http.ts. */
+export interface FeaturedSlideDto {
+  id: string
+  eyebrow: string
+  title: string
+  description: string
+  imageUrl: string | null
+  tags: string[]
+  icon: FeaturedSlideIcon
+  order: number
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** Espelha `devotionalToHttp` em
+ * apps/api/src/modules/devotionals/presentation/mappers/to-http.ts. */
+export interface DevotionalDto {
+  id: string
+  verseReference: string
+  verseText: string
+  message: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** Espelha `gceuLetterToHttp` em
+ * apps/api/src/modules/gceu/presentation/mappers/to-http.ts. */
+export interface GceuLetterDto {
+  id: string
+  title: string
+  fileUrl: string
+  fileFormat: GceuLetterFileFormat
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
 }
 
 /**

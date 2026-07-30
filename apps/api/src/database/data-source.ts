@@ -7,12 +7,20 @@ import 'dotenv/config'
 
 import { DataSource } from 'typeorm'
 
+import { AgendaApprovalTokenEntity } from './entities/agenda-approval-token.entity'
+import { AgendaApprovedSenderEntity } from './entities/agenda-approved-sender.entity'
 import { AnalyticsClickSummaryEntity } from './entities/analytics-click-summary.entity'
 import { AnalyticsSummaryEntity } from './entities/analytics-summary.entity'
 import { CarouselImageEntity } from './entities/carousel-image.entity'
 import { ContactMessageEntity } from './entities/contact-message.entity'
+import { DevotionalEntity } from './entities/devotional.entity'
+import { FeaturedSlideEntity } from './entities/featured-slide.entity'
 import { FinancialAuditLogEntity } from './entities/financial-audit-log.entity'
+import { GceuLetterEntity } from './entities/gceu-letter.entity'
 import { ImportJobEntity } from './entities/import-job.entity'
+import { LouvorPersonCapabilityEntity } from './entities/louvor-person-capability.entity'
+import { LouvorScheduleAssignmentEntity } from './entities/louvor-schedule-assignment.entity'
+import { MinistryEntity } from './entities/ministry.entity'
 import { MonthlyReportEntity } from './entities/monthly-report.entity'
 import { PasswordResetTokenEntity } from './entities/password-reset-token.entity'
 import { PostEntity } from './entities/post.entity'
@@ -22,6 +30,7 @@ import { RefreshTokenEntity } from './entities/refresh-token.entity'
 import { ScheduleAssignmentEntity } from './entities/schedule-assignment.entity'
 import { SchedulePersonCapabilityEntity } from './entities/schedule-person-capability.entity'
 import { ServiceExpenseEntity } from './entities/service-expense.entity'
+import { SiteSettingsEntity } from './entities/site-settings.entity'
 import { TitheEntryEntity } from './entities/tithe-entry.entity'
 import { UserEntity } from './entities/user.entity'
 import { WebauthnCredentialEntity } from './entities/webauthn-credential.entity'
@@ -48,6 +57,16 @@ import { CreatePostLikeTable1700000000014 } from './migrations/1700000000014-Cre
 import { CreatePostCommentTable1700000000015 } from './migrations/1700000000015-CreatePostCommentTable'
 import { CreatePasswordResetTokenTable1700000000016 } from './migrations/1700000000016-CreatePasswordResetTokenTable'
 import { CreateContactMessageTable1700000000017 } from './migrations/1700000000017-CreateContactMessageTable'
+import { AddFeaturedToPost1700000000018 } from './migrations/1700000000018-AddFeaturedToPost'
+import { CreateMinistryTable1700000000019 } from './migrations/1700000000019-CreateMinistryTable'
+import { AddEventCategoryToPost1700000000020 } from './migrations/1700000000020-AddEventCategoryToPost'
+import { CreateFeaturedSlideTable1700000000021 } from './migrations/1700000000021-CreateFeaturedSlideTable'
+import { CreateDevotionalTable1700000000022 } from './migrations/1700000000022-CreateDevotionalTable'
+import { CreateGceuLetterTable1700000000023 } from './migrations/1700000000023-CreateGceuLetterTable'
+import { AddIconToFeaturedSlide1700000000024 } from './migrations/1700000000024-AddIconToFeaturedSlide'
+import { CreateSiteSettingsTable1700000000025 } from './migrations/1700000000025-CreateSiteSettingsTable'
+import { CreateLouvorScheduleTables1700000000026 } from './migrations/1700000000026-CreateLouvorScheduleTables'
+import { CreateAgendaIaTables1700000000027 } from './migrations/1700000000027-CreateAgendaIaTables'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -94,6 +113,15 @@ export const AppDataSource = new DataSource({
     PostCommentEntity,
     PasswordResetTokenEntity,
     ContactMessageEntity,
+    MinistryEntity,
+    FeaturedSlideEntity,
+    DevotionalEntity,
+    GceuLetterEntity,
+    SiteSettingsEntity,
+    LouvorScheduleAssignmentEntity,
+    LouvorPersonCapabilityEntity,
+    AgendaApprovedSenderEntity,
+    AgendaApprovalTokenEntity,
   ],
   migrations: [
     CreateFinanceiroTables1700000000000,
@@ -114,5 +142,15 @@ export const AppDataSource = new DataSource({
     CreatePostCommentTable1700000000015,
     CreatePasswordResetTokenTable1700000000016,
     CreateContactMessageTable1700000000017,
+    AddFeaturedToPost1700000000018,
+    CreateMinistryTable1700000000019,
+    AddEventCategoryToPost1700000000020,
+    CreateFeaturedSlideTable1700000000021,
+    CreateDevotionalTable1700000000022,
+    CreateGceuLetterTable1700000000023,
+    AddIconToFeaturedSlide1700000000024,
+    CreateSiteSettingsTable1700000000025,
+    CreateLouvorScheduleTables1700000000026,
+    CreateAgendaIaTables1700000000027,
   ],
 })

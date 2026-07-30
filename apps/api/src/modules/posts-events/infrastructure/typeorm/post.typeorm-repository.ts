@@ -64,6 +64,16 @@ export class PostTypeOrmRepository implements PostRepository {
     await this.posts.softDelete(id)
   }
 
+  async clearFeatured(exceptId: string): Promise<void> {
+    await this.posts
+      .createQueryBuilder()
+      .update()
+      .set({ featured: false })
+      .where('featured = true')
+      .andWhere('id != :exceptId', { exceptId })
+      .execute()
+  }
+
   async findById(id: string): Promise<Post | null> {
     const entity = await this.posts.findOne({ where: { id } })
     return entity ? toDomainPost(entity) : null
@@ -77,10 +87,23 @@ export class PostTypeOrmRepository implements PostRepository {
   }
 
   async list(filter: ListPostsFilter): Promise<Post[]> {
+    // Card "Agenda hoje" (ver specs/site-v2-content-expansion.md, Fase 5c) —
+    // "hoje" é o dia de calendário LOCAL (fuso do servidor, o mesmo fuso da
+    // igreja), representado como Date UTC-meia-noite — mesma convenção de
+    // `DatePicker.toUtcMidnight()` em apps/admin/src/components/date-picker.tsx,
+    // que é como todo `eventDate` é salvo (ver utcDateOnlyTransformer). Nunca
+    // usar `Date.UTC` a partir dos getters UTC do momento atual aqui: perto
+    // da virada do dia isso poderia divergir do dia local de verdade.
+    const now = new Date()
+    const today = new Date(
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
+    )
+
     const entities = await this.posts.find({
       where: {
         ...(filter.type ? { type: filter.type } : {}),
         ...(filter.status ? { status: filter.status } : {}),
+        ...(filter.eventDate === 'today' ? { eventDate: today } : {}),
       },
       order: { createdAt: 'DESC' },
     })

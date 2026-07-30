@@ -26,6 +26,7 @@ const newsInput: CreatePostInput = {
   coverImageUrl: null,
   eventDate: null,
   eventLocation: null,
+  eventCategory: null,
   authorId: 'user-content-admin',
 }
 
@@ -110,5 +111,49 @@ describe('ListPostsUseCase — visibilidade pública vs. admin', () => {
     const deletePost = new DeletePostUseCase(repository)
 
     await expect(deletePost.execute({ id: 'id-inexistente' })).rejects.toThrow()
+  })
+
+  it('filtro eventDate: "today" (card "Agenda hoje") só traz eventos com eventDate igual ao dia de calendário local atual', async () => {
+    const repository = new FakePostRepository()
+    const listPosts = new ListPostsUseCase(repository)
+
+    const now = new Date()
+    const todayUtcMidnight = new Date(
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
+    )
+    const tomorrowUtcMidnight = new Date(
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1),
+    )
+
+    const eventToday = await repository.create({
+      type: 'event',
+      title: 'Culto de hoje',
+      subtitle: null,
+      description: 'Evento de hoje.',
+      coverImageUrl: null,
+      eventDate: todayUtcMidnight,
+      eventLocation: 'Templo',
+      eventCategory: 'culto',
+      authorId: 'user-content-admin',
+    })
+    const eventTomorrow = await repository.create({
+      type: 'event',
+      title: 'Culto de amanhã',
+      subtitle: null,
+      description: 'Evento de amanhã.',
+      coverImageUrl: null,
+      eventDate: tomorrowUtcMidnight,
+      eventLocation: 'Templo',
+      eventCategory: 'culto',
+      authorId: 'user-content-admin',
+    })
+
+    const results = await listPosts.execute({
+      type: 'event',
+      eventDate: 'today',
+    })
+
+    expect(results.map((post) => post.id)).toContain(eventToday.id)
+    expect(results.map((post) => post.id)).not.toContain(eventTomorrow.id)
   })
 })

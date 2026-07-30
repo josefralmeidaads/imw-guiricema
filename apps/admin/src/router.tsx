@@ -29,11 +29,20 @@ const FinanceiroPlaceholderPage = lazy(
 // só dispara o `import()` quando o componente é de fato renderizado.
 const AnalyticsPage = lazy(() => import('./modules/analytics/analytics-page'))
 
+// `content_admin`/`super_admin` só chega aqui pelo `RoleGuard` abaixo — o
+// chunk (incluindo o QR/pareamento do WhatsApp, mesmo raciocínio de
+// Financeiro/Analytics acima) só baixa quando a rota é de fato renderizada.
+const AgendaIaPage = lazy(() =>
+  import('./modules/agenda-ia/agenda-ia-page').then((module) => ({
+    default: module.AgendaIaPage,
+  })),
+)
+
 const MidiaSchedulePage = lazy(
   () => import('./modules/escalacoes/midia-schedule-page'),
 )
-const LouvorPlaceholderPage = lazy(
-  () => import('./modules/escalacoes/louvor-placeholder-page'),
+const LouvorSchedulePage = lazy(
+  () => import('./modules/escalacoes/louvor-schedule-page'),
 )
 
 function RouteLoadingFallback() {
@@ -64,6 +73,14 @@ export function AppRouter() {
               'financial_manager',
               'super_admin',
               'user_music',
+              // Roles de Louvor (ver specs/escalacoes-louvor-rodizio.md) --
+              // precisam passar por este guard de nível de rota (que envolve
+              // o DashboardLayout inteiro) antes mesmo de chegar no
+              // RoleGuard aninhado de `/escalacoes/louvor` abaixo.
+              'content_admin_louvor',
+              'louvor_vocal',
+              'louvor_back_vocal',
+              'louvor_instrumental',
             ]}
           >
             <DashboardLayout />
@@ -83,6 +100,17 @@ export function AppRouter() {
           element={
             <RoleGuard allow={['content_admin', 'super_admin']}>
               <ContentPage />
+            </RoleGuard>
+          }
+        />
+
+        <Route
+          path="/agenda-ia"
+          element={
+            <RoleGuard allow={['content_admin', 'super_admin']}>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <AgendaIaPage />
+              </Suspense>
             </RoleGuard>
           }
         />
@@ -132,9 +160,17 @@ export function AppRouter() {
         <Route
           path="/escalacoes/louvor"
           element={
-            <RoleGuard allow={['content_admin', 'super_admin', 'user_music']}>
+            <RoleGuard
+              allow={[
+                'content_admin_louvor',
+                'super_admin',
+                'louvor_vocal',
+                'louvor_back_vocal',
+                'louvor_instrumental',
+              ]}
+            >
               <Suspense fallback={<RouteLoadingFallback />}>
-                <LouvorPlaceholderPage />
+                <LouvorSchedulePage />
               </Suspense>
             </RoleGuard>
           }

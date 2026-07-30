@@ -1,9 +1,26 @@
 import path from 'node:path'
 
+import { brazilianPhoneE164Schema } from '@imw/shared'
 import type { FastifyInstance } from 'fastify'
 import type { Redis } from 'ioredis'
 import type { DataSource } from 'typeorm'
 
+import { CreateAgendaApprovedSenderUseCase } from '../modules/agenda-ia/application/use-cases/create-agenda-approved-sender.use-case'
+import { DeleteAgendaApprovedSenderUseCase } from '../modules/agenda-ia/application/use-cases/delete-agenda-approved-sender.use-case'
+import { ListAgendaApprovedSendersUseCase } from '../modules/agenda-ia/application/use-cases/list-agenda-approved-senders.use-case'
+import { ProcessAgendaWhatsAppCandidateUseCase } from '../modules/agenda-ia/application/use-cases/process-agenda-whatsapp-candidate.use-case'
+import { ResolveAgendaApprovalUseCase } from '../modules/agenda-ia/application/use-cases/resolve-agenda-approval.use-case'
+import { UpdateAgendaApprovedSenderUseCase } from '../modules/agenda-ia/application/use-cases/update-agenda-approved-sender.use-case'
+import { extractWhatsAppSenderPhone } from '../modules/agenda-ia/domain/rules/extract-whatsapp-sender-phone'
+import { NodeOpaqueTokenAdapter } from '../modules/agenda-ia/infrastructure/crypto/node-opaque-token.adapter'
+import { AnthropicEventClassifierAdapter } from '../modules/agenda-ia/infrastructure/providers/anthropic-event-classifier.adapter'
+import {
+  AgendaApprovalTokenTypeOrmRepository,
+  AgendaApprovedSenderTypeOrmRepository,
+} from '../modules/agenda-ia/infrastructure/typeorm'
+import { AgendaApprovalController } from '../modules/agenda-ia/presentation/controllers/agenda-approval.controller'
+import { AgendaApprovedSenderController } from '../modules/agenda-ia/presentation/controllers/agenda-approved-sender.controller'
+import { registerAgendaIaRoutes } from '../modules/agenda-ia/presentation/routes/agenda-ia.routes'
 import { GetAnalyticsSummaryUseCase } from '../modules/analytics/application/use-cases/get-analytics-summary.use-case'
 import { GetTopClicksUseCase } from '../modules/analytics/application/use-cases/get-top-clicks.use-case'
 import { RecordClickUseCase } from '../modules/analytics/application/use-cases/record-click.use-case'
@@ -56,9 +73,20 @@ import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.rou
 import { registerPasswordResetRoutes } from '../modules/auth/presentation/routes/password-reset.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
 import { registerWebauthnRoutes } from '../modules/auth/presentation/routes/webauthn.routes'
+import { GetBibleVersionSettingUseCase } from '../modules/bible-verse/application/use-cases/get-bible-version-setting.use-case'
+import { GetDailyVerseUseCase } from '../modules/bible-verse/application/use-cases/get-daily-verse.use-case'
+import { UpdateBibleVersionSettingUseCase } from '../modules/bible-verse/application/use-cases/update-bible-version-setting.use-case'
+import { ABibliaDigitalProvider } from '../modules/bible-verse/infrastructure/providers/a-biblia-digital.provider'
+import { BibleVerseProviderRouter } from '../modules/bible-verse/infrastructure/providers/bible-verse-provider.router'
+import { BibliaApiProvider } from '../modules/bible-verse/infrastructure/providers/bibliaapi.provider'
+import { RedisDailyVerseCacheAdapter } from '../modules/bible-verse/infrastructure/redis/redis-daily-verse-cache.adapter'
+import { SiteSettingsTypeOrmRepository } from '../modules/bible-verse/infrastructure/typeorm'
+import { BibleVerseController } from '../modules/bible-verse/presentation/controllers/bible-verse.controller'
+import { registerBibleVerseRoutes } from '../modules/bible-verse/presentation/routes/bible-verse.routes'
 import { CreateContactMessageUseCase } from '../modules/contact/application/use-cases/create-contact-message.use-case'
 import { ListContactMessagesUseCase } from '../modules/contact/application/use-cases/list-contact-messages.use-case'
 import { MarkContactMessageReadUseCase } from '../modules/contact/application/use-cases/mark-contact-message-read.use-case'
+import { RedisVisitRequestLogAdapter } from '../modules/contact/infrastructure/redis/redis-visit-request-log.adapter'
 import { ContactMessageTypeOrmRepository } from '../modules/contact/infrastructure/typeorm'
 import { ContactController } from '../modules/contact/presentation/controllers/contact.controller'
 import { ContactInboxController } from '../modules/contact/presentation/controllers/contact-inbox.controller'
@@ -67,6 +95,14 @@ import { GetContentFreshnessUseCase } from '../modules/content-freshness/applica
 import { ContentFreshnessTypeOrmRepository } from '../modules/content-freshness/infrastructure/typeorm'
 import { ContentFreshnessController } from '../modules/content-freshness/presentation/controllers/content-freshness.controller'
 import { registerContentFreshnessRoutes } from '../modules/content-freshness/presentation/routes/content-freshness.routes'
+import { CreateDevotionalUseCase } from '../modules/devotionals/application/use-cases/create-devotional.use-case'
+import { DeleteDevotionalUseCase } from '../modules/devotionals/application/use-cases/delete-devotional.use-case'
+import { GetRandomDevotionalUseCase } from '../modules/devotionals/application/use-cases/get-random-devotional.use-case'
+import { ListDevotionalsUseCase } from '../modules/devotionals/application/use-cases/list-devotionals.use-case'
+import { UpdateDevotionalUseCase } from '../modules/devotionals/application/use-cases/update-devotional.use-case'
+import { DevotionalTypeOrmRepository } from '../modules/devotionals/infrastructure/typeorm'
+import { DevotionalController } from '../modules/devotionals/presentation/controllers/devotional.controller'
+import { registerDevotionalsRoutes } from '../modules/devotionals/presentation/routes/devotionals.routes'
 import { CreateCommentUseCase } from '../modules/engagement/application/use-cases/create-comment.use-case'
 import { GetPostEngagementUseCase } from '../modules/engagement/application/use-cases/get-post-engagement.use-case'
 import { ListApprovedCommentsUseCase } from '../modules/engagement/application/use-cases/list-approved-comments.use-case'
@@ -81,26 +117,49 @@ import { CommentController } from '../modules/engagement/presentation/controller
 import { CommentModerationController } from '../modules/engagement/presentation/controllers/comment-moderation.controller'
 import { LikeController } from '../modules/engagement/presentation/controllers/like.controller'
 import { registerEngagementRoutes } from '../modules/engagement/presentation/routes/engagement.routes'
+import { CreateLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-louvor-schedule-assignment.use-case'
 import { CreateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-schedule-assignment.use-case'
+import { DeleteLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-louvor-schedule-assignment.use-case'
 import { DeleteScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-schedule-assignment.use-case'
+import { ExportLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-louvor-schedule-assignments.use-case'
 import { ExportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-schedule-assignments.use-case'
+import { GenerateMonthlyLouvorScheduleUseCase } from '../modules/escalacoes/application/use-cases/generate-monthly-louvor-schedule.use-case'
 import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/application/use-cases/generate-monthly-schedule.use-case'
+import { ImportLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-louvor-schedule-assignments.use-case'
 import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
+import { ListEligibleLouvorUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-louvor-users.use-case'
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
+import { ListLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-louvor-schedule-assignments.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
 import { NotifyFullScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-schedule-whatsapp.use-case'
+import { NotifyLouvorScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-louvor-schedule-whatsapp.use-case'
 import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
+import { UpdateLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-louvor-schedule-assignment.use-case'
 import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
+import { LouvorSchedulePdfRenderer } from '../modules/escalacoes/infrastructure/export/louvor-schedule-pdf-renderer'
 import { SchedulePdfRenderer } from '../modules/escalacoes/infrastructure/export/schedule-pdf-renderer'
 import { LocalPdfStorageAdapter } from '../modules/escalacoes/infrastructure/storage/local-pdf-storage.adapter'
 import {
+  LouvorPersonCapabilityTypeOrmRepository,
+  LouvorScheduleAssignmentTypeOrmRepository,
+  LouvorUserDirectoryTypeOrmAdapter,
   ScheduleAssignmentTypeOrmRepository,
   SchedulePersonCapabilityTypeOrmRepository,
   UserDirectoryTypeOrmAdapter,
 } from '../modules/escalacoes/infrastructure/typeorm'
 import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
+import { LouvorExportController } from '../modules/escalacoes/presentation/controllers/louvor-export.controller'
+import { LouvorScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/louvor-schedule-assignment.controller'
 import { ScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/schedule-assignment.controller'
 import { registerEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/escalacoes.routes'
+import { registerLouvorEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/louvor-escalacoes.routes'
+import { CreateFeaturedSlideUseCase } from '../modules/featured-slides/application/use-cases/create-featured-slide.use-case'
+import { DeleteFeaturedSlideUseCase } from '../modules/featured-slides/application/use-cases/delete-featured-slide.use-case'
+import { ListFeaturedSlidesUseCase } from '../modules/featured-slides/application/use-cases/list-featured-slides.use-case'
+import { UpdateFeaturedSlideUseCase } from '../modules/featured-slides/application/use-cases/update-featured-slide.use-case'
+import { FeaturedSlideTypeOrmRepository } from '../modules/featured-slides/infrastructure/typeorm'
+import { FeaturedSlideController } from '../modules/featured-slides/presentation/controllers/featured-slide.controller'
+import { registerFeaturedSlidesRoutes } from '../modules/featured-slides/presentation/routes/featured-slides.routes'
 import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/create-monthly-report.use-case'
 import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
@@ -136,13 +195,37 @@ import { WorshipServiceController } from '../modules/financeiro/presentation/con
 import { registerExportRoutes } from '../modules/financeiro/presentation/routes/export.routes'
 import { registerFinanceiroRoutes } from '../modules/financeiro/presentation/routes/financeiro.routes'
 import { registerImportRoutes } from '../modules/financeiro/presentation/routes/import.routes'
+import { CreateGceuLetterUseCase } from '../modules/gceu/application/use-cases/create-gceu-letter.use-case'
+import { DeleteGceuLetterUseCase } from '../modules/gceu/application/use-cases/delete-gceu-letter.use-case'
+import { ListGceuLettersUseCase } from '../modules/gceu/application/use-cases/list-gceu-letters.use-case'
+import { ListGceuRecipientsUseCase } from '../modules/gceu/application/use-cases/list-gceu-recipients.use-case'
+import { SendGceuLetterWhatsAppUseCase } from '../modules/gceu/application/use-cases/send-gceu-letter-whatsapp.use-case'
+import { UpdateGceuLetterUseCase } from '../modules/gceu/application/use-cases/update-gceu-letter.use-case'
+import { UploadGceuDocumentUseCase } from '../modules/gceu/application/use-cases/upload-gceu-document.use-case'
+import { LocalGceuStorageAdapter } from '../modules/gceu/infrastructure/storage/local-gceu-storage.adapter'
+import {
+  GceuLetterTypeOrmRepository,
+  GceuRecipientDirectoryTypeOrmAdapter,
+} from '../modules/gceu/infrastructure/typeorm'
+import { GceuLetterController } from '../modules/gceu/presentation/controllers/gceu-letter.controller'
+import { registerGceuRoutes } from '../modules/gceu/presentation/routes/gceu.routes'
+import { CreateMinistryUseCase } from '../modules/ministries/application/use-cases/create-ministry.use-case'
+import { DeleteMinistryUseCase } from '../modules/ministries/application/use-cases/delete-ministry.use-case'
+import { GetActiveMinistryBySlugUseCase } from '../modules/ministries/application/use-cases/get-active-ministry-by-slug.use-case'
+import { ListMinistriesUseCase } from '../modules/ministries/application/use-cases/list-ministries.use-case'
+import { UpdateMinistryUseCase } from '../modules/ministries/application/use-cases/update-ministry.use-case'
+import { MinistryTypeOrmRepository } from '../modules/ministries/infrastructure/typeorm'
+import { MinistryController } from '../modules/ministries/presentation/controllers/ministry.controller'
+import { registerMinistriesRoutes } from '../modules/ministries/presentation/routes/ministries.routes'
 import { CreateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/create-carousel-image.use-case'
 import { CreatePostUseCase } from '../modules/posts-events/application/use-cases/create-post.use-case'
 import { DeleteCarouselImageUseCase } from '../modules/posts-events/application/use-cases/delete-carousel-image.use-case'
 import { DeletePostUseCase } from '../modules/posts-events/application/use-cases/delete-post.use-case'
+import { GetEventGalleryUseCase } from '../modules/posts-events/application/use-cases/get-event-gallery.use-case'
 import { GetPublishedPostUseCase } from '../modules/posts-events/application/use-cases/get-published-post.use-case'
 import { ListCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/list-carousel-images.use-case'
 import { ListPostsUseCase } from '../modules/posts-events/application/use-cases/list-posts.use-case'
+import { ProcessAgendaWhatsAppMessageUseCase } from '../modules/posts-events/application/use-cases/process-agenda-whatsapp-message.use-case'
 import { PublishPostUseCase } from '../modules/posts-events/application/use-cases/publish-post.use-case'
 import { ReorderCarouselImagesUseCase } from '../modules/posts-events/application/use-cases/reorder-carousel-images.use-case'
 import { UpdateCarouselImageUseCase } from '../modules/posts-events/application/use-cases/update-carousel-image.use-case'
@@ -152,6 +235,7 @@ import {
   PostTypeOrmRepository,
 } from '../modules/posts-events/infrastructure/typeorm'
 import { CarouselImageController } from '../modules/posts-events/presentation/controllers/carousel-image.controller'
+import { EventGalleryController } from '../modules/posts-events/presentation/controllers/event-gallery.controller'
 import { PostController } from '../modules/posts-events/presentation/controllers/post.controller'
 import { registerPostsEventsRoutes } from '../modules/posts-events/presentation/routes/posts-events.routes'
 import { UploadImageUseCase } from '../modules/uploads/application/use-cases/upload-image.use-case'
@@ -166,6 +250,8 @@ import {
 import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
 import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
 import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
+import { registerWhatsAppWebEventsRoutes } from '../modules/whatsapp-web-events/presentation/routes/whatsapp-web-events.routes'
+import { registerWhatsAppWebLouvorRoutes } from '../modules/whatsapp-web-louvor/presentation/routes/whatsapp-web-louvor.routes'
 import { ContentAdminDirectoryTypeOrmAdapter } from './infrastructure/content-admin-directory.typeorm-adapter'
 import { NodemailerSmtpAdapter } from './infrastructure/nodemailer-smtp.adapter'
 import { TwilioWhatsAppAdapter } from './infrastructure/twilio-whatsapp.adapter'
@@ -383,12 +469,137 @@ export function registerRoutes(
     new ReorderCarouselImagesUseCase(carouselImageRepository),
     new DeleteCarouselImageUseCase(carouselImageRepository),
   )
+  const eventGalleryController = new EventGalleryController(
+    new GetEventGalleryUseCase(postRepository, carouselImageRepository),
+  )
   registerPostsEventsRoutes(
     app,
     tokenService,
     postController,
     carouselImageController,
+    eventGalleryController,
   )
+
+  // ministries — cadastro real dos ministérios da igreja, com rota pública
+  // por slug (/ministerios/:slug no site, ver
+  // specs/site-v2-content-expansion.md, Fase 2). Módulo separado de
+  // posts-events: não é Post nem CarouselImage, é conteúdo institucional
+  // próprio com identidade (slug) e ícone fixo.
+  const ministryRepository = new MinistryTypeOrmRepository(dataSource)
+  const ministryController = new MinistryController(
+    new ListMinistriesUseCase(ministryRepository),
+    new GetActiveMinistryBySlugUseCase(ministryRepository),
+    new CreateMinistryUseCase(ministryRepository),
+    new UpdateMinistryUseCase(ministryRepository),
+    new DeleteMinistryUseCase(ministryRepository),
+  )
+  registerMinistriesRoutes(app, tokenService, ministryController)
+
+  // agenda-ia — automação de Agenda por IA a partir do WhatsApp (ver
+  // specs/agenda-whatsapp-ia-eventos.md). Reaproveita a MESMA
+  // `postRepository`/`contentAdminDirectory`/`whatsAppSender`... na verdade
+  // só `postRepository` e `contentAdminDirectory` (construídos acima) —
+  // nunca uma segunda instância. Sessão do canal alternativo
+  // (whatsapp-web.js) é uma 3ª instância TOTALMENTE SEPARADA de Mídia/Louvor
+  // (WHATSAPP_WEB_EVENTS_SESSION_DIR, client/broadcaster próprios) — nunca
+  // compartilha sessão/client com as outras duas.
+  const agendaApprovedSenderRepository =
+    new AgendaApprovedSenderTypeOrmRepository(dataSource)
+  const agendaApprovalTokenRepository =
+    new AgendaApprovalTokenTypeOrmRepository(dataSource)
+  const agendaOpaqueTokenService = new NodeOpaqueTokenAdapter()
+  const apiPublicUrl = (
+    process.env.API_PUBLIC_URL ??
+    `http://localhost:${process.env.PORT ?? '3000'}`
+  ).replace(/\/$/, '')
+
+  const agendaApprovalController = new AgendaApprovalController(
+    new ResolveAgendaApprovalUseCase(
+      agendaApprovalTokenRepository,
+      postRepository,
+      agendaOpaqueTokenService,
+    ),
+  )
+  const agendaApprovedSenderController = new AgendaApprovedSenderController(
+    new ListAgendaApprovedSendersUseCase(agendaApprovedSenderRepository),
+    new CreateAgendaApprovedSenderUseCase(agendaApprovedSenderRepository),
+    new UpdateAgendaApprovedSenderUseCase(agendaApprovedSenderRepository),
+    new DeleteAgendaApprovedSenderUseCase(agendaApprovedSenderRepository),
+  )
+  registerAgendaIaRoutes(
+    app,
+    tokenService,
+    agendaApprovalController,
+    agendaApprovedSenderController,
+  )
+
+  // 3ª sessão WhatsApp-web.js — SEMPRE inicializada (permite parear/ver QR
+  // e listar grupos pela tela "Agenda IA" do Admin mesmo antes de configurar
+  // o grupo monitorado — é assim que o usuário descobre o JID do grupo pra
+  // preencher WHATSAPP_AGENDA_IA_GROUP_ID, mesmo padrão de descoberta usado
+  // pelo seletor de grupo do canal alternativo de Mídia/Louvor).
+  const whatsAppWebEventsSessionDir = path.resolve(
+    process.env.WHATSAPP_WEB_EVENTS_SESSION_DIR ?? './.wwebjs_auth_events',
+  )
+  const whatsAppWebEventsClient = new WhatsAppWebClientService(
+    whatsAppWebEventsSessionDir,
+  )
+  const whatsAppWebEventsStatusBroadcaster = new WhatsAppWebStatusBroadcaster()
+  for (const event of [
+    'qr',
+    'ready',
+    'disconnected',
+    'auth_failure',
+  ] as const) {
+    whatsAppWebEventsClient.on(event, () => {
+      whatsAppWebEventsStatusBroadcaster.broadcast(
+        whatsAppWebEventsClient.getSnapshot(),
+      )
+    })
+  }
+  whatsAppWebEventsClient.start()
+
+  const whatsAppWebEventsGroupSender = new WhatsAppWebGroupSenderAdapter(
+    whatsAppWebEventsClient,
+  )
+  const whatsAppWebEventsStatusController = new WhatsAppWebStatusController(
+    whatsAppWebEventsClient,
+    whatsAppWebEventsStatusBroadcaster,
+    whatsAppWebEventsGroupSender,
+  )
+  registerWhatsAppWebEventsRoutes(
+    app,
+    tokenService,
+    whatsAppWebEventsStatusController,
+    whatsAppWebEventsClient,
+    whatsAppWebEventsStatusBroadcaster,
+  )
+
+  // featured-slides — cadastro real do carrossel cinematográfico
+  // "Experiência IMW" (ver specs/site-v2-content-expansion.md, Fase 4). Só
+  // entrega DADO (eyebrow/título/descrição/imagem/tags) — a estilização do
+  // carrossel é fixa no componente do site, nunca parametrizável por aqui.
+  const featuredSlideRepository = new FeaturedSlideTypeOrmRepository(dataSource)
+  const featuredSlideController = new FeaturedSlideController(
+    new ListFeaturedSlidesUseCase(featuredSlideRepository),
+    new CreateFeaturedSlideUseCase(featuredSlideRepository),
+    new UpdateFeaturedSlideUseCase(featuredSlideRepository),
+    new DeleteFeaturedSlideUseCase(featuredSlideRepository),
+  )
+  registerFeaturedSlidesRoutes(app, tokenService, featuredSlideController)
+
+  // devotionals — card "Mensagens" do mini-widget da seção "Nossa essência"
+  // (ver specs/site-v2-content-expansion.md, Fase 5a). Um versículo +
+  // reflexão curta escolhido aleatoriamente entre os ativos a cada visita.
+  const devotionalRepository = new DevotionalTypeOrmRepository(dataSource)
+  const devotionalController = new DevotionalController(
+    new ListDevotionalsUseCase(devotionalRepository),
+    new GetRandomDevotionalUseCase(devotionalRepository),
+    new CreateDevotionalUseCase(devotionalRepository),
+    new UpdateDevotionalUseCase(devotionalRepository),
+    new DeleteDevotionalUseCase(devotionalRepository),
+  )
+  registerDevotionalsRoutes(app, tokenService, devotionalController)
 
   // content-freshness — GET /content/freshness, endpoint público (sem auth)
   // consumido pelo apps/site via polling a cada 30s pra mostrar o banner
@@ -403,6 +614,32 @@ export function registerRoutes(
     new GetContentFreshnessUseCase(contentFreshnessRepository),
   )
   registerContentFreshnessRoutes(app, contentFreshnessController)
+
+  // bible-verse — "Versículo do dia" do card Devocional do dia (ver
+  // specs/devocional-versiculo-do-dia.md). GET /bible-verse/daily é
+  // público; a versão da Bíblia usada é uma config global de 1 linha
+  // (SiteSettingsTypeOrmRepository), editável só por content_admin/
+  // super_admin. Cache Redis de 24h por versão evita bater no limite
+  // gratuito da API externa a cada visitante. NTLH é a única versão
+  // buscada via BIBLIAAPI (bibliaapi.com.br) — todas as outras continuam
+  // em A Bíblia Digital (abibliadigital.com.br); BibleVerseProviderRouter
+  // decide qual das duas chamar por versão.
+  const siteSettingsRepository = new SiteSettingsTypeOrmRepository(dataSource)
+  const bibleVerseProvider = new BibleVerseProviderRouter(
+    new ABibliaDigitalProvider(process.env.BIBLE_API_TOKEN),
+    new BibliaApiProvider(process.env.BIBLIAAPI_TOKEN),
+  )
+  const dailyVerseCache = new RedisDailyVerseCacheAdapter(redis)
+  const bibleVerseController = new BibleVerseController(
+    new GetDailyVerseUseCase(
+      siteSettingsRepository,
+      bibleVerseProvider,
+      dailyVerseCache,
+    ),
+    new GetBibleVersionSettingUseCase(siteSettingsRepository),
+    new UpdateBibleVersionSettingUseCase(siteSettingsRepository),
+  )
+  registerBibleVerseRoutes(app, tokenService, bibleVerseController)
 
   // engagement — curtidas/comentários públicos de post (ver
   // specs/post-engagement.md). Módulo separado de posts-events pelo MESMO
@@ -420,6 +657,60 @@ export function registerRoutes(
   // shared-kernel/services/content-admin-directory.port.ts).
   const contentAdminDirectory: ContentAdminDirectoryPort =
     new ContentAdminDirectoryTypeOrmAdapter(dataSource)
+
+  // agenda-ia — listener de mensagem recebida (ver bloco de wiring da 3ª
+  // sessão WhatsApp-web.js acima, "3ª sessão WhatsApp-web.js") — só liga se
+  // o grupo monitorado e o autor dos posts gerados estiverem configurados
+  // (mesmo racional do bloco Fase 5c: config ausente = feature desligada,
+  // nenhum comportamento novo em ambiente que não configurou isso).
+  // `senderPhone` vem de `author` (quem mandou DENTRO do grupo), nunca de
+  // `chatId` (que é o grupo). Precisa vir DEPOIS de `contentAdminDirectory`
+  // acima (usado pela notificação de aprovação) — por isso não está junto
+  // do resto do wiring da sessão, que roda antes deste ponto do arquivo.
+  const whatsAppAgendaIaGroupId = process.env.WHATSAPP_AGENDA_IA_GROUP_ID
+  const whatsAppAgendaIaAuthorUserId =
+    process.env.WHATSAPP_AGENDA_IA_AUTHOR_USER_ID
+  if (whatsAppAgendaIaGroupId && whatsAppAgendaIaAuthorUserId) {
+    const processAgendaWhatsAppCandidateUseCase =
+      new ProcessAgendaWhatsAppCandidateUseCase(
+        postRepository,
+        agendaApprovedSenderRepository,
+        new AnthropicEventClassifierAdapter(process.env.ANTHROPIC_API_KEY),
+        agendaApprovalTokenRepository,
+        agendaOpaqueTokenService,
+        contentAdminDirectory,
+        emailSender,
+        apiPublicUrl,
+        whatsAppAgendaIaGroupId,
+        whatsAppAgendaIaAuthorUserId,
+      )
+    whatsAppWebEventsClient.on(
+      'message',
+      (message: {
+        from: string
+        author: string | null
+        body: string
+        imageBuffer: Buffer | null
+        imageMimeType: string | null
+      }) => {
+        processAgendaWhatsAppCandidateUseCase
+          .execute({
+            chatId: message.from,
+            senderPhone: extractWhatsAppSenderPhone(message.author) ?? '',
+            text: message.body || null,
+            imageBuffer: message.imageBuffer,
+            imageMimeType: message.imageMimeType,
+            receivedAt: new Date(),
+          })
+          .catch((error: unknown) => {
+            console.error(
+              'Falha ao processar mensagem candidata de Agenda por IA:',
+              error,
+            )
+          })
+      },
+    )
+  }
 
   // `emailSender`/`adminUrl` já declarados acima, antes do bloco `auth`
   // (ver comentário lá — reaproveitados aqui pela MESMA instância, nunca
@@ -454,6 +745,25 @@ export function registerRoutes(
     commentModerationController,
   )
 
+  // WhatsApp (ver specs/escalacoes-whatsapp-notificacao.md, "Decisão: por
+  // que Twilio") — sem as 3 variáveis, cai no adapter "não configurado" pra
+  // não derrubar o boot da API inteira (o SDK do Twilio valida o Account
+  // SID no construtor). Declarado aqui (antes do bloco `contact` abaixo, que
+  // já precisa dele pro aviso ao pastor da Fase 6) e reaproveitado mais
+  // abaixo pelo bloco `escalacoes` — MESMA instância, nunca um segundo
+  // TwilioWhatsAppAdapter.
+  const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID
+  const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN
+  const twilioWhatsAppFrom = process.env.TWILIO_WHATSAPP_FROM
+  const whatsAppSender: WhatsAppSenderPort =
+    twilioAccountSid && twilioAuthToken && twilioWhatsAppFrom
+      ? new TwilioWhatsAppAdapter(
+          twilioAccountSid,
+          twilioAuthToken,
+          twilioWhatsAppFrom,
+        )
+      : new UnconfiguredWhatsAppSenderAdapter()
+
   // contact — formulário público de contato do site ("Planeje sua visita",
   // ver specs/site-contact-form.md). Módulo separado, mesmo motivo de
   // engagement acima (escrita pública anônima + revisão administrativa
@@ -467,12 +777,21 @@ export function registerRoutes(
     dataSource,
   )
 
+  // Fase 6 (ver specs/site-v2-content-expansion.md): log de auditoria de
+  // "quem pediu visita" (Redis) + aviso ao pastor por WhatsApp — número
+  // validado uma única vez aqui (nunca hardcoded solto dentro do use case).
+  const visitRequestLog = new RedisVisitRequestLogAdapter(redis)
+  const pastorWhatsAppNumber = brazilianPhoneE164Schema.parse('+5532999312681')
+
   const contactController = new ContactController(
     new CreateContactMessageUseCase(
       contactMessageRepository,
       contentAdminDirectory,
       emailSender,
       adminUrl,
+      visitRequestLog,
+      whatsAppSender,
+      pastorWhatsAppNumber,
     ),
   )
   const contactInboxController = new ContactInboxController(
@@ -615,22 +934,6 @@ export function registerRoutes(
   const scheduleCapabilityRepository =
     new SchedulePersonCapabilityTypeOrmRepository(dataSource)
 
-  // WhatsApp (ver specs/escalacoes-whatsapp-notificacao.md, "Decisão: por
-  // que Twilio") — sem as 3 variáveis, cai no adapter "não configurado" pra
-  // não derrubar o boot da API inteira (o SDK do Twilio valida o Account
-  // SID no construtor).
-  const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID
-  const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN
-  const twilioWhatsAppFrom = process.env.TWILIO_WHATSAPP_FROM
-  const whatsAppSender: WhatsAppSenderPort =
-    twilioAccountSid && twilioAuthToken && twilioWhatsAppFrom
-      ? new TwilioWhatsAppAdapter(
-          twilioAccountSid,
-          twilioAuthToken,
-          twilioWhatsAppFrom,
-        )
-      : new UnconfiguredWhatsAppSenderAdapter()
-
   // whatsapp-web.js — segundo canal de notificação de escala, independente
   // do Twilio (ver specs/whatsapp-web-notificacao.md). Bounded context
   // próprio (`modules/whatsapp-web`), só reaproveita a porta
@@ -660,6 +963,55 @@ export function registerRoutes(
     })
   }
   whatsAppWebClient.start()
+
+  // Automação de agenda por palavra-chave (ver
+  // specs/site-v2-content-expansion.md, Fase 5c) — primeiro consumidor do
+  // evento `message` (mensagem RECEBIDA) do client, mesmo princípio de
+  // config ausente = feature desligada usado pelo Twilio/GceuLetter acima
+  // (`UnconfiguredWhatsAppSenderAdapter`): sem os dois env vars, o listener
+  // nunca é registrado, nenhum comportamento novo em ambientes que não
+  // configuraram isso.
+  const whatsAppAgendaGroupId = process.env.WHATSAPP_AGENDA_GROUP_ID
+  const whatsAppAgendaAuthorUserId = process.env.WHATSAPP_AGENDA_AUTHOR_USER_ID
+  if (whatsAppAgendaGroupId && whatsAppAgendaAuthorUserId) {
+    const processAgendaWhatsAppMessageUseCase =
+      new ProcessAgendaWhatsAppMessageUseCase(
+        postRepository,
+        whatsAppAgendaGroupId,
+        whatsAppAgendaAuthorUserId,
+      )
+    whatsAppWebClient.on(
+      'message',
+      (message: { from: string; body: string }) => {
+        processAgendaWhatsAppMessageUseCase
+          .execute({ chatId: message.from, body: message.body })
+          .then((result) => {
+            // Log de toda mensagem PROCESSADA (aceita ou rejeitada) pra
+            // auditoria — mensagens 'ignored' (chat diferente do
+            // monitorado) não são logadas, é conversa normal de outro
+            // lugar, nunca uma tentativa de cadastrar agenda.
+            if (result.outcome === 'created') {
+              app.log.info(
+                { postId: result.postId },
+                'Agenda WhatsApp: post criado (draft) a partir de mensagem do grupo monitorado',
+              )
+            } else if (result.outcome === 'rejected') {
+              app.log.warn(
+                { reason: result.reason },
+                'Agenda WhatsApp: mensagem do grupo monitorado rejeitada (formato inválido)',
+              )
+            }
+          })
+          .catch((error: unknown) => {
+            app.log.error(
+              { error },
+              'Agenda WhatsApp: falha ao processar mensagem recebida',
+            )
+          })
+      },
+    )
+  }
+
   const whatsAppWebSender = new WhatsAppWebJsAdapter(whatsAppWebClient)
   // Grupos do WhatsApp (ver specs/whatsapp-web-notificacao.md, "Envio pra
   // grupo do WhatsApp") — EXCLUSIVO do canal alternativo, nunca existe
@@ -753,6 +1105,150 @@ export function registerRoutes(
     whatsAppWebClient,
     whatsAppWebStatusBroadcaster,
   )
+
+  // escalacoes-louvor — submenu Escalações > Louvor (ver
+  // specs/escalacoes-louvor-rodizio.md). Aditivo: nenhuma linha do bloco
+  // `escalacoes` (Mídia) acima foi alterada. Leitura aceita
+  // content_admin_louvor/super_admin/louvor_vocal/louvor_back_vocal/
+  // louvor_instrumental; escrita só content_admin_louvor/super_admin —
+  // `content_admin` (Mídia) nunca tem acesso aqui. Sessão do canal
+  // alternativo (whatsapp-web.js) é uma SEGUNDA instância TOTALMENTE
+  // SEPARADA da de Mídia (WHATSAPP_WEB_LOUVOR_SESSION_DIR, client próprio,
+  // WS de status próprio) — nunca compartilha sessão/client com Mídia.
+  const louvorScheduleAssignmentRepository =
+    new LouvorScheduleAssignmentTypeOrmRepository(dataSource)
+  const louvorUserDirectoryPort = new LouvorUserDirectoryTypeOrmAdapter(
+    dataSource,
+  )
+  const louvorCapabilityRepository =
+    new LouvorPersonCapabilityTypeOrmRepository(dataSource)
+
+  const whatsAppWebLouvorSessionDir = path.resolve(
+    process.env.WHATSAPP_WEB_LOUVOR_SESSION_DIR ?? './.wwebjs_auth_louvor',
+  )
+  const whatsAppWebLouvorClient = new WhatsAppWebClientService(
+    whatsAppWebLouvorSessionDir,
+  )
+  const whatsAppWebLouvorStatusBroadcaster = new WhatsAppWebStatusBroadcaster()
+  for (const event of [
+    'qr',
+    'ready',
+    'disconnected',
+    'auth_failure',
+  ] as const) {
+    whatsAppWebLouvorClient.on(event, () => {
+      whatsAppWebLouvorStatusBroadcaster.broadcast(
+        whatsAppWebLouvorClient.getSnapshot(),
+      )
+    })
+  }
+  whatsAppWebLouvorClient.start()
+
+  const whatsAppWebLouvorSender = new WhatsAppWebJsAdapter(
+    whatsAppWebLouvorClient,
+  )
+  const whatsAppWebLouvorGroupSender = new WhatsAppWebGroupSenderAdapter(
+    whatsAppWebLouvorClient,
+  )
+  const whatsAppWebLouvorStatusController = new WhatsAppWebStatusController(
+    whatsAppWebLouvorClient,
+    whatsAppWebLouvorStatusBroadcaster,
+    whatsAppWebLouvorGroupSender,
+  )
+
+  const louvorScheduleAssignmentController =
+    new LouvorScheduleAssignmentController(
+      new CreateLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new UpdateLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new DeleteLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new ListLouvorScheduleAssignmentsUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+      ),
+      new GenerateMonthlyLouvorScheduleUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        louvorCapabilityRepository,
+      ),
+      new ListEligibleLouvorUsersUseCase(
+        louvorUserDirectoryPort,
+        louvorCapabilityRepository,
+      ),
+      new ImportLouvorScheduleAssignmentsUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+      ),
+      // Twilio -- MESMA instância `whatsAppSender` construída acima pro
+      // bloco `escalacoes` (Mídia), reaproveitada aqui (não é uma sessão
+      // whatsapp-web.js, é a integração oficial, genuinamente compartilhada
+      // entre os dois submenus).
+      new NotifyLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        new LouvorSchedulePdfRenderer(),
+        new LocalPdfStorageAdapter(),
+        whatsAppSender,
+      ),
+      // Canal alternativo -- sessão PRÓPRIA de Louvor
+      // (whatsAppWebLouvorSender), nunca a de Mídia.
+      new NotifyLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        new LouvorSchedulePdfRenderer(),
+        new LocalPdfStorageAdapter(),
+        whatsAppWebLouvorSender,
+      ),
+    )
+  const louvorExportController = new LouvorExportController(
+    new ExportLouvorScheduleAssignmentsUseCase(
+      louvorScheduleAssignmentRepository,
+    ),
+  )
+  registerLouvorEscalacoesRoutes(
+    app,
+    tokenService,
+    louvorScheduleAssignmentController,
+    louvorExportController,
+  )
+  registerWhatsAppWebLouvorRoutes(
+    app,
+    tokenService,
+    whatsAppWebLouvorStatusController,
+    whatsAppWebLouvorClient,
+    whatsAppWebLouvorStatusBroadcaster,
+  )
+
+  // gceu — cartas cadastradas pelo admin (Word/PDF), disponíveis pra
+  // download no site e envio via WhatsApp (ver
+  // specs/site-v2-content-expansion.md, Fase 5b). Sempre pelo canal
+  // alternativo (whatsAppWebSender/whatsAppWebGroupSender, já construídos
+  // acima) — nunca Twilio, não pedido pra este fluxo.
+  const gceuLetterRepository = new GceuLetterTypeOrmRepository(dataSource)
+  const gceuRecipientDirectory = new GceuRecipientDirectoryTypeOrmAdapter(
+    dataSource,
+  )
+  const gceuFileStorage = new LocalGceuStorageAdapter()
+  const gceuLetterController = new GceuLetterController(
+    new ListGceuLettersUseCase(gceuLetterRepository),
+    new CreateGceuLetterUseCase(gceuLetterRepository),
+    new UpdateGceuLetterUseCase(gceuLetterRepository),
+    new DeleteGceuLetterUseCase(gceuLetterRepository),
+    new UploadGceuDocumentUseCase(gceuFileStorage),
+    new ListGceuRecipientsUseCase(gceuRecipientDirectory),
+    new SendGceuLetterWhatsAppUseCase(
+      gceuLetterRepository,
+      gceuRecipientDirectory,
+      whatsAppWebSender,
+      whatsAppWebGroupSender,
+    ),
+  )
+  registerGceuRoutes(app, tokenService, gceuLetterController)
 
   // analytics — POST /analytics/track (semi-pública) e GET /analytics/summary
   // (super_admin), ver specs/analytics-backend.md e

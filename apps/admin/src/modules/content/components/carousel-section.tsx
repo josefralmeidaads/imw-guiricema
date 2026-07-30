@@ -156,9 +156,10 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-ink">Carousel da home</h2>
+          <h2 className="text-base font-semibold text-ink">Galeria da home</h2>
           <p className="text-sm text-muted">
-            Arraste para reordenar as imagens exibidas no carousel público.
+            Arraste para reordenar as fotos exibidas na galeria pública
+            (&ldquo;Momentos da nossa comunidade&rdquo;).
           </p>
         </div>
         <Button
@@ -174,8 +175,8 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
       <Card>
         {carousel.status === 'error' ? (
           <ErrorFallback
-            title="Não foi possível carregar o carousel"
-            description="Ocorreu um erro ao buscar as imagens do carousel. Tente novamente."
+            title="Não foi possível carregar a galeria"
+            description="Ocorreu um erro ao buscar as fotos da galeria. Tente novamente."
             onRetry={carousel.reload}
           />
         ) : carousel.status === 'loading' ? (
@@ -183,8 +184,8 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
         ) : localItems.length === 0 ? (
           <EmptyState
             icon={ImageOff}
-            title="Nenhuma imagem no carousel ainda"
-            description="Adicione imagens (avulsas ou vinculadas a um post) para exibir no carousel da home."
+            title="Nenhuma foto na galeria ainda"
+            description="Adicione fotos (avulsas ou vinculadas a um post) para exibir na galeria pública."
             action={
               <Button type="button" onClick={openCreateCarouselImage}>
                 <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -247,8 +248,8 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
                       }
                       aria-label={
                         item.isActive
-                          ? `Desativar imagem ${index + 1} do carousel`
-                          : `Ativar imagem ${index + 1} do carousel`
+                          ? `Desativar foto ${index + 1} da galeria`
+                          : `Ativar foto ${index + 1} da galeria`
                       }
                     />
                     Ativo
@@ -259,7 +260,7 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
                       variant="outline"
                       size="icon"
                       onClick={() => openEditCarouselImage(item)}
-                      aria-label={`Editar imagem ${index + 1} do carousel`}
+                      aria-label={`Editar foto ${index + 1} da galeria`}
                       className={ICON_BUTTON_CLASS}
                     >
                       <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -297,10 +298,10 @@ export function CarouselSection({ carousel, posts }: CarouselSectionProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remover imagem do carousel?</AlertDialogTitle>
+            <AlertDialogTitle>Remover foto da galeria?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta ação não pode ser desfeita — a imagem será removida
-              permanentemente do carousel (diferente da exclusão de post, aqui
+              Esta ação não pode ser desfeita — a foto será removida
+              permanentemente da galeria (diferente da exclusão de post, aqui
               não há como recuperar depois).
             </AlertDialogDescription>
           </AlertDialogHeader>

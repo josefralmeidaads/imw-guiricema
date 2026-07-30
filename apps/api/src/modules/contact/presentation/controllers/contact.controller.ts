@@ -18,6 +18,7 @@ export class ContactController {
       name: request.body.name,
       email: request.body.email,
       message: request.body.message,
+      visitorId: request.visitorId ?? null,
     })
     reply.status(201).send(contactMessageToHttp(message))
   }

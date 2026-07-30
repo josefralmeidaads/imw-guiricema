@@ -13,6 +13,10 @@ class FakeContentFreshnessRepository implements ContentFreshnessRepository {
   constructor(
     private readonly latestPost: Date | null,
     private readonly latestCarouselImage: Date | null,
+    private readonly latestFeaturedSlide: Date | null = null,
+    private readonly latestMinistry: Date | null = null,
+    private readonly latestDevotional: Date | null = null,
+    private readonly latestGceuLetter: Date | null = null,
   ) {}
 
   async getLatestPublishedPostUpdatedAt(): Promise<Date | null> {
@@ -21,6 +25,22 @@ class FakeContentFreshnessRepository implements ContentFreshnessRepository {
 
   async getLatestCarouselImageUpdatedAt(): Promise<Date | null> {
     return this.latestCarouselImage
+  }
+
+  async getLatestFeaturedSlideUpdatedAt(): Promise<Date | null> {
+    return this.latestFeaturedSlide
+  }
+
+  async getLatestMinistryUpdatedAt(): Promise<Date | null> {
+    return this.latestMinistry
+  }
+
+  async getLatestDevotionalUpdatedAt(): Promise<Date | null> {
+    return this.latestDevotional
+  }
+
+  async getLatestGceuLetterUpdatedAt(): Promise<Date | null> {
+    return this.latestGceuLetter
   }
 }
 
@@ -52,6 +72,49 @@ describe('GetContentFreshnessUseCase', () => {
   it('retorna null quando não há nenhum post publicado nem imagem de carousel', async () => {
     const useCase = new GetContentFreshnessUseCase(
       new FakeContentFreshnessRepository(null, null),
+    )
+
+    const result = await useCase.execute()
+
+    expect(result.latestUpdatedAt).toBeNull()
+  })
+
+  it('retorna o updatedAt de um FeaturedSlide quando é mais recente que post/carousel', async () => {
+    const latestFeaturedSlide = new Date('2026-07-17T08:19:00.000Z')
+    const useCase = new GetContentFreshnessUseCase(
+      new FakeContentFreshnessRepository(
+        new Date('2026-07-01T00:00:00.000Z'),
+        new Date('2026-07-02T00:00:00.000Z'),
+        latestFeaturedSlide,
+      ),
+    )
+
+    const result = await useCase.execute()
+
+    expect(result.latestUpdatedAt).toEqual(latestFeaturedSlide)
+  })
+
+  it('considera Ministry, Devotional e GceuLetter na comparação', async () => {
+    const latestGceuLetter = new Date('2026-07-17T13:14:03.266Z')
+    const useCase = new GetContentFreshnessUseCase(
+      new FakeContentFreshnessRepository(
+        new Date('2026-07-01T00:00:00.000Z'),
+        new Date('2026-07-02T00:00:00.000Z'),
+        new Date('2026-07-03T00:00:00.000Z'),
+        new Date('2026-07-04T00:00:00.000Z'),
+        new Date('2026-07-05T00:00:00.000Z'),
+        latestGceuLetter,
+      ),
+    )
+
+    const result = await useCase.execute()
+
+    expect(result.latestUpdatedAt).toEqual(latestGceuLetter)
+  })
+
+  it('retorna null quando todas as 6 fontes estão vazias', async () => {
+    const useCase = new GetContentFreshnessUseCase(
+      new FakeContentFreshnessRepository(null, null, null, null, null, null),
     )
 
     const result = await useCase.execute()

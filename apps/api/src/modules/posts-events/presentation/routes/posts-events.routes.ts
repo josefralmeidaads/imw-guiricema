@@ -23,10 +23,16 @@ import { createAuthenticate } from '../../../../shared-kernel/http/middlewares/a
 import { requireRole } from '../../../../shared-kernel/http/middlewares/require-role'
 import type { TokenService } from '../../../auth/domain/services/token.service'
 import type { CarouselImageController } from '../controllers/carousel-image.controller'
+import type { EventGalleryController } from '../controllers/event-gallery.controller'
 import type { PostController } from '../controllers/post.controller'
 
 const idParamSchema = z.object({ id: z.string().uuid() })
-const listPublicPostsQuerySchema = z.object({ type: postTypeSchema.optional() })
+const listPublicPostsQuerySchema = z.object({
+  type: postTypeSchema.optional(),
+  // Card "Agenda hoje" (ver specs/site-v2-content-expansion.md, Fase 5c) —
+  // único valor aceito hoje, sem uso pra outro filtro de data ainda.
+  date: z.enum(['today']).optional(),
+})
 const listAdminPostsQuerySchema = z.object({
   type: postTypeSchema.optional(),
   status: postStatusSchema.optional(),
@@ -45,6 +51,7 @@ export function registerPostsEventsRoutes(
   tokenService: TokenService,
   postController: PostController,
   carouselImageController: CarouselImageController,
+  eventGalleryController: EventGalleryController,
 ): void {
   const adminPreHandler = [
     createAuthenticate(tokenService),
@@ -52,7 +59,7 @@ export function registerPostsEventsRoutes(
   ]
 
   // --- Públicas ---------------------------------------------------------
-  app.get<{ Querystring: { type?: PostType } }>(
+  app.get<{ Querystring: { type?: PostType; date?: 'today' } }>(
     '/posts',
     { schema: { querystring: listPublicPostsQuerySchema } },
     (request, reply) => postController.listPublic(request, reply),
@@ -64,6 +71,9 @@ export function registerPostsEventsRoutes(
   )
   app.get('/carousel-images', (request, reply) =>
     carouselImageController.listPublic(request, reply),
+  )
+  app.get('/event-gallery', (request, reply) =>
+    eventGalleryController.get(request, reply),
   )
 
   // --- Admin (content_admin / super_admin) -------------------------------

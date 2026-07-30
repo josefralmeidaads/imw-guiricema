@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   type CreatePostDto,
   createPostSchema,
+  type PostEventCategory,
   type PostStatus,
   type PublishPostDto,
   type UpdatePostDto,
@@ -51,20 +52,31 @@ import type { PostDto } from '../types'
 const CONTENT_ACCENT_COLOR = '#0D9488'
 const PUBLICATION_ACCENT_COLOR = '#7C3AED'
 
-const DEFAULT_VALUES: CreatePostDto = {
-  type: 'news',
-  title: '',
-  subtitle: '',
-  description: '',
-  // null (não ''): coverImageUrl é `.nullable()` no schema, e o Dropzone não
-  // interage bem com uma string vazia como "nenhuma imagem ainda" — o
-  // upload preenche este campo com uma URL de verdade ou ele fica null.
-  coverImageUrl: null,
-  eventDate: null,
-  eventLocation: '',
-}
+const EVENT_CATEGORY_OPTIONS: { value: PostEventCategory; label: string }[] = [
+  { value: 'culto', label: 'Culto' },
+  { value: 'encontro', label: 'Encontro' },
+  { value: 'conferencia', label: 'Conferência' },
+  { value: 'bazar', label: 'Bazar' },
+  { value: 'escola-biblica', label: 'Escola bíblica' },
+  { value: 'outro', label: 'Outro' },
+]
 
-function toFormValues(post: PostDto): CreatePostDto {
+function buildDefaultValues(post: PostDto | null): CreatePostDto {
+  if (!post) {
+    return {
+      type: 'news',
+      title: '',
+      subtitle: '',
+      description: '',
+      // null (não ''): coverImageUrl é `.nullable()` no schema, e o Dropzone
+      // não interage bem com uma string vazia como "nenhuma imagem ainda" —
+      // o upload preenche este campo com uma URL de verdade ou ele fica null.
+      coverImageUrl: null,
+      eventDate: null,
+      eventLocation: '',
+      eventCategory: null,
+    }
+  }
   return {
     type: post.type,
     title: post.title,
@@ -73,6 +85,7 @@ function toFormValues(post: PostDto): CreatePostDto {
     coverImageUrl: post.coverImageUrl ?? null,
     eventDate: post.eventDate ? new Date(post.eventDate) : null,
     eventLocation: post.eventLocation ?? '',
+    eventCategory: post.eventCategory,
   }
 }
 
@@ -83,12 +96,19 @@ interface PostFormSheetProps {
 }
 
 /**
- * Painel lateral de criar/editar post. Ver decisão de design em
- * apps/admin/src/modules/content/CLAUDE.md e no spec: "Salvar alterações"
- * sempre chama `PATCH /posts/:id` (nunca manda `status` nesse body) e, só se
- * o Status mudou em relação ao valor original, chama TAMBÉM (depois, em
- * sequência) `PATCH /posts/:id/publish`. Post novo nunca tem esse segundo
- * passo — nasce sempre `draft`, então o campo Status nem aparece ao criar.
+ * Painel lateral de criar/editar post — compartilhado por `NoticiasSection`
+ * (type: 'news') e `AgendaSection` (type: 'event'), cada uma abrindo com seu
+ * próprio tipo já fixado via `openCreatePost(type)` (ver store.ts) — sem
+ * seletor de "Tipo de conteúdo" no formulário (era isso que deixava o
+ * cadastro confuso, ver specs/site-v2-content-expansion.md, Fase 3). Os
+ * campos de evento (data/local/categoria) só aparecem quando o tipo fixado
+ * é 'event'.
+ *
+ * "Salvar alterações" sempre chama `PATCH /posts/:id` (nunca manda `status`
+ * nesse body) e, só se o Status mudou em relação ao valor original, chama
+ * TAMBÉM (depois, em sequência) `PATCH /posts/:id/publish`. Post novo nunca
+ * tem esse segundo passo — nasce sempre `draft`, então o campo Status nem
+ * aparece ao criar.
  */
 export function PostFormSheet({
   createPost,
@@ -97,9 +117,11 @@ export function PostFormSheet({
 }: PostFormSheetProps) {
   const open = useContentUiStore((state) => state.postSheet.open)
   const editingPost = useContentUiStore((state) => state.postSheet.post)
+  const sheetType = useContentUiStore((state) => state.postSheet.type)
   const closePostSheet = useContentUiStore((state) => state.closePostSheet)
 
   const mode = editingPost ? 'edit' : 'create'
+  const isEvent = sheetType === 'event'
 
   // Status é rastreado fora do react-hook-form de propósito: não faz parte de
   // createPostSchema/updatePostSchema (são dois endpoints diferentes por
@@ -113,21 +135,28 @@ export function PostFormSheet({
     register,
     handleSubmit,
     reset,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreatePostDto>({
     resolver: zodResolver(createPostSchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: buildDefaultValues(null),
   })
-
-  const type = watch('type')
 
   useEffect(() => {
     if (!open) return
-    reset(editingPost ? toFormValues(editingPost) : DEFAULT_VALUES)
+    const defaults = buildDefaultValues(editingPost)
+    reset({
+      ...defaults,
+      type: sheetType,
+      // Evento sempre nasce com uma categoria válida (nunca null) — evita
+      // forçar o Select a lidar com "nenhuma selecionada" e cobre o caso de
+      // editar um evento antigo (cadastrado antes desta coluna existir, ver
+      // migration 1700000000020-AddEventCategoryToPost).
+      eventCategory:
+        defaults.eventCategory ?? (sheetType === 'event' ? 'culto' : null),
+    })
     setStatusValue(editingPost?.status ?? 'draft')
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só precisa re-sincronizar quando o Sheet abre ou o alvo muda
-  }, [open, editingPost])
+  }, [open, editingPost, sheetType])
 
   const onSubmit = handleSubmit(async (data) => {
     try {
@@ -146,6 +175,14 @@ export function PostFormSheet({
     }
   })
 
+  const sheetTitle = isEvent
+    ? mode === 'create'
+      ? 'Novo evento'
+      : 'Editar evento'
+    : mode === 'create'
+      ? 'Nova notícia'
+      : 'Editar notícia'
+
   return (
     <Sheet
       open={open}
@@ -155,9 +192,7 @@ export function PostFormSheet({
     >
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>
-            {mode === 'create' ? 'Novo post' : 'Editar post'}
-          </SheetTitle>
+          <SheetTitle>{sheetTitle}</SheetTitle>
           <SheetDescription>
             As alterações são publicadas imediatamente no site.
           </SheetDescription>
@@ -173,28 +208,9 @@ export function PostFormSheet({
               icon={FileText}
               accentColor={CONTENT_ACCENT_COLOR}
               title="Conteúdo"
-              description="Tipo, título e texto exibidos no site público — mesma ordem da planilha de referência do módulo."
+              description="Título e texto exibidos no site público."
             />
             <div className="flex flex-col gap-4 p-4 pt-0">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="post-type">Tipo de conteúdo</Label>
-                <Controller
-                  control={control}
-                  name="type"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="post-type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="event">Evento</SelectItem>
-                        <SelectItem value="news">Notícia</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="post-title">Título</Label>
                 <Input id="post-title" {...register('title')} />
@@ -234,40 +250,75 @@ export function PostFormSheet({
               icon={Globe}
               accentColor={PUBLICATION_ACCENT_COLOR}
               title="Publicação"
-              description="Como e onde o conteúdo aparece no site — data/local (eventos), imagem de capa e status."
+              description={
+                isEvent
+                  ? 'Categoria, data, local, imagem de capa e status do evento na Agenda.'
+                  : 'Imagem de capa e status da notícia.'
+              }
             />
             <div className="flex flex-col gap-4 p-4 pt-0">
-              {type === 'event' ? (
-                <div className="flex gap-3">
-                  <div className="flex flex-1 flex-col gap-1.5">
-                    <Label htmlFor="post-event-date">Data</Label>
+              {isEvent ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="post-event-category">Categoria</Label>
                     <Controller
                       control={control}
-                      name="eventDate"
+                      name="eventCategory"
                       render={({ field }) => (
-                        <DatePicker
-                          id="post-event-date"
-                          value={field.value ?? undefined}
-                          onChange={(date) => field.onChange(date ?? null)}
-                        />
+                        <Select
+                          value={field.value ?? 'outro'}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger id="post-event-category">
+                            <SelectValue placeholder="Selecione uma categoria" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {EVENT_CATEGORY_OPTIONS.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       )}
                     />
                   </div>
-                  <div className="flex flex-1 flex-col gap-1.5">
-                    <Label htmlFor="post-event-location">Local</Label>
-                    <Input
-                      id="post-event-location"
-                      {...register('eventLocation', {
-                        setValueAs: (v: string) => (v.trim() === '' ? null : v),
-                      })}
-                    />
+
+                  <div className="flex gap-3">
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <Label htmlFor="post-event-date">Data</Label>
+                      <Controller
+                        control={control}
+                        name="eventDate"
+                        render={({ field }) => (
+                          <DatePicker
+                            id="post-event-date"
+                            value={field.value ?? undefined}
+                            onChange={(date) => field.onChange(date ?? null)}
+                          />
+                        )}
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <Label htmlFor="post-event-location">Local</Label>
+                      <Input
+                        id="post-event-location"
+                        {...register('eventLocation', {
+                          setValueAs: (v: string) =>
+                            v.trim() === '' ? null : v,
+                        })}
+                      />
+                    </div>
                   </div>
-                </div>
-              ) : null}
-              {errors.eventDate ? (
-                <p className="text-sm text-danger">
-                  {errors.eventDate.message}
-                </p>
+                  {errors.eventDate ? (
+                    <p className="text-sm text-danger">
+                      {errors.eventDate.message}
+                    </p>
+                  ) : null}
+                </>
               ) : null}
 
               <div className="flex flex-col gap-1.5">

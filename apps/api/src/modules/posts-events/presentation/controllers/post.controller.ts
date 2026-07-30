@@ -27,14 +27,19 @@ export class PostController {
   ) {}
 
   /** GET /posts — nunca aceita `status` do cliente, sempre força 'published'
-   *  (ver specs/posts-eventos-crud.md). */
+   *  (ver specs/posts-eventos-crud.md). `date=today` alimenta o card
+   *  "Agenda hoje" do mini-widget (ver specs/site-v2-content-expansion.md,
+   *  Fase 5c). */
   listPublic = async (
-    request: FastifyRequest<{ Querystring: { type?: PostType } }>,
+    request: FastifyRequest<{
+      Querystring: { type?: PostType; date?: 'today' }
+    }>,
     reply: FastifyReply,
   ): Promise<void> => {
     const posts = await this.listPostsUseCase.execute({
       type: request.query.type,
       status: 'published',
+      eventDate: request.query.date,
     })
     reply.send(posts.map(postToHttp))
   }
