@@ -23,6 +23,9 @@ apps/api/uploads/
 # apps/api/uploads/ acima; em produção isso vive num volume Docker
 # dedicado, não no repo).
 apps/api/.wwebjs_auth/
+# Sessão própria do Louvor (WHATSAPP_WEB_LOUVOR_SESSION_DIR) — segunda
+# instância independente, mesma razão de não versionar acima.
+apps/api/.wwebjs_auth_louvor/
 # Cache local de versão do WhatsApp Web (webVersionCache) que o
 # whatsapp-web.js grava ao lado da sessão — também gerado, também nunca
 # versionado.

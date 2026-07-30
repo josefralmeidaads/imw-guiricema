@@ -17,9 +17,7 @@ export const createContactMessageSchema = z.object({
     .min(1, 'Mensagem não pode ser vazia')
     .max(2000, 'Mensagem muito longa'),
 })
-export type CreateContactMessageDto = z.infer<
-  typeof createContactMessageSchema
->
+export type CreateContactMessageDto = z.infer<typeof createContactMessageSchema>
 
 export const markContactMessageReadSchema = z.object({
   status: contactMessageStatusSchema,

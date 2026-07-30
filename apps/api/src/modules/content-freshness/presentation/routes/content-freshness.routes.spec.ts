@@ -27,6 +27,22 @@ class FakeContentFreshnessRepository implements ContentFreshnessRepository {
   async getLatestCarouselImageUpdatedAt(): Promise<Date | null> {
     return this.latestCarouselImage
   }
+
+  async getLatestFeaturedSlideUpdatedAt(): Promise<Date | null> {
+    return null
+  }
+
+  async getLatestMinistryUpdatedAt(): Promise<Date | null> {
+    return null
+  }
+
+  async getLatestDevotionalUpdatedAt(): Promise<Date | null> {
+    return null
+  }
+
+  async getLatestGceuLetterUpdatedAt(): Promise<Date | null> {
+    return null
+  }
 }
 
 async function buildApp(repository: ContentFreshnessRepository) {

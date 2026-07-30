@@ -7,6 +7,17 @@ export const userRoleSchema = z.enum([
   // Role de menor privilégio do sistema — acesso só ao menu Escalações
   // (submenu Mídia), ver specs/escalacoes-midia-rodizio.md.
   'user_music',
+  // Escalações → Louvor (ver specs/escalacoes-louvor-rodizio.md). Gestor
+  // isolado de Mídia: content_admin_louvor NÃO tem acesso a Mídia/posts/
+  // carousel, e content_admin (Mídia) NÃO tem acesso a Louvor — só
+  // super_admin acessa os dois. Os 3 roles abaixo são de autovisualização
+  // só (leitura + download da própria escala), mesmo espírito de
+  // `user_music`. "Ministrante" NÃO é um role — é uma marcação combinável
+  // em cima de qualquer um destes 3 (ver LouvorPersonCapability).
+  'content_admin_louvor',
+  'louvor_vocal',
+  'louvor_back_vocal',
+  'louvor_instrumental',
 ])
 export type UserRole = z.infer<typeof userRoleSchema>
 

@@ -25,3 +25,25 @@ Fora de escopo: atualização automática silenciosa do conteúdo (decidido via 
 - [ ] Clicar em "Atualizar" recarrega a página e mostra o conteúdo novo. Fechar o banner (X) some com ele sem recarregar.
 - [ ] `GET /content/freshness` nunca exige autenticação e nunca vaza dado de post em rascunho (`draft`) — só conta posts `published`.
 - [ ] Sem post nenhum publicado nem imagem de carousel: endpoint devolve `latestUpdatedAt: null`, sem erro.
+
+## Fase 2 (2026-07-17) — cobertura de todo o conteúdo do site v2 + regra para features futuras + bug do banner
+
+### Motivação
+O usuário editou um `FeaturedSlide` (slide do carrossel "Experiência IMW") e não viu o banner de conteúdo novo aparecer — o `GET /content/freshness` só olhava `Post` e `CarouselImage` (as duas únicas fontes que existiam quando esta spec foi escrita originalmente). Desde então o site v2 (`site-v2-content-expansion.md`) adicionou `FeaturedSlide`, `Ministry`, `Devotional` e `GceuLetter` como conteúdo administrável, nenhum deles conectado ao endpoint de freshness. Ao mesmo tempo, foi reportado que o banner "Novo conteúdo disponível" não aparece visualmente — investigado nesta sessão e confirmado como bug de stacking (não de dado).
+
+### Backend (`apps/api`)
+- `content-freshness.typeorm-repository.ts`: a query de `MAX(updated_at)` passa a considerar as 6 tabelas — `Post` (`status='published'`, `deleted_at IS NULL`, como já era), `CarouselImage` (como já era), e agora `FeaturedSlide`, `Ministry`, `Devotional`, `GceuLetter` (todas sem soft-delete, todas contam por inteiro, mesmo padrão de `CarouselImage`). Implementação: um `MAX(updated_at)` por tabela combinados com `GREATEST(...)` (tratando `NULL` como ausente), em vez de 6 queries separadas.
+- **Regra nova, para toda feature futura de inclusão de post/conteúdo do site v2**: qualquer entidade nova que apareça no site público (visível a visitante, fora de rascunho) **deve** ser adicionada a essa mesma query de freshness no mesmo PR que a introduz — não é opcional, é parte da definição de "pronto" de uma feature de conteúdo. Registrar isso em `apps/api/src/modules/content-freshness/CLAUDE.md` (criar se não existir) como regra explícita, para não depender de lembrança manual numa próxima feature.
+- Notificação automática ("avisar alguém quando um post novo é criado/editado"): **não existe hoje para nenhuma entidade** — isto é greenfield, não conserto de bug. Fora de escopo desta fase (o pedido do usuário foi interpretado como "o banner de atualização deve cobrir todo conteúdo", que é o item acima; notificação ativa via WhatsApp/e-mail por post novo, se for realmente desejada como feature separada, precisa de spec própria — não implementar aqui sem confirmação).
+
+### Frontend (`apps/site`) — bug do banner sobreposto pelo header
+Causa raiz confirmada: `NewContentBanner` (`src/components/new-content-banner.tsx`) e o `header` (`src/index.css`) são ambos `position: fixed; top: 0` com `z-index: 50` idêntico — como o header é montado depois no DOM (`App.tsx`), ele pinta por cima do banner em vez de ficar abaixo dele.
+
+- Banner ganha `z-index` maior que o header (ex. `z-[60]` vs `z-50` do header).
+- Quando o banner está visível, o header precisa ser empurrado para baixo pela altura real do banner (não um valor fixo chutado) — medir a altura do banner via `ref`/`ResizeObserver` e expor como CSS var (`--banner-height`) no elemento raiz, consumida pelo `header` (`top: var(--banner-height, 0px)`) e por qualquer `padding-top` de compensação do conteúdo abaixo. Sem banner visível, `--banner-height` é `0px` e nada muda do comportamento atual.
+
+### Critérios de aceite (Fase 2)
+- [ ] Editar um `FeaturedSlide`, `Ministry`, `Devotional` ou `GceuLetter` no admin muda `latestUpdatedAt` de `GET /content/freshness`, igual já acontece com Post/CarouselImage.
+- [ ] Banner "Novo conteúdo disponível" aparece visualmente por cima do header (nunca escondido atrás dele) e o header desce para não cobrir o banner.
+- [ ] Fechar o banner faz o header voltar para `top: 0` sem salto visual brusco.
+- [ ] `apps/api/src/modules/content-freshness/CLAUDE.md` documenta a regra "toda entidade nova de conteúdo público entra na query de freshness no mesmo PR".

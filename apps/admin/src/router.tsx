@@ -32,8 +32,8 @@ const AnalyticsPage = lazy(() => import('./modules/analytics/analytics-page'))
 const MidiaSchedulePage = lazy(
   () => import('./modules/escalacoes/midia-schedule-page'),
 )
-const LouvorPlaceholderPage = lazy(
-  () => import('./modules/escalacoes/louvor-placeholder-page'),
+const LouvorSchedulePage = lazy(
+  () => import('./modules/escalacoes/louvor-schedule-page'),
 )
 
 function RouteLoadingFallback() {
@@ -64,6 +64,14 @@ export function AppRouter() {
               'financial_manager',
               'super_admin',
               'user_music',
+              // Roles de Louvor (ver specs/escalacoes-louvor-rodizio.md) --
+              // precisam passar por este guard de nível de rota (que envolve
+              // o DashboardLayout inteiro) antes mesmo de chegar no
+              // RoleGuard aninhado de `/escalacoes/louvor` abaixo.
+              'content_admin_louvor',
+              'louvor_vocal',
+              'louvor_back_vocal',
+              'louvor_instrumental',
             ]}
           >
             <DashboardLayout />
@@ -132,9 +140,17 @@ export function AppRouter() {
         <Route
           path="/escalacoes/louvor"
           element={
-            <RoleGuard allow={['content_admin', 'super_admin', 'user_music']}>
+            <RoleGuard
+              allow={[
+                'content_admin_louvor',
+                'super_admin',
+                'louvor_vocal',
+                'louvor_back_vocal',
+                'louvor_instrumental',
+              ]}
+            >
               <Suspense fallback={<RouteLoadingFallback />}>
-                <LouvorPlaceholderPage />
+                <LouvorSchedulePage />
               </Suspense>
             </RoleGuard>
           }

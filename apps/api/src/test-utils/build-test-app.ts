@@ -45,19 +45,31 @@ import { WebauthnController } from '../modules/auth/presentation/controllers/web
 import { registerAuthRoutes } from '../modules/auth/presentation/routes/auth.routes'
 import { registerUserManagementRoutes } from '../modules/auth/presentation/routes/user-management.routes'
 import { registerWebauthnRoutes } from '../modules/auth/presentation/routes/webauthn.routes'
+import { CreateLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-louvor-schedule-assignment.use-case'
 import { CreateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/create-schedule-assignment.use-case'
+import { DeleteLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-louvor-schedule-assignment.use-case'
 import { DeleteScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/delete-schedule-assignment.use-case'
+import { ExportLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-louvor-schedule-assignments.use-case'
 import { ExportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/export-schedule-assignments.use-case'
+import { GenerateMonthlyLouvorScheduleUseCase } from '../modules/escalacoes/application/use-cases/generate-monthly-louvor-schedule.use-case'
 import { GenerateMonthlyScheduleUseCase } from '../modules/escalacoes/application/use-cases/generate-monthly-schedule.use-case'
+import { ImportLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-louvor-schedule-assignments.use-case'
 import { ImportScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/import-schedule-assignments.use-case'
+import { ListEligibleLouvorUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-louvor-users.use-case'
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
+import { ListLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-louvor-schedule-assignments.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
 import { NotifyFullScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-schedule-whatsapp.use-case'
+import { NotifyLouvorScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-louvor-schedule-whatsapp.use-case'
 import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
+import { UpdateLouvorScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-louvor-schedule-assignment.use-case'
 import { UpdateScheduleAssignmentUseCase } from '../modules/escalacoes/application/use-cases/update-schedule-assignment.use-case'
 import { ExportController as EscalacoesExportController } from '../modules/escalacoes/presentation/controllers/export.controller'
+import { LouvorExportController } from '../modules/escalacoes/presentation/controllers/louvor-export.controller'
+import { LouvorScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/louvor-schedule-assignment.controller'
 import { ScheduleAssignmentController } from '../modules/escalacoes/presentation/controllers/schedule-assignment.controller'
 import { registerEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/escalacoes.routes'
+import { registerLouvorEscalacoesRoutes } from '../modules/escalacoes/presentation/routes/louvor-escalacoes.routes'
 import { CreateMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/create-monthly-report.use-case'
 import { CreateWorshipServiceUseCase } from '../modules/financeiro/application/use-cases/create-worship-service.use-case'
 import { DeleteMonthlyReportUseCase } from '../modules/financeiro/application/use-cases/delete-monthly-report.use-case'
@@ -84,6 +96,7 @@ import { registerUploadRoutes } from '../modules/uploads/presentation/routes/upl
 import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
 import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
 import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
+import { registerWhatsAppWebLouvorRoutes } from '../modules/whatsapp-web-louvor/presentation/routes/whatsapp-web-louvor.routes'
 import { globalErrorHandler } from '../shared-kernel/http/error-handler'
 import { WebSocketJobRegistry } from '../shared-kernel/websocket/websocket-job-registry'
 import {
@@ -107,6 +120,11 @@ import {
   FakeSchedulePersonCapabilityRepository,
   FakeUserDirectoryPort,
 } from './fakes/escalacoes.fakes'
+import {
+  FakeLouvorPersonCapabilityRepository,
+  FakeLouvorScheduleAssignmentRepository,
+  FakeLouvorUserDirectoryPort,
+} from './fakes/escalacoes-louvor.fakes'
 import {
   FakeFinancialAuditLogRepository,
   FakeImportJobRepository,
@@ -180,6 +198,17 @@ export interface TestApp {
    *  porta EXCLUSIVA deste canal, nunca injetada na instância Twilio de
    *  `NotifyFullScheduleWhatsAppUseCase`. */
   whatsAppWebGroupSender: FakeWhatsAppGroupSenderPort
+  /** Escalações -> Louvor (ver specs/escalacoes-louvor-rodizio.md) --
+   *  fakes TOTALMENTE separados dos de Mídia acima, nunca compartilhados
+   *  (mesmo princípio de "dois submenus isolados" da composição real). */
+  louvorScheduleAssignmentRepository: FakeLouvorScheduleAssignmentRepository
+  louvorUserDirectoryPort: FakeLouvorUserDirectoryPort
+  louvorCapabilityRepository: FakeLouvorPersonCapabilityRepository
+  louvorWhatsAppSender: FakeWhatsAppSenderPort
+  louvorWhatsAppWebSender: FakeWhatsAppSenderPort
+  whatsAppWebLouvorStatusSource: FakeWhatsAppWebStatusSource
+  whatsAppWebLouvorStatusBroadcaster: WhatsAppWebStatusBroadcaster
+  whatsAppWebLouvorGroupSender: FakeWhatsAppGroupSenderPort
 }
 
 /**
@@ -413,6 +442,72 @@ export async function buildTestApp(
     new ExportScheduleAssignmentsUseCase(scheduleAssignmentRepository),
   )
 
+  // escalacoes-louvor -- ver specs/escalacoes-louvor-rodizio.md. Sessao do
+  // canal alternativo TOTALMENTE SEPARADA da de Midia (fakes proprios,
+  // nunca compartilhados).
+  const louvorScheduleAssignmentRepository =
+    new FakeLouvorScheduleAssignmentRepository()
+  const louvorUserDirectoryPort = new FakeLouvorUserDirectoryPort()
+  const louvorCapabilityRepository = new FakeLouvorPersonCapabilityRepository()
+  const louvorWhatsAppSender = new FakeWhatsAppSenderPort()
+  const louvorWhatsAppWebSender = new FakeWhatsAppSenderPort()
+  const whatsAppWebLouvorStatusSource = new FakeWhatsAppWebStatusSource()
+  const whatsAppWebLouvorStatusBroadcaster = new WhatsAppWebStatusBroadcaster()
+  const whatsAppWebLouvorGroupSender = new FakeWhatsAppGroupSenderPort()
+  const whatsAppWebLouvorStatusController = new WhatsAppWebStatusController(
+    whatsAppWebLouvorStatusSource,
+    whatsAppWebLouvorStatusBroadcaster,
+    whatsAppWebLouvorGroupSender,
+  )
+  const louvorScheduleAssignmentController =
+    new LouvorScheduleAssignmentController(
+      new CreateLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new UpdateLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new DeleteLouvorScheduleAssignmentUseCase(
+        louvorScheduleAssignmentRepository,
+      ),
+      new ListLouvorScheduleAssignmentsUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+      ),
+      new GenerateMonthlyLouvorScheduleUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        louvorCapabilityRepository,
+      ),
+      new ListEligibleLouvorUsersUseCase(
+        louvorUserDirectoryPort,
+        louvorCapabilityRepository,
+      ),
+      new ImportLouvorScheduleAssignmentsUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+      ),
+      new NotifyLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        schedulePdfRenderer,
+        scheduleFileStorage,
+        louvorWhatsAppSender,
+      ),
+      new NotifyLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        schedulePdfRenderer,
+        scheduleFileStorage,
+        louvorWhatsAppWebSender,
+      ),
+    )
+  const louvorExportController = new LouvorExportController(
+    new ExportLouvorScheduleAssignmentsUseCase(
+      louvorScheduleAssignmentRepository,
+    ),
+  )
+
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>()
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
@@ -465,6 +560,19 @@ export async function buildTestApp(
     whatsAppWebStatusSource,
     whatsAppWebStatusBroadcaster,
   )
+  registerLouvorEscalacoesRoutes(
+    app,
+    tokenService,
+    louvorScheduleAssignmentController,
+    louvorExportController,
+  )
+  registerWhatsAppWebLouvorRoutes(
+    app,
+    tokenService,
+    whatsAppWebLouvorStatusController,
+    whatsAppWebLouvorStatusSource,
+    whatsAppWebLouvorStatusBroadcaster,
+  )
 
   await app.ready()
 
@@ -499,5 +607,13 @@ export async function buildTestApp(
     whatsAppWebStatusSource,
     whatsAppWebStatusBroadcaster,
     whatsAppWebGroupSender,
+    louvorScheduleAssignmentRepository,
+    louvorUserDirectoryPort,
+    louvorCapabilityRepository,
+    louvorWhatsAppSender,
+    louvorWhatsAppWebSender,
+    whatsAppWebLouvorStatusSource,
+    whatsAppWebLouvorStatusBroadcaster,
+    whatsAppWebLouvorGroupSender,
   }
 }

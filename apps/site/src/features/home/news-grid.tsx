@@ -154,9 +154,25 @@ function NewsCard({ post, delayMs }: NewsCardProps) {
  * mockup (seção não existe no mockup, preservada por ter dado real — ver
  * specs/site-mockup-fidelity-redesign.md).
  */
+/**
+ * Destaque é editorial (`Post.featured`, ver specs/site-v2-content-expansion.md,
+ * Fase 1) — cai pra notícia mais recente só se nenhuma estiver marcada, pra
+ * nunca ficar sem card grande mesmo antes de a equipe escolher um destaque.
+ */
+function splitFeatured(
+  posts: PostResponse[],
+): [PostResponse | undefined, PostResponse[]] {
+  const curated = posts.find((post) => post.featured)
+  if (!curated) {
+    const [mostRecent, ...rest] = posts
+    return [mostRecent, rest]
+  }
+  return [curated, posts.filter((post) => post.id !== curated.id)]
+}
+
 export default function NewsGrid() {
   const { status, data, refetch } = useApiResource(fetchNews, [])
-  const [featured, ...rest] = data
+  const [featured, rest] = splitFeatured(data)
 
   return (
     <section className="section" id="noticias">

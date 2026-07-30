@@ -15,7 +15,9 @@ function buildPostEntity(overrides: Partial<PostEntity> = {}): PostEntity {
     coverImageUrl: null,
     eventDate: null,
     eventLocation: null,
+    eventCategory: null,
     status: 'draft',
+    featured: false,
     publishedAt: null,
     authorId: 'user-1',
     deletedAt: null,
@@ -74,6 +76,11 @@ describe('toDomainPost', () => {
     const deletedAt = new Date('2026-04-01T00:00:00Z')
     const post = toDomainPost(buildPostEntity({ deletedAt }))
     expect(post.deletedAt).toEqual(deletedAt)
+  })
+
+  it('preserva featured true de um post marcado como destaque', () => {
+    const post = toDomainPost(buildPostEntity({ featured: true }))
+    expect(post.featured).toBe(true)
   })
 })
 

@@ -1,6 +1,7 @@
 import type {
   CarouselImage,
   Post,
+  PostEventCategory,
   PostStatus,
   PostType,
 } from '../entities/posts-events.entities'
@@ -18,15 +19,22 @@ export interface CreatePostInput {
   coverImageUrl: string | null
   eventDate: Date | null
   eventLocation: string | null
+  eventCategory: PostEventCategory | null
   authorId: string
 }
 
-export type UpdatePostInput = Partial<Omit<CreatePostInput, 'authorId'>>
+export type UpdatePostInput = Partial<Omit<CreatePostInput, 'authorId'>> & {
+  featured?: boolean
+}
 
 export interface ListPostsFilter {
   type?: PostType | undefined
   /** undefined = todos os status (uso admin). Rota pública sempre força 'published'. */
   status?: PostStatus | undefined
+  /** `'today'` = só posts com `eventDate` igual à data de hoje (card
+   *  "Agenda hoje" do mini-widget, ver specs/site-v2-content-expansion.md,
+   *  Fase 5c). `undefined` = sem filtro de data. */
+  eventDate?: 'today' | undefined
 }
 
 export interface PostRepository {
@@ -39,6 +47,10 @@ export interface PostRepository {
     publishedAt: Date | null,
   ): Promise<Post>
   softDelete(id: string): Promise<void>
+  /** Zera featured de qualquer outro post ('news') — chamado pelo
+   *  UpdatePostUseCase antes de marcar um novo destaque, garante no máximo
+   *  um `featured: true` por vez sem depender de constraint de banco. */
+  clearFeatured(exceptId: string): Promise<void>
   findById(id: string): Promise<Post | null>
   /** Filtra status = 'published' na própria query — usado pela rota pública de detalhe,
    *  nunca vaza a existência de um rascunho (ver specs/posts-eventos-crud.md). */

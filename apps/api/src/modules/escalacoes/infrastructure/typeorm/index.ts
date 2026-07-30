@@ -1,3 +1,6 @@
+export { LouvorPersonCapabilityTypeOrmRepository } from './louvor-person-capability.typeorm-repository'
+export { LouvorScheduleAssignmentTypeOrmRepository } from './louvor-schedule-assignment.typeorm-repository'
+export { LouvorUserDirectoryTypeOrmAdapter } from './louvor-user-directory.typeorm-adapter'
 export { ScheduleAssignmentTypeOrmRepository } from './schedule-assignment.typeorm-repository'
 export { SchedulePersonCapabilityTypeOrmRepository } from './schedule-person-capability.typeorm-repository'
 export { UserDirectoryTypeOrmAdapter } from './user-directory.typeorm-adapter'

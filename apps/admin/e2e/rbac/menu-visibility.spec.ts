@@ -18,7 +18,7 @@ import { login, SEED_USERS } from '../helpers/auth'
  * dois lugares), não uma regressão.
  */
 test.describe('RBAC — visibilidade do menu por perfil', () => {
-  test('content_admin não vê Financeiro nem Usuários, mas vê Escalações', async ({
+  test('content_admin não vê Financeiro, Usuários nem Louvor (isolado de Mídia), mas vê Escalações — Mídia', async ({
     page,
   }) => {
     await login(
@@ -30,7 +30,10 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     await expect(page.locator('nav a[href="/financeiro"]')).toHaveCount(0)
     await expect(page.locator('nav a[href="/usuarios"]')).toHaveCount(0)
     await expect(page.locator('nav a[href="/escalacoes/midia"]')).toBeVisible()
-    await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toBeVisible()
+    // Isolamento explícito entre gestores de Mídia e Louvor (ver
+    // specs/escalacoes-louvor-rodizio.md, sidebar-nav.tsx canSeeLouvor) —
+    // content_admin (Mídia) nunca vê o submenu de Louvor.
+    await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toHaveCount(0)
     await page.screenshot({ path: 'e2e/screenshots/menu-content-admin.png' })
   })
 
@@ -52,6 +55,22 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     })
   })
 
+  test('content_admin_louvor não vê Financeiro, Usuários nem Mídia (isolado do gestor de Mídia), mas vê Escalações — Louvor', async ({
+    page,
+  }) => {
+    await login(
+      page,
+      SEED_USERS.contentAdminLouvor.email,
+      SEED_USERS.contentAdminLouvor.password,
+    )
+    await expect(page.locator('nav a[href="/conteudo"]')).toHaveCount(0)
+    await expect(page.locator('nav a[href="/financeiro"]')).toHaveCount(0)
+    await expect(page.locator('nav a[href="/usuarios"]')).toHaveCount(0)
+    await expect(page.locator('nav a[href="/escalacoes/midia"]')).toHaveCount(0)
+    await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toBeVisible()
+    await page.screenshot({ path: 'e2e/screenshots/menu-content-admin-louvor.png' })
+  })
+
   test('super_admin vê todos os itens do menu, incluindo Escalações', async ({
     page,
   }) => {
@@ -64,7 +83,7 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     await page.screenshot({ path: 'e2e/screenshots/menu-super-admin.png' })
   })
 
-  test('user_music só vê Escalações — menor privilégio do sistema', async ({
+  test('user_music só vê Escalações — Mídia (menor privilégio do sistema, isolado de Louvor)', async ({
     page,
   }) => {
     await login(page, SEED_USERS.userMusic.email, SEED_USERS.userMusic.password)
@@ -72,7 +91,9 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     await expect(page.locator('nav a[href="/financeiro"]')).toHaveCount(0)
     await expect(page.locator('nav a[href="/usuarios"]')).toHaveCount(0)
     await expect(page.locator('nav a[href="/escalacoes/midia"]')).toBeVisible()
-    await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toBeVisible()
+    // user_music é role de Mídia — nunca vê o submenu de Louvor (mesmo
+    // isolamento de content_admin, ver comentário acima).
+    await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toHaveCount(0)
     await page.screenshot({ path: 'e2e/screenshots/menu-user-music.png' })
   })
 })

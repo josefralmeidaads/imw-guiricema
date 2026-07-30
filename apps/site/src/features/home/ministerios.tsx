@@ -1,104 +1,73 @@
-import type { LucideIcon } from 'lucide-react'
-import {
-  ArrowRight,
-  Baby,
-  Globe,
-  HandHeart,
-  HeartHandshake,
-  Music,
-  Users,
-} from 'lucide-react'
+import { EmptyState, ErrorFallback, Skeleton } from '@imw/ui-kit'
+import { ArrowRight, Church } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { Reveal } from '../../components/reveal'
+import { useApiResource } from '../../hooks/use-api-resource'
 import { useTiltCard } from '../../hooks/use-tilt-card'
+import { apiClient } from '../../lib/api-client'
+import { MINISTRY_ICON_COMPONENTS } from '../../lib/ministry-icons'
+import type { MinistryResponse } from '../../types/api'
 
-interface Ministry {
-  id: string
-  icon: LucideIcon
-  title: string
-  description: string
+async function fetchMinistries(): Promise<MinistryResponse[]> {
+  const { data } = await apiClient.get<MinistryResponse[]>('/ministries')
+  return data
 }
-
-// Copy institucional aprovada pelo usuário como conteúdo real e definitivo
-// (não existe entidade "ministério" no domínio — ver
-// specs/site-mockup-fidelity-redesign.md, "Decisões sobre conteúdo real").
-// Ícones Lucide escolhidos pra cada tema em vez dos glifos do mockup
-// (✦◎♡♪◍✛), seguindo a regra de ícones de apps/site/CLAUDE.md.
-const MINISTRIES: Ministry[] = [
-  {
-    id: 'criancas',
-    icon: Baby,
-    title: 'Crianças',
-    description:
-      'Ambiente seguro, criativo e bíblico para os pequenos crescerem na fé.',
-  },
-  {
-    id: 'jovens',
-    icon: Users,
-    title: 'Jovens',
-    description:
-      'Comunhão, discipulado e propósito para uma geração que quer fazer diferença.',
-  },
-  {
-    id: 'familias',
-    icon: HeartHandshake,
-    title: 'Famílias',
-    description:
-      'Cuidado, ensino e relacionamento para fortalecer lares em todas as etapas.',
-  },
-  {
-    id: 'louvor',
-    icon: Music,
-    title: 'Louvor',
-    description:
-      'Música e excelência a serviço da adoração e da mensagem do evangelho.',
-  },
-  {
-    id: 'missoes',
-    icon: Globe,
-    title: 'Missões',
-    description:
-      'Amor que ultrapassa as paredes da igreja e alcança a comunidade.',
-  },
-  {
-    id: 'voluntariado',
-    icon: HandHeart,
-    title: 'Voluntariado',
-    description:
-      'Use seus talentos e encontre uma forma prática de servir junto conosco.',
-  },
-]
 
 function MinistryCard({
   ministry,
   delayMs,
 }: {
-  ministry: Ministry
+  ministry: MinistryResponse
   delayMs: number
 }) {
-  const tiltRef = useTiltCard<HTMLDivElement>()
-  const Icon = ministry.icon
+  const tiltRef = useTiltCard<HTMLAnchorElement>()
+  const Icon = MINISTRY_ICON_COMPONENTS[ministry.icon]
 
   return (
     <Reveal delayMs={delayMs}>
-      <article ref={tiltRef} className="ministry-card glass tilt-card">
+      <Link
+        to={`/ministerios/${ministry.slug}`}
+        ref={tiltRef}
+        className="ministry-card glass tilt-card"
+      >
         <div className="icon" aria-hidden="true">
           <Icon className="h-6 w-6" strokeWidth={1.75} />
         </div>
-        <h3 className="text-ink">{ministry.title}</h3>
-        <p>{ministry.description}</p>
+        <h3 className="text-ink">{ministry.name}</h3>
+        <p>{ministry.shortDescription}</p>
         <ArrowRight
           className="card-arrow h-5 w-5"
           strokeWidth={2}
           aria-hidden="true"
         />
-      </article>
+      </Link>
     </Reveal>
   )
 }
 
-/** Ministérios — grid 3×2 (mockup), com microinteração de tilt 3D por card. */
+function MinisteriosSkeleton() {
+  return (
+    <div className="ministries">
+      {Array.from({ length: 6 }).map((_, index) => (
+        // eslint-disable-next-line react/no-array-index-key -- cards de skeleton não têm identidade própria
+        <div key={index} className="ministry-card glass flex flex-col gap-3">
+          <Skeleton className="h-11 w-11 rounded-xl" />
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-4 w-full" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Ministérios — grid 3×2 (mockup), com microinteração de tilt 3D por card.
+ * Conteúdo real do cadastro admin (`GET /ministries`, ver
+ * specs/site-v2-content-expansion.md, Fase 2) — cada card leva pra rota
+ * própria `/ministerios/:slug` com a descrição completa e imagem de capa. */
 export function Ministerios() {
+  const { status, data, refetch } = useApiResource(fetchMinistries, [])
+
   return (
     <section className="section" id="ministerios">
       <div className="container">
@@ -113,15 +82,36 @@ export function Ministerios() {
           </p>
         </Reveal>
 
-        <div className="ministries">
-          {MINISTRIES.map((ministry, index) => (
-            <MinistryCard
-              key={ministry.id}
-              ministry={ministry}
-              delayMs={index * 60}
+        {status === 'loading' && <MinisteriosSkeleton />}
+
+        {status === 'error' && (
+          <ErrorFallback
+            onRetry={refetch}
+            title="Não foi possível carregar os ministérios"
+          />
+        )}
+
+        {status === 'empty' && (
+          <div className="fallback-card mt-8">
+            <EmptyState
+              icon={Church}
+              title="Nenhum ministério cadastrado ainda"
+              description="Assim que a igreja cadastrar os ministérios, eles aparecem aqui."
             />
-          ))}
-        </div>
+          </div>
+        )}
+
+        {status === 'success' && (
+          <div className="ministries">
+            {data.map((ministry, index) => (
+              <MinistryCard
+                key={ministry.id}
+                ministry={ministry}
+                delayMs={index * 60}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

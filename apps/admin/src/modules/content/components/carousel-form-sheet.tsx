@@ -138,7 +138,7 @@ export function CarouselFormSheet({
             {mode === 'create' ? 'Adicionar imagem' : 'Editar imagem'}
           </SheetTitle>
           <SheetDescription>
-            Imagens exibidas no carousel da página inicial do site.
+            Fotos exibidas na galeria da página inicial do site.
           </SheetDescription>
         </SheetHeader>
 
@@ -152,7 +152,7 @@ export function CarouselFormSheet({
               icon={ImageIcon}
               accentColor={MEDIA_ACCENT_COLOR}
               title="Imagem"
-              description="Arquivo e legenda exibidos no carousel da página inicial do site."
+              description="Arquivo e legenda exibidos na galeria da página inicial do site."
             />
             <div className="flex flex-col gap-4 p-4 pt-0">
               <div className="flex flex-col gap-1.5">
@@ -196,7 +196,7 @@ export function CarouselFormSheet({
               icon={Link2}
               accentColor={DISPLAY_ACCENT_COLOR}
               title="Vínculo e exibição"
-              description="Post opcional para o clique da imagem levar e se ela está ativa no carousel público."
+              description="Post opcional para o clique da imagem levar e se ela está ativa na galeria pública."
             />
             <div className="flex flex-col gap-4 p-4 pt-0">
               <div className="flex flex-col gap-1.5">
