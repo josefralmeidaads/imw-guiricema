@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Bot,
   CalendarDays,
   FileText,
   LayoutDashboard,
@@ -66,12 +65,6 @@ export function SidebarNav() {
 
   const canSeeConteudo =
     user?.role === 'content_admin' || user?.role === 'super_admin'
-  // Seção própria, separada de Conteúdo e Escalações (decisão confirmada
-  // 2026-07-17, ver specs/agenda-whatsapp-ia-eventos.md) — mesmo grupo de
-  // role que já pode editar a lista de remetentes autorizados no backend
-  // (requireRole('content_admin', 'super_admin') em agenda-ia.routes.ts).
-  const canSeeAgendaIa =
-    user?.role === 'content_admin' || user?.role === 'super_admin'
   const canSeeFinanceiro =
     user?.role === 'financial_manager' || user?.role === 'super_admin'
   const canSeeUsuarios = user?.role === 'super_admin'
@@ -108,12 +101,6 @@ export function SidebarNav() {
             icon={FileText}
             label="Notícias & Agenda"
           />
-        </SidebarSection>
-      ) : null}
-
-      {canSeeAgendaIa ? (
-        <SidebarSection label="Automações">
-          <SidebarNavItem to="/agenda-ia" icon={Bot} label="Agenda IA" />
         </SidebarSection>
       ) : null}
 

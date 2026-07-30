@@ -5,22 +5,6 @@ import type { FastifyInstance } from 'fastify'
 import type { Redis } from 'ioredis'
 import type { DataSource } from 'typeorm'
 
-import { CreateAgendaApprovedSenderUseCase } from '../modules/agenda-ia/application/use-cases/create-agenda-approved-sender.use-case'
-import { DeleteAgendaApprovedSenderUseCase } from '../modules/agenda-ia/application/use-cases/delete-agenda-approved-sender.use-case'
-import { ListAgendaApprovedSendersUseCase } from '../modules/agenda-ia/application/use-cases/list-agenda-approved-senders.use-case'
-import { ProcessAgendaWhatsAppCandidateUseCase } from '../modules/agenda-ia/application/use-cases/process-agenda-whatsapp-candidate.use-case'
-import { ResolveAgendaApprovalUseCase } from '../modules/agenda-ia/application/use-cases/resolve-agenda-approval.use-case'
-import { UpdateAgendaApprovedSenderUseCase } from '../modules/agenda-ia/application/use-cases/update-agenda-approved-sender.use-case'
-import { extractWhatsAppSenderPhone } from '../modules/agenda-ia/domain/rules/extract-whatsapp-sender-phone'
-import { NodeOpaqueTokenAdapter } from '../modules/agenda-ia/infrastructure/crypto/node-opaque-token.adapter'
-import { AnthropicEventClassifierAdapter } from '../modules/agenda-ia/infrastructure/providers/anthropic-event-classifier.adapter'
-import {
-  AgendaApprovalTokenTypeOrmRepository,
-  AgendaApprovedSenderTypeOrmRepository,
-} from '../modules/agenda-ia/infrastructure/typeorm'
-import { AgendaApprovalController } from '../modules/agenda-ia/presentation/controllers/agenda-approval.controller'
-import { AgendaApprovedSenderController } from '../modules/agenda-ia/presentation/controllers/agenda-approved-sender.controller'
-import { registerAgendaIaRoutes } from '../modules/agenda-ia/presentation/routes/agenda-ia.routes'
 import { GetAnalyticsSummaryUseCase } from '../modules/analytics/application/use-cases/get-analytics-summary.use-case'
 import { GetTopClicksUseCase } from '../modules/analytics/application/use-cases/get-top-clicks.use-case'
 import { RecordClickUseCase } from '../modules/analytics/application/use-cases/record-click.use-case'
@@ -250,7 +234,6 @@ import {
 import { WhatsAppWebStatusController } from '../modules/whatsapp-web/presentation/controllers/whatsapp-web-status.controller'
 import { registerWhatsAppWebRoutes } from '../modules/whatsapp-web/presentation/routes/whatsapp-web.routes'
 import { WhatsAppWebStatusBroadcaster } from '../modules/whatsapp-web/presentation/websocket/whatsapp-web-status-broadcaster'
-import { registerWhatsAppWebEventsRoutes } from '../modules/whatsapp-web-events/presentation/routes/whatsapp-web-events.routes'
 import { registerWhatsAppWebLouvorRoutes } from '../modules/whatsapp-web-louvor/presentation/routes/whatsapp-web-louvor.routes'
 import { ContentAdminDirectoryTypeOrmAdapter } from './infrastructure/content-admin-directory.typeorm-adapter'
 import { NodemailerSmtpAdapter } from './infrastructure/nodemailer-smtp.adapter'
@@ -495,86 +478,6 @@ export function registerRoutes(
   )
   registerMinistriesRoutes(app, tokenService, ministryController)
 
-  // agenda-ia — automação de Agenda por IA a partir do WhatsApp (ver
-  // specs/agenda-whatsapp-ia-eventos.md). Reaproveita a MESMA
-  // `postRepository`/`contentAdminDirectory`/`whatsAppSender`... na verdade
-  // só `postRepository` e `contentAdminDirectory` (construídos acima) —
-  // nunca uma segunda instância. Sessão do canal alternativo
-  // (whatsapp-web.js) é uma 3ª instância TOTALMENTE SEPARADA de Mídia/Louvor
-  // (WHATSAPP_WEB_EVENTS_SESSION_DIR, client/broadcaster próprios) — nunca
-  // compartilha sessão/client com as outras duas.
-  const agendaApprovedSenderRepository =
-    new AgendaApprovedSenderTypeOrmRepository(dataSource)
-  const agendaApprovalTokenRepository =
-    new AgendaApprovalTokenTypeOrmRepository(dataSource)
-  const agendaOpaqueTokenService = new NodeOpaqueTokenAdapter()
-  const apiPublicUrl = (
-    process.env.API_PUBLIC_URL ??
-    `http://localhost:${process.env.PORT ?? '3000'}`
-  ).replace(/\/$/, '')
-
-  const agendaApprovalController = new AgendaApprovalController(
-    new ResolveAgendaApprovalUseCase(
-      agendaApprovalTokenRepository,
-      postRepository,
-      agendaOpaqueTokenService,
-    ),
-  )
-  const agendaApprovedSenderController = new AgendaApprovedSenderController(
-    new ListAgendaApprovedSendersUseCase(agendaApprovedSenderRepository),
-    new CreateAgendaApprovedSenderUseCase(agendaApprovedSenderRepository),
-    new UpdateAgendaApprovedSenderUseCase(agendaApprovedSenderRepository),
-    new DeleteAgendaApprovedSenderUseCase(agendaApprovedSenderRepository),
-  )
-  registerAgendaIaRoutes(
-    app,
-    tokenService,
-    agendaApprovalController,
-    agendaApprovedSenderController,
-  )
-
-  // 3ª sessão WhatsApp-web.js — SEMPRE inicializada (permite parear/ver QR
-  // e listar grupos pela tela "Agenda IA" do Admin mesmo antes de configurar
-  // o grupo monitorado — é assim que o usuário descobre o JID do grupo pra
-  // preencher WHATSAPP_AGENDA_IA_GROUP_ID, mesmo padrão de descoberta usado
-  // pelo seletor de grupo do canal alternativo de Mídia/Louvor).
-  const whatsAppWebEventsSessionDir = path.resolve(
-    process.env.WHATSAPP_WEB_EVENTS_SESSION_DIR ?? './.wwebjs_auth_events',
-  )
-  const whatsAppWebEventsClient = new WhatsAppWebClientService(
-    whatsAppWebEventsSessionDir,
-  )
-  const whatsAppWebEventsStatusBroadcaster = new WhatsAppWebStatusBroadcaster()
-  for (const event of [
-    'qr',
-    'ready',
-    'disconnected',
-    'auth_failure',
-  ] as const) {
-    whatsAppWebEventsClient.on(event, () => {
-      whatsAppWebEventsStatusBroadcaster.broadcast(
-        whatsAppWebEventsClient.getSnapshot(),
-      )
-    })
-  }
-  whatsAppWebEventsClient.start()
-
-  const whatsAppWebEventsGroupSender = new WhatsAppWebGroupSenderAdapter(
-    whatsAppWebEventsClient,
-  )
-  const whatsAppWebEventsStatusController = new WhatsAppWebStatusController(
-    whatsAppWebEventsClient,
-    whatsAppWebEventsStatusBroadcaster,
-    whatsAppWebEventsGroupSender,
-  )
-  registerWhatsAppWebEventsRoutes(
-    app,
-    tokenService,
-    whatsAppWebEventsStatusController,
-    whatsAppWebEventsClient,
-    whatsAppWebEventsStatusBroadcaster,
-  )
-
   // featured-slides — cadastro real do carrossel cinematográfico
   // "Experiência IMW" (ver specs/site-v2-content-expansion.md, Fase 4). Só
   // entrega DADO (eyebrow/título/descrição/imagem/tags) — a estilização do
@@ -657,60 +560,6 @@ export function registerRoutes(
   // shared-kernel/services/content-admin-directory.port.ts).
   const contentAdminDirectory: ContentAdminDirectoryPort =
     new ContentAdminDirectoryTypeOrmAdapter(dataSource)
-
-  // agenda-ia — listener de mensagem recebida (ver bloco de wiring da 3ª
-  // sessão WhatsApp-web.js acima, "3ª sessão WhatsApp-web.js") — só liga se
-  // o grupo monitorado e o autor dos posts gerados estiverem configurados
-  // (mesmo racional do bloco Fase 5c: config ausente = feature desligada,
-  // nenhum comportamento novo em ambiente que não configurou isso).
-  // `senderPhone` vem de `author` (quem mandou DENTRO do grupo), nunca de
-  // `chatId` (que é o grupo). Precisa vir DEPOIS de `contentAdminDirectory`
-  // acima (usado pela notificação de aprovação) — por isso não está junto
-  // do resto do wiring da sessão, que roda antes deste ponto do arquivo.
-  const whatsAppAgendaIaGroupId = process.env.WHATSAPP_AGENDA_IA_GROUP_ID
-  const whatsAppAgendaIaAuthorUserId =
-    process.env.WHATSAPP_AGENDA_IA_AUTHOR_USER_ID
-  if (whatsAppAgendaIaGroupId && whatsAppAgendaIaAuthorUserId) {
-    const processAgendaWhatsAppCandidateUseCase =
-      new ProcessAgendaWhatsAppCandidateUseCase(
-        postRepository,
-        agendaApprovedSenderRepository,
-        new AnthropicEventClassifierAdapter(process.env.ANTHROPIC_API_KEY),
-        agendaApprovalTokenRepository,
-        agendaOpaqueTokenService,
-        contentAdminDirectory,
-        emailSender,
-        apiPublicUrl,
-        whatsAppAgendaIaGroupId,
-        whatsAppAgendaIaAuthorUserId,
-      )
-    whatsAppWebEventsClient.on(
-      'message',
-      (message: {
-        from: string
-        author: string | null
-        body: string
-        imageBuffer: Buffer | null
-        imageMimeType: string | null
-      }) => {
-        processAgendaWhatsAppCandidateUseCase
-          .execute({
-            chatId: message.from,
-            senderPhone: extractWhatsAppSenderPhone(message.author) ?? '',
-            text: message.body || null,
-            imageBuffer: message.imageBuffer,
-            imageMimeType: message.imageMimeType,
-            receivedAt: new Date(),
-          })
-          .catch((error: unknown) => {
-            console.error(
-              'Falha ao processar mensagem candidata de Agenda por IA:',
-              error,
-            )
-          })
-      },
-    )
-  }
 
   // `emailSender`/`adminUrl` já declarados acima, antes do bloco `auth`
   // (ver comentário lá — reaproveitados aqui pela MESMA instância, nunca

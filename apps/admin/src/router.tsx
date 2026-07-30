@@ -29,15 +29,6 @@ const FinanceiroPlaceholderPage = lazy(
 // só dispara o `import()` quando o componente é de fato renderizado.
 const AnalyticsPage = lazy(() => import('./modules/analytics/analytics-page'))
 
-// `content_admin`/`super_admin` só chega aqui pelo `RoleGuard` abaixo — o
-// chunk (incluindo o QR/pareamento do WhatsApp, mesmo raciocínio de
-// Financeiro/Analytics acima) só baixa quando a rota é de fato renderizada.
-const AgendaIaPage = lazy(() =>
-  import('./modules/agenda-ia/agenda-ia-page').then((module) => ({
-    default: module.AgendaIaPage,
-  })),
-)
-
 const MidiaSchedulePage = lazy(
   () => import('./modules/escalacoes/midia-schedule-page'),
 )
@@ -100,17 +91,6 @@ export function AppRouter() {
           element={
             <RoleGuard allow={['content_admin', 'super_admin']}>
               <ContentPage />
-            </RoleGuard>
-          }
-        />
-
-        <Route
-          path="/agenda-ia"
-          element={
-            <RoleGuard allow={['content_admin', 'super_admin']}>
-              <Suspense fallback={<RouteLoadingFallback />}>
-                <AgendaIaPage />
-              </Suspense>
             </RoleGuard>
           }
         />

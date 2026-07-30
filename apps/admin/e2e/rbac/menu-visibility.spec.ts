@@ -34,9 +34,6 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     // specs/escalacoes-louvor-rodizio.md, sidebar-nav.tsx canSeeLouvor) —
     // content_admin (Mídia) nunca vê o submenu de Louvor.
     await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toHaveCount(0)
-    // Agenda IA (ver specs/agenda-whatsapp-ia-eventos.md, sidebar-nav.tsx
-    // canSeeAgendaIa) — mesmo grupo de role de Conteúdo.
-    await expect(page.locator('nav a[href="/agenda-ia"]')).toBeVisible()
     await page.screenshot({ path: 'e2e/screenshots/menu-content-admin.png' })
   })
 
@@ -53,7 +50,6 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     await expect(page.locator('nav a[href="/usuarios"]')).toHaveCount(0)
     await expect(page.locator('nav a[href="/escalacoes/midia"]')).toHaveCount(0)
     await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toHaveCount(0)
-    await expect(page.locator('nav a[href="/agenda-ia"]')).toHaveCount(0)
     await page.screenshot({
       path: 'e2e/screenshots/menu-financial-manager.png',
     })
@@ -72,7 +68,6 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     await expect(page.locator('nav a[href="/usuarios"]')).toHaveCount(0)
     await expect(page.locator('nav a[href="/escalacoes/midia"]')).toHaveCount(0)
     await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toBeVisible()
-    await expect(page.locator('nav a[href="/agenda-ia"]')).toHaveCount(0)
     await page.screenshot({ path: 'e2e/screenshots/menu-content-admin-louvor.png' })
   })
 
@@ -85,7 +80,6 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     await expect(page.locator('nav a[href="/usuarios"]')).toBeVisible()
     await expect(page.locator('nav a[href="/escalacoes/midia"]')).toBeVisible()
     await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toBeVisible()
-    await expect(page.locator('nav a[href="/agenda-ia"]')).toBeVisible()
     await page.screenshot({ path: 'e2e/screenshots/menu-super-admin.png' })
   })
 
@@ -100,7 +94,6 @@ test.describe('RBAC — visibilidade do menu por perfil', () => {
     // user_music é role de Mídia — nunca vê o submenu de Louvor (mesmo
     // isolamento de content_admin, ver comentário acima).
     await expect(page.locator('nav a[href="/escalacoes/louvor"]')).toHaveCount(0)
-    await expect(page.locator('nav a[href="/agenda-ia"]')).toHaveCount(0)
     await page.screenshot({ path: 'e2e/screenshots/menu-user-music.png' })
   })
 })
