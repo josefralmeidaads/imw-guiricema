@@ -106,6 +106,18 @@ services:
       # isolada (ver specs/comment-moderation-notification.md, regra de
       # "erro isolado"). SMTP da conta de e-mail já existente no plano de
       # hospedagem Hostinger — não é um provedor transacional novo.
+      # Versiculo do dia / devocional (ver specs, modulo bible-verse). Sem
+      # esses tokens o card do versiculo falha isolado (o resto do site sobe
+      # normal), e foi exatamente por isso que a feature funcionava em local
+      # e nao em producao: o codigo ja' estava em main desde 2026-07-17, mas
+      # as variaveis nunca foram repassadas ao container.
+      #
+      # Qual dos dois vale depende de `site_settings.bible_version`, editavel
+      # pelo admin: `ntlh` usa a BIBLIAAPI (unica com essa versao), qualquer
+      # outra usa A Biblia Digital — ver BibleVerseProviderRouter. Configure
+      # o token da versao que a igreja usa; o outro pode ficar vazio.
+      BIBLE_API_TOKEN: ${BIBLE_API_TOKEN:-}
+      BIBLIAAPI_TOKEN: ${BIBLIAAPI_TOKEN:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}
       SMTP_USER: ${SMTP_USER:-}
