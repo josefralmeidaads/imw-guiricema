@@ -12,12 +12,22 @@ export class BibleVerseController {
     private readonly updateBibleVersionSettingUseCase: UpdateBibleVersionSettingUseCase,
   ) {}
 
-  /** GET /bible-verse/daily — pública, nunca falha para o visitante. */
+  /**
+   * GET /bible-verse/daily — pública. `404` quando a API externa está
+   * indisponível, MESMA convenção de `GET /devotionals/random`: "não há
+   * conteúdo" é vazio, não erro de servidor, e o site traduz os dois em
+   * empty state (ver essencia-widget.tsx). Nunca devolve versículo estático
+   * — o site só exibe conteúdo ao vivo (decisão de 2026-08-01).
+   */
   getDaily = async (
     _request: FastifyRequest,
     reply: FastifyReply,
   ): Promise<void> => {
     const verse = await this.getDailyVerseUseCase.execute()
+    if (!verse) {
+      reply.status(404).send({ message: 'Nenhum versículo disponível' })
+      return
+    }
     reply.send(verse)
   }
 

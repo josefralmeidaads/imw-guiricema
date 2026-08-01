@@ -103,28 +103,43 @@ interface VersiculoDoDia {
   version: string | null
 }
 
-/** `GET /bible-verse/daily` nunca falha pro visitante (o backend já cai no
- *  fallback estático em NTLH sozinho, ver GetDailyVerseUseCase) — por isso
- *  este helper não tem tratamento de "vazio", só o de erro genérico já
- *  coberto por `useSingleResource`. A rota é paga/limitada na origem
- *  (BIBLIAAPI) — cache local em `daily-verse-cache.ts` garante no máximo
- *  uma chamada de sucesso por dia por visitante, reaproveitada em
- *  recarregamentos até a data local mudar. */
-async function fetchDailyVerse(): Promise<DailyVerseResponseDto> {
+/** `GET /bible-verse/daily` responde `404` quando a API externa está
+ *  indisponível (2026-08-01: o versículo estático de reserva foi removido —
+ *  o site só exibe conteúdo ao vivo). Mesmo tratamento de
+ *  `fetchRandomDevotional`: 404 é "vazio", não "erro".
+ *
+ *  A rota é paga/limitada na origem (BIBLIAAPI) — o cache local em
+ *  `daily-verse-cache.ts` garante no máximo uma chamada de SUCESSO por dia
+ *  por visitante. Indisponibilidade nunca é cacheada (nem aqui, nem no
+ *  Redis do backend), senão um blip da API deixaria o card vazio o dia
+ *  inteiro. */
+async function fetchDailyVerse(): Promise<DailyVerseResponseDto | null> {
   const cached = getCachedDailyVerse()
   if (cached) return cached
 
-  const { data } =
-    await apiClient.get<DailyVerseResponseDto>('/bible-verse/daily')
-  setCachedDailyVerse(data)
-  return data
+  try {
+    const { data } =
+      await apiClient.get<DailyVerseResponseDto>('/bible-verse/daily')
+    setCachedDailyVerse(data)
+    return data
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return null
+    throw error
+  }
 }
 
-/** Devocional cadastrado manualmente tem prioridade sobre o versículo da
- *  API externa — sem nenhum cadastrado, cai no versículo do dia (que por
- *  sua vez já tem o próprio fallback estático interno). Resultado nunca é
- *  `null`: o card "Devocional do dia" nunca mais mostra estado vazio. */
-async function fetchVersiculoDoDia(): Promise<VersiculoDoDia> {
+/**
+ * Ordem de prioridade do card (regras confirmadas pelo usuário em
+ * 2026-08-01):
+ *   1. devocional cadastrado no admin, se houver;
+ *   2. senão, o versículo público AO VIVO da API bíblica;
+ *   3. se esse também falhar, `null` -> empty state.
+ *
+ * Nunca mais existe conteúdo estático de reserva: é melhor o card assumir
+ * que está sem conteúdo do que exibir um texto fixo que o visitante não
+ * consegue distinguir do versículo real do dia.
+ */
+async function fetchVersiculoDoDia(): Promise<VersiculoDoDia | null> {
   const devotional = await fetchRandomDevotional()
   if (devotional) {
     return {
@@ -136,6 +151,8 @@ async function fetchVersiculoDoDia(): Promise<VersiculoDoDia> {
   }
 
   const verse = await fetchDailyVerse()
+  if (!verse) return null
+
   return {
     reference: verse.reference,
     text: verse.text,
@@ -194,10 +211,15 @@ function EssenciaCard({
  *  cadastrado manualmente ou, na ausência de um, versículo buscado de uma
  *  API bíblica externa com fallback estático (ver
  *  specs/devocional-versiculo-do-dia.md; substitui o antigo card
- *  "Mensagens" de specs/site-v2-content-expansion.md, Fase 5a). Nunca mais
- *  fica vazio — sempre há um versículo. Versículo longo demais pro card
- *  trunca e expande num modal ao clicar (mesma estilização visual do card,
- *  fundo desfocado). */
+ *  "Mensagens" de specs/site-v2-content-expansion.md, Fase 5a).
+ *
+ *  Prioridade: devocional do admin > versículo público ao vivo > empty
+ *  state. Desde 2026-08-01 o card PODE ficar vazio — o versículo estático de
+ *  reserva foi removido a pedido do usuário, porque o visitante não tinha
+ *  como distinguir aquele texto fixo do versículo real do dia.
+ *
+ *  Versículo longo demais pro card trunca e expande num modal ao clicar
+ *  (mesma estilização visual do card, fundo desfocado). */
 function VersiculoDoDiaCard({ delayMs }: { delayMs: number }) {
   const { status, data } = useSingleResource(fetchVersiculoDoDia)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -220,6 +242,11 @@ function VersiculoDoDiaCard({ delayMs }: { delayMs: number }) {
       {status === 'error' && (
         <p className="text-sm" style={{ color: 'var(--muted)' }}>
           Não foi possível carregar o versículo de hoje.
+        </p>
+      )}
+      {status === 'empty' && (
+        <p className="text-sm" style={{ color: 'var(--muted)' }}>
+          Nenhum versículo disponível no momento.
         </p>
       )}
       {status === 'success' && data && !isLong && (
