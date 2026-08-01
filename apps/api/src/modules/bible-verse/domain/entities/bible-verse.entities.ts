@@ -12,22 +12,15 @@ export const BIBLE_VERSIONS = [
 ] as const
 export type BibleVersion = (typeof BIBLE_VERSIONS)[number]
 
+/**
+ * Sem `isFallback` desde 2026-08-01: o versículo estático de reserva foi
+ * REMOVIDO a pedido do usuário — o site só exibe conteúdo ao vivo. Falha da
+ * API externa agora vira "indisponível" (o use case devolve `null`, a rota
+ * responde 404) e o card cai no empty state, em vez de mostrar um versículo
+ * fixo que o visitante não tem como distinguir de conteúdo real.
+ */
 export interface DailyVerse {
   reference: string
   text: string
   version: string
-  isFallback: boolean
-}
-
-/**
- * Usado quando nenhum devocional está cadastrado E a API externa configurada
- * falha/está fora do ar (inclusive quando a versão escolhida é `ntlh` e a
- * chave da BIBLIAAPI não foi configurada ainda — ver
- * BibleVerseProviderRouter/specs/devocional-versiculo-do-dia.md).
- */
-export const FALLBACK_VERSE: DailyVerse = {
-  reference: '1 Crônicas 16:34',
-  text: 'Deem graças ao Senhor porque ele é bom, e o seu amor dura para sempre.',
-  version: 'NTLH',
-  isFallback: true,
 }
