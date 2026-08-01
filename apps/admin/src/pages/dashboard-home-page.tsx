@@ -106,7 +106,6 @@ export function DashboardHomePage() {
   const canSeeLouvor =
     user?.role === 'content_admin_louvor' ||
     user?.role === 'super_admin' ||
-    user?.role === 'louvor_vocal' ||
     user?.role === 'louvor_back_vocal' ||
     user?.role === 'louvor_instrumental'
 

@@ -59,6 +59,7 @@ import { ListEligibleLouvorUsersUseCase } from '../modules/escalacoes/applicatio
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
 import { ListLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-louvor-schedule-assignments.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { NotifyFullLouvorScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-louvor-schedule-whatsapp.use-case'
 import { NotifyFullScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-schedule-whatsapp.use-case'
 import { NotifyLouvorScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-louvor-schedule-whatsapp.use-case'
 import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
@@ -501,6 +502,22 @@ export async function buildTestApp(
         scheduleFileStorage,
         louvorWhatsAppWebSender,
       ),
+      new NotifyFullLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        schedulePdfRenderer,
+        scheduleFileStorage,
+        louvorWhatsAppSender,
+      ),
+      new NotifyFullLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        schedulePdfRenderer,
+        scheduleFileStorage,
+        louvorWhatsAppWebSender,
+        whatsAppWebLouvorGroupSender,
+      ),
+      whatsAppWebLouvorStatusBroadcaster,
     )
   const louvorExportController = new LouvorExportController(
     new ExportLouvorScheduleAssignmentsUseCase(

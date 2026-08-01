@@ -66,18 +66,8 @@ import { EditUserProfileSheet } from './components/edit-user-profile-sheet'
 import { HardDeleteUserDialog } from './components/hard-delete-user-dialog'
 import { useUsers } from './hooks/use-users'
 import { e164ToPhoneInput } from './lib/phone-mask'
+import { ROLE_OPTIONS } from './lib/role-options'
 import type { AdminUserDto } from './types'
-
-const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
-  { value: 'content_admin', label: 'Admin de conteúdo' },
-  { value: 'financial_manager', label: 'Tesouraria' },
-  { value: 'super_admin', label: 'Super admin' },
-  { value: 'user_music', label: 'Mídia' },
-  { value: 'content_admin_louvor', label: 'Admin de Louvor' },
-  { value: 'louvor_vocal', label: 'Louvor — Vocal' },
-  { value: 'louvor_back_vocal', label: 'Louvor — Back vocal' },
-  { value: 'louvor_instrumental', label: 'Louvor — Instrumental' },
-]
 
 /** Acento único da tela (header do card de usuários) — ciano, ainda não usado
  *  por nenhum outro módulo do admin (escalacoes = indigo, financeiro =
@@ -102,7 +92,6 @@ const ROLE_ACCENT_COLORS: Record<UserRole, string> = {
   // Tom de índigo próprio pro cluster de Louvor — distinto do roxo de
   // Mídia (user_music) para não confundir os dois times na mesma tabela.
   content_admin_louvor: '#4F46E5',
-  louvor_vocal: '#4F46E5',
   louvor_back_vocal: '#4F46E5',
   louvor_instrumental: '#4F46E5',
 }
@@ -113,7 +102,6 @@ const ROLE_ICONS: Record<UserRole, typeof ShieldCheck> = {
   financial_manager: HandCoins,
   user_music: Camera,
   content_admin_louvor: Music,
-  louvor_vocal: Mic2,
   louvor_back_vocal: Mic2,
   louvor_instrumental: Guitar,
 }

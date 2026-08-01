@@ -36,6 +36,13 @@ interface Input {
    *  tempo real do envio"); o canal Twilio nunca passa esse parâmetro — 0
    *  mudança de comportamento pra quem não passa. */
   onPersonResult?: (result: NotifyScheduleWhatsAppResult) => void
+  /** Texto escrito à mão no momento do envio (ver
+   *  `whatsAppCustomMessageSchema` em packages/shared) — quando presente,
+   *  substitui INTEIRAMENTE o template de `buildWhatsAppMessage`, inclusive
+   *  a saudação por hora/gênero (quem escreveu o texto decide como
+   *  cumprimentar). Ausente = template de sempre. O PDF anexado nunca muda
+   *  por causa disso — continua o individual de cada pessoa. */
+  customMessage?: string | undefined
 }
 
 /**
@@ -59,6 +66,7 @@ export class NotifyScheduleWhatsAppUseCase {
     year,
     baseUrl,
     onPersonResult,
+    customMessage,
   }: Input): Promise<NotifyScheduleWhatsAppResult[]> {
     const assignments = await this.scheduleRepository.listByMonth(month, year)
 
@@ -111,11 +119,13 @@ export class NotifyScheduleWhatsAppUseCase {
         const stored = await this.fileStorage.store(pdfBuffer, '.pdf')
         const mediaUrl = `${baseUrl}${stored.url}`
 
-        const message = buildWhatsAppMessage({
-          monthLabel,
-          gender: contact.gender,
-          hour: new Date().getHours(),
-        })
+        const message =
+          customMessage ??
+          buildWhatsAppMessage({
+            monthLabel,
+            gender: contact.gender,
+            hour: new Date().getHours(),
+          })
 
         await this.whatsAppSender.sendMessage({
           to: contact.phone,

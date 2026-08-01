@@ -308,8 +308,8 @@ async function seedUsers(): Promise<void> {
       -- listActiveLouvorMembers() devolve vazio e a geração falha com
       -- EmptyRotationPoolError).
       (gen_random_uuid(), 'Rafael Louvor', 'louvor@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'content_admin_louvor', true),
-      (gen_random_uuid(), 'Ana Vocal', 'ana.vocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_vocal', true),
-      (gen_random_uuid(), 'Bruno Vocal', 'bruno.vocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_vocal', true),
+      (gen_random_uuid(), 'Ana Back Vocal', 'ana.backvocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_back_vocal', true),
+      (gen_random_uuid(), 'Bruno Back Vocal', 'bruno.backvocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_back_vocal', true),
       (gen_random_uuid(), 'Carla Back Vocal', 'carla.backvocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_back_vocal', true),
       (gen_random_uuid(), 'Diego Back Vocal', 'diego.backvocal@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_back_vocal', true),
       (gen_random_uuid(), 'Elias Instrumental', 'elias.instrumental@imwguiricema.org.br', '$2b$10$zax89DWEP7Oktb7hh5NV5ua3lgEE7lnzx4z.6crlRypjulMeOO4Ge', 'louvor_instrumental', true),

@@ -19,10 +19,32 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useWhatsAppWebGroups } from '../../whatsapp-web/hooks/use-whatsapp-web-groups'
 import { useWhatsAppWebConnectionStore } from '../../whatsapp-web/store/whatsapp-web-connection.store'
+import type { NotifyScheduleWhatsAppOptions } from '../api'
+import {
+  isValidTemplateChoice,
+  type WhatsAppMessageTemplateChoice,
+  WhatsAppMessageTemplateSelector,
+} from './whatsapp-message-template-selector'
 import {
   isValidNotifyPhone,
   WhatsAppNotifyModeSelector,
 } from './whatsapp-notify-mode-selector'
+
+/** Previa do template pronto do backend por modo (ver
+ *  `buildWhatsAppMessage`/`buildFullScheduleWhatsAppMessage`) — a saudacao
+ *  real (hora + genero) e' resolvida no envio, entao aqui ela aparece
+ *  generica. Serve so' pro editor saber o que sai sem precisar mandar pra
+ *  si mesmo antes. */
+const DEFAULT_MESSAGE_PREVIEW: Record<NotifyScheduleWhatsAppMode, string> = {
+  individual:
+    '"Bom dia/Boa tarde/Boa noite, meu querido(a)! … posso contar com voce na escala de Midia deste mes … Segue em anexo a sua escala."',
+  'full-to-number':
+    '"Bom dia/Boa tarde/Boa noite! Segue em anexo a escala completa de Midia deste mes."',
+  'full-to-all':
+    '"Bom dia/Boa tarde/Boa noite, meu querido(a)! Segue em anexo a escala completa de Midia deste mes, com todas as pessoas escaladas e as respectivas datas."',
+  'full-to-group':
+    '"Bom dia/Boa tarde/Boa noite! Segue em anexo a escala completa de Midia deste mes."',
+}
 
 /**
  * Variante de `WhatsAppNotifyDialog` dedicada ao canal alternativo
@@ -121,12 +143,9 @@ interface WhatsAppWebNotifyDialogProps {
    *  modo individual e `full-to-all`, que continuam só PDF. `groupId` é
    *  EXCLUSIVO de `mode === 'full-to-group'` (ver specs/whatsapp-web-notificacao.md,
    *  "Envio pra grupo do WhatsApp") — nunca aceito pelo canal Twilio. */
-  startSend: (
-    mode: NotifyScheduleWhatsAppMode,
-    phone?: string,
-    attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
-    groupId?: string,
-  ) => Promise<{ sendId: string }>
+  startSend: (options: NotifyScheduleWhatsAppOptions) => Promise<{
+    sendId: string
+  }>
 }
 
 export function WhatsAppWebNotifyDialog({
@@ -142,6 +161,9 @@ export function WhatsAppWebNotifyDialog({
   const [groupId, setGroupId] = useState('')
   const [attachmentFormat, setAttachmentFormat] =
     useState<NotifyScheduleWhatsAppAttachmentFormat>('pdf')
+  const [templateChoice, setTemplateChoice] =
+    useState<WhatsAppMessageTemplateChoice>('default')
+  const [customMessage, setCustomMessage] = useState('')
   const [isStarting, setIsStarting] = useState(false)
   const [localSendId, setLocalSendId] = useState<string | null>(null)
   const hasNotifiedCompletionRef = useRef(false)
@@ -187,6 +209,8 @@ export function WhatsAppWebNotifyDialog({
       setPhone('')
       setGroupId('')
       setAttachmentFormat('pdf')
+      setTemplateChoice('default')
+      setCustomMessage('')
     }
     onOpenChange(nextOpen)
   }
@@ -194,14 +218,19 @@ export function WhatsAppWebNotifyDialog({
   const handleConfirm = async (): Promise<void> => {
     setIsStarting(true)
     try {
-      const started = await startSend(
+      const started = await startSend({
         mode,
-        mode === 'full-to-number' ? phone : undefined,
-        mode === 'full-to-number' || mode === 'full-to-group'
-          ? attachmentFormat
-          : undefined,
-        mode === 'full-to-group' ? groupId : undefined,
-      )
+        ...(mode === 'full-to-number' ? { phone } : {}),
+        ...(mode === 'full-to-number' || mode === 'full-to-group'
+          ? { attachmentFormat }
+          : {}),
+        ...(mode === 'full-to-group' ? { groupId } : {}),
+        // Ausente = template pronto do backend (ver
+        // whatsAppCustomMessageSchema) — nunca mandar string vazia.
+        ...(templateChoice === 'custom'
+          ? { customMessage: customMessage.trim() }
+          : {}),
+      })
       hasNotifiedCompletionRef.current = false
       setLocalSendId(started.sendId)
     } catch {
@@ -213,7 +242,8 @@ export function WhatsAppWebNotifyDialog({
 
   const canContinueFromModeStage =
     (mode !== 'full-to-number' || isValidNotifyPhone(phone)) &&
-    (mode !== 'full-to-group' || Boolean(groupId))
+    (mode !== 'full-to-group' || Boolean(groupId)) &&
+    isValidTemplateChoice(templateChoice, customMessage)
   const processedCount = activeProgress?.results.length ?? 0
   const effectiveExpectedCount =
     mode === 'full-to-number' || mode === 'full-to-group' ? 1 : expectedCount
@@ -358,6 +388,13 @@ export function WhatsAppWebNotifyDialog({
               groupsStatus={groupsStatus}
               groupId={groupId}
               onGroupIdChange={setGroupId}
+            />
+            <WhatsAppMessageTemplateSelector
+              choice={templateChoice}
+              onChoiceChange={setTemplateChoice}
+              customMessage={customMessage}
+              onCustomMessageChange={setCustomMessage}
+              defaultPreview={DEFAULT_MESSAGE_PREVIEW[mode]}
             />
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>

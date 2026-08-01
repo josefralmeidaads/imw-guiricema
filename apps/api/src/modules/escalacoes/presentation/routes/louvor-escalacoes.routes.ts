@@ -24,8 +24,7 @@ const idParamSchema = z.object({ id: z.string().uuid() })
 /**
  * RBAC assimetrico de Louvor -- ver specs/escalacoes-louvor-rodizio.md e a
  * skill rbac-guard-checklist: leitura (incluindo /export) =
- * content_admin_louvor/super_admin/louvor_vocal/louvor_back_vocal/
- * louvor_instrumental; escrita (criar/editar/excluir/gerar/import/notify) =
+ * content_admin_louvor/super_admin/louvor_back_vocal/louvor_instrumental; escrita (criar/editar/excluir/gerar/import/notify) =
  * so' content_admin_louvor/super_admin. `content_admin` (Midia) NUNCA tem
  * acesso a nenhuma rota deste arquivo.
  */
@@ -40,7 +39,6 @@ export function registerLouvorEscalacoesRoutes(
     requireRole(
       'content_admin_louvor',
       'super_admin',
-      'louvor_vocal',
       'louvor_back_vocal',
       'louvor_instrumental',
     ),

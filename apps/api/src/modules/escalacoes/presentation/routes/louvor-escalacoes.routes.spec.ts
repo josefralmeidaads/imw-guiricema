@@ -39,7 +39,6 @@ describe('GET /escalacoes-louvor/schedule-assignments -- RBAC', () => {
   it.each([
     'content_admin_louvor',
     'super_admin',
-    'louvor_vocal',
     'louvor_back_vocal',
     'louvor_instrumental',
   ] as const)('retorna 200 para %s', async (role) => {
@@ -113,11 +112,7 @@ describe('rotas de escrita de /escalacoes-louvor/* -- so content_admin_louvor/su
     },
   )
 
-  it.each([
-    'louvor_vocal',
-    'louvor_back_vocal',
-    'louvor_instrumental',
-  ] as const)(
+  it.each(['louvor_back_vocal', 'louvor_instrumental'] as const)(
     'POST /escalacoes-louvor/schedule-assignments/generate retorna 403 para %s (autovisualizacao so)',
     async (role) => {
       const { app, tokenService } = await buildTestApp()

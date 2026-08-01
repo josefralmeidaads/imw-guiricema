@@ -71,7 +71,7 @@ interface LouvorScheduleAssignmentFormSheetProps {
 /**
  * Sibling de ScheduleAssignmentFormSheet (Midia) -- so alcancavel a partir
  * de LouvorScheduleTable, que ja esconde os botoes de mutacao pra
- * louvor_vocal/louvor_back_vocal/louvor_instrumental (autovisualizacao so).
+ * louvor_back_vocal/louvor_instrumental (autovisualizacao so).
  */
 export function LouvorScheduleAssignmentFormSheet({
   createAssignment,

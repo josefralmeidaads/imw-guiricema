@@ -33,7 +33,7 @@ export interface ImportSocketHandle {
 function buildWebSocketUrl(): string {
   // ws://ou wss:// a partir da mesma origem de VITE_API_URL — nunca query string com token (ver skill websocket-progress-pattern).
   const apiUrl = new URL(
-    import.meta.env.VITE_API_URL || 'http://localhost:3000',
+    import.meta.env.VITE_API_URL || 'http://localhost:3001',
   )
   const protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${apiUrl.host}/financeiro/imports/ws`

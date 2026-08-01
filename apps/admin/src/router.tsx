@@ -69,7 +69,6 @@ export function AppRouter() {
               // o DashboardLayout inteiro) antes mesmo de chegar no
               // RoleGuard aninhado de `/escalacoes/louvor` abaixo.
               'content_admin_louvor',
-              'louvor_vocal',
               'louvor_back_vocal',
               'louvor_instrumental',
             ]}
@@ -144,7 +143,6 @@ export function AppRouter() {
               allow={[
                 'content_admin_louvor',
                 'super_admin',
-                'louvor_vocal',
                 'louvor_back_vocal',
                 'louvor_instrumental',
               ]}

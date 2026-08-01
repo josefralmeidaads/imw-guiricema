@@ -37,11 +37,23 @@ interface WhatsAppWebConnectionState {
    *  durante o envio). */
   connectionStatus: BackendConnectionStatus
   sendProgress: WhatsAppWebSendProgressState | null
+  /** `true` entre pedir uma reconexão e o backend confirmar um desfecho
+   *  (QR novo, sessão conectada ou erro de sessão). Existe porque o `202`
+   *  de `POST /whatsapp-web/reconnect` responde `disconnected` de
+   *  propósito — o QR só chega depois, pelo WS. Sem esta flag a tela
+   *  mostrava "Canal alternativo desconectado — use Reconectar" logo
+   *  DEPOIS de reconectar, como se o clique não tivesse feito nada (bug
+   *  real relatado em 2026-08-01). */
+  awaitingQr: boolean
   applyConnectionUpdate: (snapshot: {
     status: BackendConnectionStatus
     qr: string | null
     lastError: string | null
   }) => void
+  /** Chamado ao disparar a reconexão, antes da resposta do backend. */
+  markReconnectRequested: () => void
+  /** Desconexão explícita nunca fica "esperando QR" — ver `disconnect()`. */
+  clearAwaitingQr: () => void
   startSending: () => void
   finishSending: () => void
   /** Início de um novo envio (ver `notifyScheduleWhatsAppWebRequest`, que
@@ -85,6 +97,7 @@ export const useWhatsAppWebConnectionStore = create<WhatsAppWebConnectionState>(
     lastError: null,
     connectionStatus: 'disconnected',
     sendProgress: null,
+    awaitingQr: false,
     applyConnectionUpdate: ({ status, qr, lastError }) =>
       set({
         connectionStatus: status,
@@ -94,7 +107,13 @@ export const useWhatsAppWebConnectionStore = create<WhatsAppWebConnectionState>(
         status: get().status === 'sending' ? 'sending' : status,
         qrCode: qr,
         lastError,
+        // `disconnected` é o estado esperado ENQUANTO a sessão reinicia (o
+        // próprio 202 de reconnect devolve isso), então só um desfecho de
+        // verdade encerra a espera.
+        awaitingQr: status === 'disconnected' ? get().awaitingQr : false,
       }),
+    markReconnectRequested: () => set({ awaitingQr: true }),
+    clearAwaitingQr: () => set({ awaitingQr: false }),
     startSending: () => set({ status: 'sending' }),
     finishSending: () => set((state) => ({ status: state.connectionStatus })),
     startSendProgress: (sendId) =>

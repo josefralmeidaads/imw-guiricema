@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
-import { rm } from 'node:fs/promises'
+import { readdir, rm } from 'node:fs/promises'
+import { join } from 'node:path'
 
 import type { WhatsAppWebConnectionStatus } from '@imw/shared'
 import { Client, LocalAuth, MessageMedia } from 'whatsapp-web.js'
@@ -8,6 +9,47 @@ export interface WhatsAppWebStatusSnapshot {
   status: WhatsAppWebConnectionStatus
   qr: string | null
   lastError: string | null
+}
+
+/** Ver `doReconnect` — `client.destroy()` pode nunca resolver quando o
+ *  Chromium está travado, que é justamente o estado que motiva reconectar. */
+const DESTROY_TIMEOUT_MS = 10_000
+/** Ver `clearSessionDirectory` — lock de arquivo costuma liberar em ms. */
+const SESSION_RM_ATTEMPTS = 3
+const SESSION_RM_RETRY_DELAY_MS = 300
+
+/** Recorte MÍNIMO da `Browser` do puppeteer que `killBrowserProcess` usa.
+ *  Tipado estruturalmente aqui em vez de importar de `puppeteer`: a lib é
+ *  dependência TRANSITIVA do whatsapp-web.js (não está no package.json da
+ *  api, e o node_modules estrito do pnpm não a expõe), e adicionar um pacote
+ *  inteiro como dependência direta só pra tipar um `.process().kill()` seria
+ *  caro demais pelo que se ganha. `process()` devolve `null` quando o browser
+ *  foi conectado por `browserWSEndpoint` — nunca o nosso caso, mas o tipo
+ *  reflete a realidade da lib. */
+interface PuppeteerBrowserProcess {
+  kill(signal: NodeJS.Signals): void
+}
+interface PuppeteerBrowserLike {
+  process(): PuppeteerBrowserProcess | null
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms).unref?.()
+  })
+}
+
+/** Resolve quando `promise` resolver OU quando `ms` passar — o que vier
+ *  primeiro. Rejeição de `promise` também é absorvida: quem chama aqui só
+ *  quer "seguir em frente", nunca propagar (ver `doReconnect`). */
+function withTimeout(promise: Promise<unknown>, ms: number): Promise<void> {
+  return Promise.race([
+    promise.then(
+      () => undefined,
+      () => undefined,
+    ),
+    delay(ms),
+  ])
 }
 
 /** Interface enxuta que `WhatsAppWebJsAdapter` depende — permite testar o
@@ -92,9 +134,11 @@ export interface WhatsAppWebGroupClient {
  * `UnconfiguredWhatsAppSenderAdapter` do Twilio).
  *
  * `reconnect()` é a recuperação manual (ver doc de `WhatsAppWebStatusSource`
- * acima) — destrói o client atual, apaga a pasta de sessão do `LocalAuth`
- * (nunca tenta "resumir" uma sessão possivelmente corrompida) e recria tudo
- * do zero, sempre terminando num QR novo pra escanear.
+ * acima) — destrói o client atual, mata o Chromium à força
+ * (`killBrowserProcess`), esvazia a pasta de sessão do `LocalAuth`
+ * (`clearSessionDirectory` — nunca tenta "resumir" uma sessão possivelmente
+ * corrompida) e recria tudo do zero, sempre terminando num QR novo pra
+ * escanear.
  */
 export class WhatsAppWebClientService
   extends EventEmitter
@@ -108,8 +152,24 @@ export class WhatsAppWebClientService
   private qr: string | null = null
   private lastError: string | null = null
   private started = false
+  /** Ver `initWatchdogMs` — timer que transforma um `initialize()` travado
+   *  (sem `qr`/`ready`/`auth_failure`) num `auth_failure` visível. */
+  private initWatchdog: NodeJS.Timeout | null = null
+  /** Reconexão em andamento — ver o guard no topo de `reconnect()`. */
+  private reconnecting: Promise<void> | null = null
 
-  constructor(private readonly sessionDataPath: string) {
+  constructor(
+    private readonly sessionDataPath: string,
+    /**
+     * Quanto esperar por um `qr`/`ready`/`auth_failure` depois de disparar
+     * `initialize()` antes de declarar a sessão travada (ver
+     * `armInitWatchdog`). Injetado pra ser testável sem esperar de verdade —
+     * o composition-root nunca passa nada e fica no default.
+     */
+    private readonly initWatchdogMs = Number(
+      process.env.WHATSAPP_WEB_INIT_TIMEOUT_MS ?? 90_000,
+    ),
+  ) {
     super()
     this.client = this.criarClient()
     this.wireClientEvents()
@@ -118,8 +178,26 @@ export class WhatsAppWebClientService
   /** Config do `Client` (LocalAuth + puppeteer) extraída pra ser reaproveitada
    *  tanto no construtor quanto em `reconnect()` — nunca duplicada. */
   private criarClient(): Client {
+    // Pin opcional da versão do WhatsApp Web (ver
+    // specs/whatsapp-web-notificacao.md, "QR nunca gerado"). Quando o
+    // WhatsApp muda o HTML da versão web, o whatsapp-web.js pode travar em
+    // `initialize()` sem NUNCA emitir `qr`/`ready`/`auth_failure` — apontar
+    // `WHATSAPP_WEB_VERSION_REMOTE_PATH` pra um HTML de versão conhecida
+    // (ex.: o repositório wa-version) contorna isso sem trocar a lib.
+    // Ausente = comportamento default da lib (nenhuma requisição extra),
+    // então nenhum ambiente muda de comportamento sem configurar isso.
+    const webVersionRemotePath = process.env.WHATSAPP_WEB_VERSION_REMOTE_PATH
+
     return new Client({
       authStrategy: new LocalAuth({ dataPath: this.sessionDataPath }),
+      ...(webVersionRemotePath
+        ? {
+            webVersionCache: {
+              type: 'remote' as const,
+              remotePath: webVersionRemotePath,
+            },
+          }
+        : {}),
       puppeteer: {
         // Ver apps/api/Dockerfile — PUPPETEER_EXECUTABLE_PATH aponta pro
         // Chromium do sistema (apt) em produção/Docker; undefined em dev
@@ -134,6 +212,7 @@ export class WhatsAppWebClientService
 
   private wireClientEvents(): void {
     this.client.on('qr', (qr: string) => {
+      this.clearInitWatchdog()
       this.status = 'qr_pending'
       this.qr = qr
       this.lastError = null
@@ -141,6 +220,7 @@ export class WhatsAppWebClientService
     })
 
     this.client.on('ready', () => {
+      this.clearInitWatchdog()
       this.status = 'connected'
       this.qr = null
       this.lastError = null
@@ -154,6 +234,7 @@ export class WhatsAppWebClientService
     })
 
     this.client.on('auth_failure', (message: string) => {
+      this.clearInitWatchdog()
       this.status = 'auth_failure'
       this.lastError = message
       this.emit('auth_failure', message)
@@ -188,7 +269,9 @@ export class WhatsAppWebClientService
    *  background e captura qualquer rejeição como `auth_failure`, reaproveitado
    *  por `start()` (boot) e `reconnect()` (recuperação manual). */
   private initializeClient(): void {
+    this.armInitWatchdog()
     this.client.initialize().catch((error: unknown) => {
+      this.clearInitWatchdog()
       this.status = 'auth_failure'
       this.lastError =
         error instanceof Error
@@ -196,6 +279,54 @@ export class WhatsAppWebClientService
           : 'Erro desconhecido ao iniciar a sessão do WhatsApp Web'
       this.emit('auth_failure', this.lastError)
     })
+  }
+
+  /**
+   * Bug real (2026-08-01): clicar "Reconectar" respondia `202` e a tela
+   * ficava pra sempre em `disconnected`, sem NUNCA mostrar um QR novo.
+   * `whatsapp-web.js` não tem timeout próprio — quando o Chromium/WhatsApp
+   * Web trava, `initialize()` nem resolve nem rejeita, e nenhum dos eventos
+   * (`qr`/`ready`/`auth_failure`) chega, então o snapshot em memória fica
+   * congelado num estado que parece "só demorando" pra sempre.
+   *
+   * Este watchdog fecha esse buraco: se nada acontecer em
+   * `initWatchdogMs`, o estado vira `auth_failure` com uma mensagem
+   * acionável. Isso NÃO conserta sozinho a causa raiz da travada (Chromium
+   * ausente, versão do WhatsApp Web incompatível — ver
+   * `WHATSAPP_WEB_VERSION_REMOTE_PATH` em `criarClient`), mas o front deixa
+   * de ficar mudo: o motivo aparece na tela e o botão "Reconectar" volta a
+   * ser uma tentativa nova de verdade, não um clique no vazio.
+   */
+  private armInitWatchdog(): void {
+    this.clearInitWatchdog()
+    if (!Number.isFinite(this.initWatchdogMs) || this.initWatchdogMs <= 0) {
+      return
+    }
+
+    this.initWatchdog = setTimeout(() => {
+      this.initWatchdog = null
+      // Só dispara se de fato nada chegou — um `qr`/`ready` que tenha
+      // chegado já teria limpado o timer, mas a checagem de estado é a
+      // garantia final de nunca sobrescrever um estado bom.
+      if (this.status === 'qr_pending' || this.status === 'connected') return
+
+      this.status = 'auth_failure'
+      this.lastError =
+        `A sessão do WhatsApp Web não respondeu em ${Math.round(this.initWatchdogMs / 1000)}s — ` +
+        'nenhum QR Code foi gerado. Verifique se o Chromium está disponível no servidor ' +
+        '(PUPPETEER_EXECUTABLE_PATH) e tente "Reconectar" novamente.'
+      this.emit('auth_failure', this.lastError)
+    }, this.initWatchdogMs)
+
+    // Nunca segura o processo aberto por causa deste timer (o watchdog é
+    // observabilidade, não trabalho pendente).
+    this.initWatchdog.unref?.()
+  }
+
+  private clearInitWatchdog(): void {
+    if (!this.initWatchdog) return
+    clearTimeout(this.initWatchdog)
+    this.initWatchdog = null
   }
 
   /**
@@ -207,9 +338,12 @@ export class WhatsAppWebClientService
    * pra sempre — este método é o único jeito de sair desse estado sem
    * reiniciar o processo da API inteiro.
    *
-   * 1. Destrói o client atual — tolerante a falha (ele pode já estar num
-   *    estado ruim, é exatamente esse estado que motiva a reconexão).
-   * 2. Apaga a pasta de sessão do `LocalAuth` — garante que o próximo
+   * 1. Destrói o client atual e MATA o Chromium à força — tolerante a falha
+   *    (ele pode já estar num estado ruim, é exatamente esse estado que
+   *    motiva a reconexão). Ver `killBrowserProcess`: sem o kill, o processo
+   *    zumbi segura o `SingletonLock` do perfil e o client novo nunca sobe.
+   * 2. Esvazia a pasta de sessão do `LocalAuth` (o CONTEÚDO, nunca a pasta
+   *    em si — ver `clearSessionDirectory`) — garante que o próximo
    *    `initialize()` NUNCA tenta "resumir" uma sessão possivelmente
    *    corrompida, sempre gera QR novo.
    * 3. Cria um `Client` novo do zero (mesma config do construtor) e liga os
@@ -220,27 +354,32 @@ export class WhatsAppWebClientService
    *    `started` já seja `true`).
    */
   async reconnect(): Promise<void> {
-    try {
-      await this.client.destroy()
-    } catch {
-      // Tolerante a falha — o client pode já estar num estado ruim (preso,
-      // sem QR/ready/erro) que faz destroy() lançar; ignorado de propósito,
-      // nunca impede o resto do fluxo de reconexão.
-    }
+    // Bug real (2026-08-01): dois cliques em "Reconectar" (ou um clique
+    // duplo do navegador) disparavam DUAS reconexões concorrentes, cada uma
+    // criando seu próprio `Client` sobre a MESMA pasta de sessão do
+    // LocalAuth. Os dois Chromium disputavam o lock do user-data-dir e
+    // nenhum dos dois chegava a emitir `qr` — exatamente o sintoma de "clico
+    // em Reconectar e o QR nunca aparece". Reentrar agora reaproveita a
+    // reconexão já em andamento em vez de abrir uma segunda.
+    if (this.reconnecting) return this.reconnecting
 
-    try {
-      await rm(this.sessionDataPath, { recursive: true, force: true })
-    } catch {
-      // Tolerante a falha — bug real encontrado: `rm()` pode rejeitar (lock
-      // de arquivo, comum no Windows em dev; ou permissão em produção), e
-      // sem este try/catch o método inteiro rejeitava, deixando `this.client`
-      // apontando pro client já destruído acima, sem NUNCA chegar em
-      // `criarClient()`/`initializeClient()` abaixo. A pasta de sessão pode
-      // sobrar parcialmente no disco nesse caso — pior consequência é o
-      // próximo `initialize()` cair em `auth_failure`/gerar QR de novo (o
-      // LocalAuth não confia cegamente numa sessão parcial), nunca travar
-      // aqui sem recriar o client.
-    }
+    this.reconnecting = this.doReconnect().finally(() => {
+      this.reconnecting = null
+    })
+    return this.reconnecting
+  }
+
+  private async doReconnect(): Promise<void> {
+    this.clearInitWatchdog()
+
+    // `destroy()` também pode travar pra sempre quando o Chromium está num
+    // estado ruim (é o próprio cenário que motiva reconectar) — nunca
+    // aguardado sem limite, senão a reconexão inteira fica presa antes mesmo
+    // de recriar o client.
+    await withTimeout(this.client.destroy(), DESTROY_TIMEOUT_MS)
+    this.killBrowserProcess()
+
+    await this.clearSessionDirectory()
 
     this.client = this.criarClient()
     this.wireClientEvents()
@@ -251,6 +390,84 @@ export class WhatsAppWebClientService
 
     this.started = true
     this.initializeClient()
+  }
+
+  /**
+   * Mata o Chromium do puppeteer à força.
+   *
+   * CAUSA RAIZ do bug de 2026-08-01 (reconectar não gerava QR em Mídia, mas
+   * gerava em Louvor — mesmo código, ambientes diferentes): `destroy()`
+   * fecha o browser "com educação" e pode não terminar quando ele já está
+   * travado. O processo zumbi continua segurando o `SingletonLock` dentro do
+   * perfil do Chromium, na pasta de sessão. O Chromium NOVO tenta usar o
+   * MESMO `userDataDir`, encontra o lock vivo e nunca sobe — `initialize()`
+   * fica pendurado sem emitir `qr`/`ready`/`auth_failure`.
+   *
+   * Em Louvor isso não aparecia porque a pasta de sessão dele é um diretório
+   * comum: apagá-lo inteiro dava ao client novo um inode NOVO, e o lock do
+   * zumbi ficava órfão num diretório já removido. Em Mídia a pasta é o ponto
+   * de montagem de um volume Docker (`whatsapp_web_session`, ver
+   * infra/docker-compose.prod.yml) — o diretório NÃO pode ser recriado, então
+   * o client novo caía sempre no mesmo inode que o zumbi ainda travava.
+   *
+   * `pupBrowser` é a `Browser` do puppeteer exposta pela lib (ver
+   * `PuppeteerBrowserLike`); `process()` devolve o `ChildProcess`. Tolerante
+   * a falha em tudo: se não houver processo, ou já tiver morrido, não há nada
+   * a fazer.
+   */
+  private killBrowserProcess(): void {
+    try {
+      const browser = (this.client as { pupBrowser?: PuppeteerBrowserLike })
+        .pupBrowser
+      browser?.process()?.kill('SIGKILL')
+    } catch {
+      // Processo já morto / sem permissão / browser nunca chegou a subir —
+      // nenhum desses casos impede o resto da reconexão.
+    }
+  }
+
+  /**
+   * Limpa o CONTEÚDO da pasta de sessão, nunca a pasta em si.
+   *
+   * Este é o outro lado da causa raiz descrita em `killBrowserProcess`: o
+   * código antigo fazia `rm(sessionDataPath, { recursive: true })`, o que em
+   * Mídia tentava remover o próprio ponto de montagem do volume Docker e
+   * falhava com `EBUSY` ("device or resource busy") — o `catch` engolia o
+   * erro e a sessão podia sobrar pela metade, e é justamente uma sessão
+   * parcial que faz o `LocalAuth` tentar "resumir" algo corrompido e travar
+   * o `initialize()` seguinte.
+   *
+   * Esvaziar o diretório funciona igual nos dois ambientes (ponto de montagem
+   * ou diretório comum) e nunca esbarra em `EBUSY` do mount. Diretório
+   * inexistente (primeiro boot) é no-op.
+   *
+   * Retentativa mantida: logo depois de matar o Chromium, o SO pode levar
+   * alguns ms pra liberar os arquivos (lock comum no Windows em dev). Se
+   * ainda assim não der, seguimos em frente — o watchdog de
+   * `initializeClient()` garante que uma travada vire `auth_failure` visível
+   * em vez de silêncio.
+   */
+  private async clearSessionDirectory(): Promise<void> {
+    for (let attempt = 1; attempt <= SESSION_RM_ATTEMPTS; attempt += 1) {
+      try {
+        const entries = await readdir(this.sessionDataPath)
+        await Promise.all(
+          entries.map((entry) =>
+            rm(join(this.sessionDataPath, entry), {
+              recursive: true,
+              force: true,
+            }),
+          ),
+        )
+        return
+      } catch (error) {
+        // Pasta ainda não existe (primeiro boot) — nada a limpar, e criar é
+        // responsabilidade do próprio LocalAuth.
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+        if (attempt === SESSION_RM_ATTEMPTS) return
+        await delay(SESSION_RM_RETRY_DELAY_MS)
+      }
+    }
   }
 
   /**
@@ -265,11 +482,14 @@ export class WhatsAppWebClientService
    * nunca lançar pro chamador.
    */
   async disconnect(): Promise<void> {
-    try {
-      await this.client.logout()
-    } catch {
-      // Tolerante a falha — ver comentário acima.
-    }
+    this.clearInitWatchdog()
+    // Mesmo racional de `doReconnect`: `logout()` pode travar num client
+    // ruim, e o objetivo aqui é sempre terminar em `disconnected` — nunca
+    // deixar a request pendurada esperando o Chromium responder. O kill
+    // garante que nenhum Chromium zumbi fique segurando o perfil e sabote o
+    // próximo "Reconectar" (ver killBrowserProcess).
+    await withTimeout(this.client.logout(), DESTROY_TIMEOUT_MS)
+    this.killBrowserProcess()
 
     this.status = 'disconnected'
     this.qr = null

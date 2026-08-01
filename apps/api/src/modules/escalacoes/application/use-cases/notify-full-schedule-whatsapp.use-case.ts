@@ -30,6 +30,9 @@ interface SendToNumberInput {
    *  a lógica de export — ver schedule-workbook-writer.ts). Ausente/'pdf'
    *  preserva o comportamento original. */
   attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat
+  /** Ver `customMessage` em NotifyScheduleWhatsAppUseCase — substitui o
+   *  template, nunca o anexo. */
+  customMessage?: string | undefined
 }
 
 interface SendToAllInput {
@@ -40,6 +43,8 @@ interface SendToAllInput {
    *  alternativo (whatsapp-web.js) passa isso, pro progresso em tempo real
    *  via WebSocket. */
   onPersonResult?: (result: NotifyScheduleWhatsAppResult) => void
+  /** Ver `customMessage` em NotifyScheduleWhatsAppUseCase. */
+  customMessage?: string | undefined
 }
 
 interface SendToGroupInput {
@@ -52,6 +57,8 @@ interface SendToGroupInput {
   baseUrl: string
   /** Mesmo padrão de sendToNumber — 'pdf' (default) ou 'xlsx'. */
   attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat
+  /** Ver `customMessage` em NotifyScheduleWhatsAppUseCase. */
+  customMessage?: string | undefined
 }
 
 /**
@@ -136,14 +143,17 @@ export class NotifyFullScheduleWhatsAppUseCase {
     phone,
     baseUrl,
     attachmentFormat,
+    customMessage,
   }: SendToNumberInput): Promise<NotifyScheduleWhatsAppResult[]> {
     const { monthLabel, mediaUrlPath } =
       await this.renderAndStoreFullAttachment(month, year, attachmentFormat)
     const mediaUrl = `${baseUrl}${mediaUrlPath}`
-    const message = buildFullScheduleWhatsAppMessage({
-      monthLabel,
-      hour: new Date().getHours(),
-    })
+    const message =
+      customMessage ??
+      buildFullScheduleWhatsAppMessage({
+        monthLabel,
+        hour: new Date().getHours(),
+      })
 
     try {
       await this.whatsAppSender.sendMessage({
@@ -175,6 +185,7 @@ export class NotifyFullScheduleWhatsAppUseCase {
     year,
     baseUrl,
     onPersonResult,
+    customMessage,
   }: SendToAllInput): Promise<NotifyScheduleWhatsAppResult[]> {
     const { monthLabel, mediaUrlPath, assignments } =
       await this.renderAndStoreFullAttachment(month, year)
@@ -212,12 +223,14 @@ export class NotifyFullScheduleWhatsAppUseCase {
       }
 
       try {
-        const message = buildWhatsAppMessage({
-          monthLabel,
-          gender: contact.gender,
-          hour: new Date().getHours(),
-          variant: 'full',
-        })
+        const message =
+          customMessage ??
+          buildWhatsAppMessage({
+            monthLabel,
+            gender: contact.gender,
+            hour: new Date().getHours(),
+            variant: 'full',
+          })
 
         await this.whatsAppSender.sendMessage({
           to: contact.phone,
@@ -265,6 +278,7 @@ export class NotifyFullScheduleWhatsAppUseCase {
     groupId,
     baseUrl,
     attachmentFormat,
+    customMessage,
   }: SendToGroupInput): Promise<NotifyScheduleWhatsAppResult[]> {
     if (!this.groupSender) {
       // Nunca deveria acontecer — o front nunca expõe este modo no diálogo
@@ -284,10 +298,12 @@ export class NotifyFullScheduleWhatsAppUseCase {
     const { monthLabel, mediaUrlPath } =
       await this.renderAndStoreFullAttachment(month, year, attachmentFormat)
     const mediaUrl = `${baseUrl}${mediaUrlPath}`
-    const message = buildFullScheduleWhatsAppMessage({
-      monthLabel,
-      hour: new Date().getHours(),
-    })
+    const message =
+      customMessage ??
+      buildFullScheduleWhatsAppMessage({
+        monthLabel,
+        hour: new Date().getHours(),
+      })
 
     try {
       await this.groupSender.sendToGroup(groupId, message, mediaUrl)

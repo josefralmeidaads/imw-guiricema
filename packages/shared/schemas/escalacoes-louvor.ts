@@ -1,6 +1,12 @@
 import { z } from 'zod'
 
-import { notifyScheduleWhatsAppResultSchema } from './escalacoes'
+import {
+  notifyScheduleWhatsAppAttachmentFormatSchema,
+  notifyScheduleWhatsAppModeSchema,
+  notifyScheduleWhatsAppResultSchema,
+  whatsAppCustomMessageSchema,
+} from './escalacoes'
+import { brazilianPhoneE164Schema } from './user'
 
 /**
  * Escalacoes -> Louvor -- ver specs/escalacoes-louvor-rodizio.md. Arquivo
@@ -141,16 +147,65 @@ export type LouvorScheduleMonthYearQuery = z.infer<
   typeof louvorScheduleMonthYearQuerySchema
 >
 
-/** POST .../notify-whatsapp e .../notify-whatsapp-web (Louvor) -- ESCOPO
- *  REDUZIDO deliberadamente em relacao a Midia: so' o modo individual (uma
- *  mensagem por pessoa) foi portado nesta primeira versao, sem os modos
- *  "escala completa" (nao pedidos explicitamente pra Louvor -- ver secao
- *  "Validacao" da spec). Reaproveita o MESMO shape de resultado de Midia
- *  (notifyScheduleWhatsAppResultSchema), generico o bastante. */
-export const notifyLouvorScheduleWhatsAppSchema = z.object({
-  month: z.number().int().min(1).max(12),
-  year: z.number().int().min(2000).max(2100),
-})
+/** POST .../notify-whatsapp e .../notify-whatsapp-web (Louvor).
+ *
+ *  Atualizacao 2026-08-01: o escopo reduzido de antes (so' o modo
+ *  individual) acabou -- Louvor agora aceita EXATAMENTE os mesmos 4 modos
+ *  de Midia (`notifyScheduleWhatsAppModeSchema`), incluindo PDF individual
+ *  por pessoa, PDF/planilha completa pra um numero, pra todo mundo e pra um
+ *  GRUPO do WhatsApp (este ultimo, como em Midia, EXCLUSIVO do canal
+ *  alternativo). Os campos sao reaproveitados de `schemas/escalacoes.ts`,
+ *  nunca redeclarados aqui -- se a regra mudar la', muda nos dois submenus
+ *  de uma vez. */
+export const notifyLouvorScheduleWhatsAppSchema = z
+  .object({
+    month: z.number().int().min(1).max(12),
+    year: z.number().int().min(2000).max(2100),
+    /**
+     * Escopo do envio DENTRO do mes (2026-08-01). Ausente = mes inteiro,
+     * comportamento de sempre. Preenchido = so' o culto daquela data --
+     * cobre o caso real de "a escala do domingo mudou, quero avisar so'
+     * quem toca nesse dia" sem despejar o mes inteiro no grupo.
+     *
+     * Ortogonal ao `mode`: os 4 modos (individual / completa p/ um numero /
+     * completa p/ todos / grupo) funcionam igual nos dois escopos. No escopo
+     * de um culto, "todos"/"individual" significam as pessoas escaladas
+     * NAQUELE dia, e o PDF/planilha "completo" traz so' aquele culto.
+     *
+     * `month`/`year` continuam obrigatorios mesmo com `serviceDate` --
+     * o backend busca por mes e filtra em memoria (um mes tem ~10 cultos),
+     * entao os tres campos precisam ser coerentes entre si; o `.refine`
+     * abaixo garante isso em vez de confiar no front.
+     */
+    serviceDate: z.coerce.date().optional(),
+    mode: notifyScheduleWhatsAppModeSchema.default('individual'),
+    phone: brazilianPhoneE164Schema.optional(),
+    groupId: z.string().min(1).optional(),
+    attachmentFormat: notifyScheduleWhatsAppAttachmentFormatSchema
+      .optional()
+      .default('pdf'),
+    customMessage: whatsAppCustomMessageSchema.optional(),
+  })
+  .refine((data) => data.mode !== 'full-to-number' || Boolean(data.phone), {
+    message: 'Informe o telefone para enviar a escala completa a um número',
+    path: ['phone'],
+  })
+  .refine((data) => data.mode !== 'full-to-group' || Boolean(data.groupId), {
+    message: 'Informe o grupo para enviar a escala completa a um grupo',
+    path: ['groupId'],
+  })
+  // `serviceDate` fora do mes/ano informados nunca acharia escala nenhuma e
+  // o envio sairia vazio sem explicacao — barrar aqui deixa o erro obvio.
+  .refine(
+    (data) =>
+      !data.serviceDate ||
+      (data.serviceDate.getUTCMonth() + 1 === data.month &&
+        data.serviceDate.getUTCFullYear() === data.year),
+    {
+      message: 'O culto selecionado não pertence ao mês/ano informado',
+      path: ['serviceDate'],
+    },
+  )
 export type NotifyLouvorScheduleWhatsAppDto = z.infer<
   typeof notifyLouvorScheduleWhatsAppSchema
 >

@@ -18,6 +18,7 @@ import {
   CircleCheck,
   CircleDashed,
   CircleOff,
+  Loader2,
   LogOut,
   RefreshCw,
 } from 'lucide-react'
@@ -26,8 +27,9 @@ import { useState } from 'react'
 import type { WhatsAppWebConnectionStatus } from '../store/whatsapp-web-louvor-connection.store'
 
 /** Sibling de whatsapp-web/components/whatsapp-web-status-indicator.tsx
- *  (Midia) -- sem a variante 'sending' (o envio de Louvor e' sincrono, sem
- *  progresso em tempo real, ver hooks/use-louvor-schedule-assignments.ts). */
+ *  (Midia) -- inclui 'sending' desde 2026-08-01, quando o envio de Louvor
+ *  pelo canal alternativo passou a ser assincrono com progresso em tempo
+ *  real (ver hooks/use-louvor-schedule-assignments.ts). */
 const STATUS_CONFIG: Record<
   Exclude<WhatsAppWebConnectionStatus, 'loading'>,
   {
@@ -35,8 +37,10 @@ const STATUS_CONFIG: Record<
     variant: BadgeProps['variant']
     className?: string
     icon: typeof CircleCheck
+    spin?: boolean
   }
 > = {
+  sending: { label: 'Enviando...', variant: 'info', icon: Loader2, spin: true },
   connected: { label: 'Conectado', variant: 'success', icon: CircleCheck },
   qr_pending: {
     label: 'Aguardando pareamento',

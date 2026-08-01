@@ -10,12 +10,18 @@ export const userRoleSchema = z.enum([
   // Escalações → Louvor (ver specs/escalacoes-louvor-rodizio.md). Gestor
   // isolado de Mídia: content_admin_louvor NÃO tem acesso a Mídia/posts/
   // carousel, e content_admin (Mídia) NÃO tem acesso a Louvor — só
-  // super_admin acessa os dois. Os 3 roles abaixo são de autovisualização
-  // só (leitura + download da própria escala), mesmo espírito de
-  // `user_music`. "Ministrante" NÃO é um role — é uma marcação combinável
-  // em cima de qualquer um destes 3 (ver LouvorPersonCapability).
+  // super_admin acessa os dois. Os 2 roles de linha de frente abaixo são de
+  // autovisualização só (leitura + download da própria escala), mesmo
+  // espírito de `user_music`. "Ministrante" NÃO é um role — é uma marcação
+  // combinável em cima de qualquer um deles (ver LouvorPersonCapability).
+  //
+  // `louvor_vocal` foi REMOVIDO em 2026-08-01 a pedido do usuário: na
+  // prática a igreja só distingue "back vocal" na escala, o vocal principal
+  // é a marcação de ministrante em cima do próprio back vocal. Quem já
+  // estava cadastrado como `louvor_vocal` foi migrado pra
+  // `louvor_back_vocal` (migration 1700000000028) — nunca reintroduzir esse
+  // valor sem migrar os dados de volta.
   'content_admin_louvor',
-  'louvor_vocal',
   'louvor_back_vocal',
   'louvor_instrumental',
 ])

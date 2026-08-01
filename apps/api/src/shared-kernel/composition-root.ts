@@ -115,6 +115,7 @@ import { ListEligibleLouvorUsersUseCase } from '../modules/escalacoes/applicatio
 import { ListEligibleUsersUseCase } from '../modules/escalacoes/application/use-cases/list-eligible-users.use-case'
 import { ListLouvorScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-louvor-schedule-assignments.use-case'
 import { ListScheduleAssignmentsUseCase } from '../modules/escalacoes/application/use-cases/list-schedule-assignments.use-case'
+import { NotifyFullLouvorScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-louvor-schedule-whatsapp.use-case'
 import { NotifyFullScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-full-schedule-whatsapp.use-case'
 import { NotifyLouvorScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-louvor-schedule-whatsapp.use-case'
 import { NotifyScheduleWhatsAppUseCase } from '../modules/escalacoes/application/use-cases/notify-schedule-whatsapp.use-case'
@@ -284,9 +285,20 @@ export function registerRoutes(
   const smtpHost = process.env.SMTP_HOST
   const smtpUser = process.env.SMTP_USER
   const smtpPassword = process.env.SMTP_PASSWORD
-  const smtpPort = Number(process.env.SMTP_PORT ?? '587')
-  const smtpFrom = process.env.SMTP_FROM ?? smtpUser
-  const adminUrl = process.env.ADMIN_URL ?? 'http://localhost:5174'
+  const smtpPort = Number(process.env.SMTP_PORT || '587')
+  const smtpFrom = process.env.SMTP_FROM || smtpUser
+  // Bug real (2026-08-01): era `?? 'http://localhost:5174'`, e `??` só cai no
+  // fallback pra `null`/`undefined` — NUNCA pra string vazia. O
+  // docker-compose de produção declara `ADMIN_URL: ${ADMIN_URL:-}`, o que
+  // SEMPRE define a variável no container (vazia quando não está no .env da
+  // VPS). Resultado: `adminUrl` virava `''` e o link do e-mail de reset saía
+  // como `/redefinir-senha?token=…` — sem host, portanto inclicável. O
+  // usuário pedia "esqueci minha senha", recebia o e-mail (ou nem isso, ver
+  // ForgotPasswordUseCase) e não tinha como concluir. `||` trata string
+  // vazia como ausência, que é o que "variável não configurada" significa
+  // aqui — mesma correção aplicada ao SMTP_PORT/SMTP_FROM acima, que tinham
+  // exatamente o mesmo padrão.
+  const adminUrl = process.env.ADMIN_URL || 'http://localhost:5174'
   const emailSender: EmailSenderPort =
     smtpHost && smtpUser && smtpPassword && smtpFrom
       ? new NodemailerSmtpAdapter(
@@ -958,8 +970,7 @@ export function registerRoutes(
   // escalacoes-louvor — submenu Escalações > Louvor (ver
   // specs/escalacoes-louvor-rodizio.md). Aditivo: nenhuma linha do bloco
   // `escalacoes` (Mídia) acima foi alterada. Leitura aceita
-  // content_admin_louvor/super_admin/louvor_vocal/louvor_back_vocal/
-  // louvor_instrumental; escrita só content_admin_louvor/super_admin —
+  // content_admin_louvor/super_admin/louvor_back_vocal/louvor_instrumental; escrita só content_admin_louvor/super_admin —
   // `content_admin` (Mídia) nunca tem acesso aqui. Sessão do canal
   // alternativo (whatsapp-web.js) é uma SEGUNDA instância TOTALMENTE
   // SEPARADA da de Mídia (WHATSAPP_WEB_LOUVOR_SESSION_DIR, client próprio,
@@ -1053,6 +1064,31 @@ export function registerRoutes(
         new LocalPdfStorageAdapter(),
         whatsAppWebLouvorSender,
       ),
+      // Modos "escala completa" de Louvor (ver
+      // NotifyFullLouvorScheduleWhatsAppUseCase) -- mesma composicao em
+      // dobro do use case individual acima. A instancia Twilio NUNCA recebe
+      // groupSender (6o parametro, omitido) porque a API oficial nao
+      // suporta grupo de terceiros; so' a do canal alternativo, abaixo,
+      // recebe `whatsAppWebLouvorGroupSender` -- e sempre o de LOUVOR,
+      // nunca o de Midia.
+      new NotifyFullLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        new LouvorSchedulePdfRenderer(),
+        new LocalPdfStorageAdapter(),
+        whatsAppSender,
+      ),
+      new NotifyFullLouvorScheduleWhatsAppUseCase(
+        louvorScheduleAssignmentRepository,
+        louvorUserDirectoryPort,
+        new LouvorSchedulePdfRenderer(),
+        new LocalPdfStorageAdapter(),
+        whatsAppWebLouvorSender,
+        whatsAppWebLouvorGroupSender,
+      ),
+      // Progresso em tempo real -- MESMA instancia do broadcaster usada
+      // pelo WS de status de Louvor, nunca a de Midia.
+      whatsAppWebLouvorStatusBroadcaster,
     )
   const louvorExportController = new LouvorExportController(
     new ExportLouvorScheduleAssignmentsUseCase(

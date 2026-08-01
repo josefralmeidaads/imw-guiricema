@@ -80,3 +80,96 @@ Escopo: `/escalacoes/midia` (prioridade do usuário) + o card de QR Code de `mod
 - **`modules/whatsapp-web/components/whatsapp-pairing-card.tsx`** novo — envolve o MESMO `WhatsAppQrCode` (QR/lógica de pareamento intocados) com estados `loading` (skeleton), `qr_pending` (QR, como antes), `connected` (confirmação compacta) e `auth_failure`/`disconnected` (aviso apontando pro botão "Reconectar" que já existe ao lado do badge — não duplica a ação). Substitui o bloco condicional ad-hoc que só cobria `qr_pending` em `midia-schedule-table.tsx`.
 - **`components/schedule-distribution-chart.tsx`** — bug real corrigido: `gridColor`/`tickColor`/tooltip `backgroundColor` ainda usavam hex zinc (`#3F3F46`/`#E4E4E7`/`#A1A1AA`/`#71717A`/`#18181B`) da Fase 1, nunca migrados quando a Fase 2 recalibrou os tokens pra slate — dívida já sinalizada em `specs/charts-and-metrics.md` e fechada agora. Cor da barra trocou de `MODULE_ACCENT_COLOR` (indigo fixo) pra um par light/dark derivado do token `chart-1` (`#2563EB`/`#3B82F6`) — Recharts não herda `.dark`, então o valor por tema é explícito no componente (`useThemeStore`). `MODULE_ACCENT_COLOR` continua em uso no `SectionCardHeader`/`border-top` do card (identidade do módulo, não é elemento SVG do gráfico).
 - Hierarquia de ações (botão primário "Adicionar escalação" vs. `TOOLBAR_BUTTON_CLASS` secundário) e badge de status (`WhatsAppWebStatusIndicator`, pastel/soft, nunca sólido) já vinham corretos do polimento 2026-07-13 — não precisaram de mudança nesta fase.
+
+## Bug real corrigido (2026-08-01): "Reconectar" nunca gerava QR Code
+Sintoma relatado em produção na tela de Mídia: o badge mostrava "Erro de sessão", clicar
+"Reconectar" respondia `202 {"status":"disconnected","qr":null,"lastError":null}` e **nada mais
+acontecia** — nenhum QR aparecia, nem naquele momento nem depois.
+
+**A pista decisiva veio do próprio usuário**: em produção, Louvor gerava QR normalmente e Mídia não —
+mesmo código, mesma classe `WhatsAppWebClientService`. A diferença é de INFRAESTRUTURA, e está em
+`infra/docker-compose.prod.yml`: a pasta de sessão de Mídia é o **ponto de montagem de um volume
+Docker** (`whatsapp_web_session`), enquanto a de Louvor caía no default relativo — um diretório comum
+na camada gravável do container.
+
+Isso muda tudo no `reconnect()`, que apagava a pasta de sessão inteira:
+- **Louvor** (diretório comum): a pasta era removida de fato, o client novo ganhava um **inode novo**,
+  e o `SingletonLock` que um eventual Chromium zumbi ainda segurava ficava órfão num diretório já
+  removido. Reconectava sempre. ✅
+- **Mídia** (ponto de montagem): o diretório **não pode ser removido** — `rm` recursivo apaga o
+  conteúdo e falha com `EBUSY` no final. O client novo caía SEMPRE no mesmo inode, onde o Chromium
+  zumbi ainda segurava o lock do perfil → o Chromium novo não subia e `initialize()` ficava pendurado
+  sem emitir nada. ❌
+
+Causas, corrigidas juntas (as três primeiras no backend, ver
+`apps/api/src/modules/whatsapp-web/infrastructure/client/whatsapp-web-client.service.ts`):
+
+0. **Chromium zumbi + pasta que não pode ser recriada** (a causa raiz acima). Duas correções que se
+   complementam: `killBrowserProcess()` mata o processo do puppeteer com `SIGKILL` (`destroy()` fecha
+   "com educação" e não termina num browser travado), garantindo que o lock do perfil seja liberado; e
+   `clearSessionDirectory()` passou a esvaziar o **conteúdo** da pasta em vez de removê-la — funciona
+   igual num ponto de montagem e num diretório comum, e nunca esbarra em `EBUSY`.
+
+1. **Reconexões concorrentes.** `reconnect()` não tinha guard de reentrância — dois cliques (ou um
+   clique duplo do navegador) criavam DOIS `Client` sobre a MESMA pasta de sessão do `LocalAuth`, os
+   dois Chromium disputavam o lock do user-data-dir e nenhum chegava a emitir `qr`. Agora a segunda
+   chamada reaproveita a promise em andamento.
+2. **Travada silenciosa sem timeout.** `whatsapp-web.js` não tem timeout próprio: quando o Chromium
+   (ou a versão do WhatsApp Web) trava, `initialize()` nem resolve nem rejeita e nenhum evento
+   (`qr`/`ready`/`auth_failure`) chega — o snapshot ficava congelado em `disconnected` pra sempre.
+   Um watchdog (`WHATSAPP_WEB_INIT_TIMEOUT_MS`, default 90s) transforma isso em `auth_failure` com
+   motivo acionável. `destroy()`/`logout()` também ganharam timeout, e o `rm()` da pasta de sessão
+   ganhou retentativa (lock de arquivo costuma liberar em ms). Quando a causa raiz for
+   incompatibilidade de versão do WhatsApp Web, `WHATSAPP_WEB_VERSION_REMOTE_PATH` pina um HTML de
+   versão conhecida sem trocar a lib (ausente = comportamento default, nenhuma requisição extra).
+3. **A tela mentia durante a espera.** O `202` responde `disconnected` de propósito (o QR só chega
+   depois, pelo WS), então `WhatsAppPairingCard` voltava a dizer "use Reconectar para gerar um novo
+   QR" no instante seguinte ao clique — parecia que o botão não tinha feito nada. Novo `awaitingQr`
+   no store (`markReconnectRequested()` antes da chamada, limpo por qualquer desfecho real) rende um
+   estado "Reiniciando a sessão…" com spinner. O card também passou a mostrar o `lastError` real do
+   backend no lugar do texto genérico "sessão expirou", que só cobria um dos motivos possíveis.
+
+Tudo isso vale igualmente pro submenu Louvor (store/hook/card espelhados) — a sessão é separada, o
+comportamento é o mesmo.
+
+## Louvor — paridade total de envio de WhatsApp (2026-08-01)
+`LouvorWhatsAppWebNotifyDialog` deixou de ser a versão reduzida de 2 estágios e virou sibling exato
+de `WhatsAppWebNotifyDialog`: seletor de modo (individual / completa p/ número / completa p/ todos /
+grupo), formato de anexo (PDF ou `.xlsx`) nos modos de destino único, seleção de grupo via
+`useWhatsAppWebLouvorGroups` (`GET /whatsapp-web-louvor/groups` — grupos da sessão de LOUVOR, nunca
+a de Mídia) e **progresso ao vivo por pessoa** vindo do WS, com o contador "X de Y processados".
+`LouvorWhatsAppNotifyDialog` (Twilio) ganhou os mesmos modos menos "Grupo" — o card nem é renderizado
+lá, porque `groups`/`onGroupIdChange` não são passados (a API oficial não manda pra grupo de
+terceiros; o backend também rejeita com 400).
+
+Para isso o store de Louvor ganhou `sendProgress`/`startSending`/`finishSending` (mesmo shape do de
+Mídia) e o socket passou a repassar `send_progress`/`send_completed` — sempre na MESMA conexão de
+status já aberta pela tela, nunca um socket novo.
+
+## `WhatsAppMessageTemplateSelector` — template pronto vs. escrever agora (2026-08-01)
+Componente novo compartilhado pelos **quatro** diálogos (Mídia e Louvor × Twilio e canal
+alternativo). "Template pronto" mostra uma prévia do texto que o backend vai montar (a saudação real
+por hora/gênero é resolvida no envio, então a prévia aparece genérica); "Escrever agora" abre um
+`Textarea` cujo conteúdo vai como `customMessage` no payload.
+
+- O anexo **nunca** muda por causa dessa escolha — só o corpo da mensagem.
+- Escrevendo à mão não há saudação automática (ver o CLAUDE.md do backend do módulo).
+- `isValidTemplateChoice` trava o botão "Continuar" com texto vazio/só espaços, espelhando o
+  `.min(1)` pós-`.trim()` do Zod — sem isso o usuário só descobriria a regra num 400, com o fluxo de
+  envio já no meio.
+
+## Assinatura de envio: objeto de opções, não posicional (2026-08-01)
+`notifyScheduleWhatsAppRequest`/`notifyScheduleWhatsAppWebRequest` (e os equivalentes de Louvor)
+passaram a receber `NotifyScheduleWhatsAppOptions` (`api.ts`) em vez de 4-6 parâmetros posicionais.
+Com `mode`, `phone`, `attachmentFormat`, `groupId` e `customMessage`, chamadas do tipo
+`request(m, y, mode, undefined, undefined, id)` eram fáceis de errar na ordem. Louvor importa o MESMO
+tipo de `escalacoes/api.ts` — os dois submenus consomem o mesmo schema Zod no backend, então a forma
+do payload é a mesma; nunca redeclarar.
+
+## Cadastro de usuário — perfis de Louvor (2026-08-01)
+`CreateUserSheet.ROLE_OPTIONS` só tinha os 4 perfis originais, então era **impossível** cadastrar
+alguém de Louvor direto — a única saída era criar com outro perfil e reatribuir o role depois na
+tabela da UsersPage (que já listava os perfis de Louvor corretamente). Agora a lista traz também
+`content_admin_louvor`, `louvor_back_vocal` e `louvor_instrumental`. Sempre que `userRoleSchema`
+ganhar um role novo, ele precisa aparecer **nas duas** telas (`ROLE_OPTIONS` aqui e `ROLE_LABELS`/
+`ROLE_ICONS` em `users-page.tsx`).

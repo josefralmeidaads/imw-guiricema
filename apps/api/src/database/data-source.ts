@@ -64,6 +64,7 @@ import { CreateGceuLetterTable1700000000023 } from './migrations/1700000000023-C
 import { AddIconToFeaturedSlide1700000000024 } from './migrations/1700000000024-AddIconToFeaturedSlide'
 import { CreateSiteSettingsTable1700000000025 } from './migrations/1700000000025-CreateSiteSettingsTable'
 import { CreateLouvorScheduleTables1700000000026 } from './migrations/1700000000026-CreateLouvorScheduleTables'
+import { MergeLouvorVocalIntoBackVocal1700000000028 } from './migrations/1700000000028-MergeLouvorVocalIntoBackVocal'
 
 /**
  * synchronize: false SEMPRE fora do ambiente local. Schema de produção
@@ -146,5 +147,6 @@ export const AppDataSource = new DataSource({
     AddIconToFeaturedSlide1700000000024,
     CreateSiteSettingsTable1700000000025,
     CreateLouvorScheduleTables1700000000026,
+    MergeLouvorVocalIntoBackVocal1700000000028,
   ],
 })

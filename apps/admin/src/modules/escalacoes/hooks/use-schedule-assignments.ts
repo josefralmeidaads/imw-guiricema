@@ -1,7 +1,5 @@
 import type {
   CreateScheduleAssignmentDto,
-  NotifyScheduleWhatsAppAttachmentFormat,
-  NotifyScheduleWhatsAppMode,
   NotifyScheduleWhatsAppResult,
   NotifyScheduleWhatsAppWebStartResponse,
   ScheduleCapabilityAssignment,
@@ -18,6 +16,7 @@ import {
   deleteScheduleAssignmentRequest,
   fetchScheduleAssignments,
   generateMonthlyScheduleRequest,
+  type NotifyScheduleWhatsAppOptions,
   notifyScheduleWhatsAppRequest,
   notifyScheduleWhatsAppWebRequest,
   updateScheduleAssignmentRequest,
@@ -54,8 +53,7 @@ export interface UseScheduleAssignmentsResult {
   notifyWhatsApp: (
     month: number,
     year: number,
-    mode: NotifyScheduleWhatsAppMode,
-    phone?: string,
+    options: NotifyScheduleWhatsAppOptions,
   ) => Promise<NotifyScheduleWhatsAppResult[]>
   /** Canal alternativo whatsapp-web.js (ver
    *  specs/whatsapp-web-notificacao.md, "Progresso em tempo real do
@@ -67,10 +65,7 @@ export interface UseScheduleAssignmentsResult {
   notifyWhatsAppWeb: (
     month: number,
     year: number,
-    mode: NotifyScheduleWhatsAppMode,
-    phone?: string,
-    attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
-    groupId?: string,
+    options: NotifyScheduleWhatsAppOptions,
   ) => Promise<NotifyScheduleWhatsAppWebStartResponse>
 }
 
@@ -271,15 +266,13 @@ export function useScheduleAssignments(
     async (
       targetMonth: number,
       targetYear: number,
-      mode: NotifyScheduleWhatsAppMode,
-      phone?: string,
+      options: NotifyScheduleWhatsAppOptions,
     ): Promise<NotifyScheduleWhatsAppResult[]> => {
       try {
         const results = await notifyScheduleWhatsAppRequest(
           targetMonth,
           targetYear,
-          mode,
-          phone,
+          options,
         )
         const sent = results.filter((r) => r.status === 'sent').length
         const skipped = results.filter((r) => r.status === 'skipped').length
@@ -305,10 +298,7 @@ export function useScheduleAssignments(
     async (
       targetMonth: number,
       targetYear: number,
-      mode: NotifyScheduleWhatsAppMode,
-      phone?: string,
-      attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
-      groupId?: string,
+      options: NotifyScheduleWhatsAppOptions,
     ): Promise<NotifyScheduleWhatsAppWebStartResponse> => {
       try {
         // Só dispara o envio — o resultado por pessoa chega ao vivo via
@@ -318,10 +308,7 @@ export function useScheduleAssignments(
         return await notifyScheduleWhatsAppWebRequest(
           targetMonth,
           targetYear,
-          mode,
-          phone,
-          attachmentFormat,
-          groupId,
+          options,
         )
       } catch {
         toast({

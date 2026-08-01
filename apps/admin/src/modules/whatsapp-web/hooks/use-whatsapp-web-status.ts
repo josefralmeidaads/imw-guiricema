@@ -36,6 +36,10 @@ export interface UseWhatsAppWebStatusResult {
   disconnect: () => Promise<void>
   /** `true` enquanto a chamada de `disconnect()` está em andamento. */
   isDisconnecting: boolean
+  /** `true` entre pedir a reconexão e o backend confirmar um desfecho (QR
+   *  novo, conectado ou erro) — ver `awaitingQr` no store. Diferente de
+   *  `isReconnecting`, que cobre só a ida-e-volta HTTP (milissegundos). */
+  awaitingQr: boolean
 }
 
 /**
@@ -60,9 +64,16 @@ export function useWhatsAppWebStatus(
   const completeSendProgress = useWhatsAppWebConnectionStore(
     (state) => state.completeSendProgress,
   )
+  const markReconnectRequested = useWhatsAppWebConnectionStore(
+    (state) => state.markReconnectRequested,
+  )
+  const clearAwaitingQr = useWhatsAppWebConnectionStore(
+    (state) => state.clearAwaitingQr,
+  )
   const status = useWhatsAppWebConnectionStore((state) => state.status)
   const qrCode = useWhatsAppWebConnectionStore((state) => state.qrCode)
   const lastError = useWhatsAppWebConnectionStore((state) => state.lastError)
+  const awaitingQr = useWhatsAppWebConnectionStore((state) => state.awaitingQr)
 
   const socketRef = useRef<WhatsAppWebSocketHandle | null>(null)
   const cancelledRef = useRef(false)
@@ -88,6 +99,10 @@ export function useWhatsAppWebStatus(
 
   const reconnect = useCallback(async (): Promise<void> => {
     setIsReconnecting(true)
+    // Marcado ANTES da chamada: o `202` responde `disconnected` de propósito
+    // (o QR novo só chega depois, pelo WS), então sem isso a tela voltaria a
+    // dizer "desconectado, use Reconectar" no instante seguinte ao clique.
+    markReconnectRequested()
     try {
       const snapshot = await reconnectWhatsAppWebRequest()
       applyConnectionUpdate(snapshot)
@@ -101,10 +116,11 @@ export function useWhatsAppWebStatus(
     } finally {
       setIsReconnecting(false)
     }
-  }, [applyConnectionUpdate, refreshFromRest])
+  }, [applyConnectionUpdate, markReconnectRequested, refreshFromRest])
 
   const disconnect = useCallback(async (): Promise<void> => {
     setIsDisconnecting(true)
+    clearAwaitingQr()
     try {
       const snapshot = await disconnectWhatsAppWebRequest()
       applyConnectionUpdate(snapshot)
@@ -114,7 +130,7 @@ export function useWhatsAppWebStatus(
     } finally {
       setIsDisconnecting(false)
     }
-  }, [applyConnectionUpdate, refreshFromRest])
+  }, [applyConnectionUpdate, clearAwaitingQr, refreshFromRest])
 
   useEffect(() => {
     if (!enabled || !accessToken) return
@@ -175,5 +191,6 @@ export function useWhatsAppWebStatus(
     isReconnecting,
     disconnect,
     isDisconnecting,
+    awaitingQr,
   }
 }
