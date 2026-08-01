@@ -1,12 +1,16 @@
 import type {
   CreateLouvorScheduleAssignmentDto,
   GenerateMonthlyLouvorScheduleDto,
-  NotifyLouvorScheduleWhatsAppDto,
   NotifyLouvorScheduleWhatsAppResult,
+  NotifyScheduleWhatsAppWebStartResponse,
   UpdateLouvorScheduleAssignmentDto,
 } from '@imw/shared'
 
 import { apiClient } from '../../lib/api-client'
+// Tipo de opcoes compartilhado com Midia (api.ts) -- os dois submenus
+// consomem o MESMO schema Zod no backend, entao a forma do payload e' a
+// mesma; nunca redeclarar isso aqui.
+import type { NotifyScheduleWhatsAppOptions } from './api'
 import type {
   EligibleLouvorUserDto,
   GenerateLouvorScheduleResultDto,
@@ -99,14 +103,19 @@ export async function exportLouvorScheduleAssignmentsRequest(
   return data
 }
 
-/** Escopo reduzido deliberadamente (ver
- *  NotifyLouvorScheduleWhatsAppUseCase): so' o modo individual existe hoje,
- *  Twilio 100% sincrono (sem os modos "escala completa" de Midia). */
+/** Canal oficial (Twilio) -- 100% sincrono, igual a Midia. Aceita os mesmos
+ *  modos de `NotifyScheduleWhatsAppOptions` MENOS `full-to-group` (a API
+ *  oficial nao manda pra grupo de terceiros; o backend rejeita com 400). */
 export async function notifyLouvorScheduleWhatsAppRequest(
   month: number,
   year: number,
+  options: NotifyScheduleWhatsAppOptions,
 ): Promise<NotifyLouvorScheduleWhatsAppResult[]> {
-  const payload: NotifyLouvorScheduleWhatsAppDto = { month, year }
+  // Sem `satisfies NotifyLouvorScheduleWhatsAppDto`: aquele tipo e' a SAIDA
+  // do Zod, onde `serviceDate` ja' virou `Date`. Na rede o campo trafega
+  // como `YYYY-MM-DD` (string) e o `z.coerce.date()` converte no servidor —
+  // conferir contra o tipo de saida acusaria um erro que nao existe.
+  const payload = { month, year, ...options }
   const { data } = await apiClient.post<NotifyLouvorScheduleWhatsAppResult[]>(
     '/escalacoes-louvor/schedule-assignments/notify-whatsapp',
     payload,
@@ -114,14 +123,24 @@ export async function notifyLouvorScheduleWhatsAppRequest(
   return data
 }
 
-/** Canal alternativo (sessao PROPRIA de Louvor) -- tambem sincrono aqui
- *  (escopo reduzido, ver notify-louvor-schedule-whatsapp.use-case.ts). */
+/**
+ * Canal alternativo (sessao PROPRIA de Louvor) -- desde 2026-08-01 com o
+ * MESMO fluxo assincrono de Midia: responde `202 { sendId }` na hora e o
+ * resultado por pessoa chega ao vivo pelo WebSocket de status ja' aberto
+ * pela tela (`useWhatsAppWebLouvorConnectionStore().sendProgress`), nunca
+ * pelo retorno desta funcao.
+ */
 export async function notifyLouvorScheduleWhatsAppWebRequest(
   month: number,
   year: number,
-): Promise<NotifyLouvorScheduleWhatsAppResult[]> {
-  const payload: NotifyLouvorScheduleWhatsAppDto = { month, year }
-  const { data } = await apiClient.post<NotifyLouvorScheduleWhatsAppResult[]>(
+  options: NotifyScheduleWhatsAppOptions,
+): Promise<NotifyScheduleWhatsAppWebStartResponse> {
+  // Sem `satisfies NotifyLouvorScheduleWhatsAppDto`: aquele tipo e' a SAIDA
+  // do Zod, onde `serviceDate` ja' virou `Date`. Na rede o campo trafega
+  // como `YYYY-MM-DD` (string) e o `z.coerce.date()` converte no servidor —
+  // conferir contra o tipo de saida acusaria um erro que nao existe.
+  const payload = { month, year, ...options }
+  const { data } = await apiClient.post<NotifyScheduleWhatsAppWebStartResponse>(
     '/escalacoes-louvor/schedule-assignments/notify-whatsapp-web',
     payload,
   )

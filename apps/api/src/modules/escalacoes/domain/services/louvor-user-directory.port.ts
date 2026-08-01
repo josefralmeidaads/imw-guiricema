@@ -8,7 +8,7 @@ export interface ActiveLouvorMember {
 /**
  * Port próprio do submenu Louvor -- paralelo a `UserDirectoryPort` (Mídia),
  * NÃO reaproveitado porque o pool de "membros ativos" é outra query (role
- * IN ('louvor_vocal', 'louvor_back_vocal', 'louvor_instrumental'), nunca
+ * IN ('louvor_back_vocal', 'louvor_instrumental'), nunca
  * 'user_music'). Reaproveita só o tipo `UserContact` (genérico, usado por
  * NotifyLouvorScheduleWhatsAppUseCase).
  */

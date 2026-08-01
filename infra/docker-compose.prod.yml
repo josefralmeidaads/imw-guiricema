@@ -94,6 +94,13 @@ services:
       # edita aqui e no destino do volume "whatsapp_web_session" logo abaixo
       # (os dois precisam bater).
       WHATSAPP_WEB_SESSION_DIR: /app/apps/api/.wwebjs_auth
+      # Sessao do submenu Louvor -- TOTALMENTE separada da de Midia (outro
+      # numero pareado). Antes de 2026-08-01 esta env nao existia aqui: o
+      # codigo caia no default relativo (`./.wwebjs_auth_louvor`), que fica
+      # na camada gravavel do container e portanto era APAGADA a cada
+      # redeploy -- o QR de Louvor tinha que ser reescaneado toda vez. Mesmo
+      # par "env + volume" de Midia acima: os dois precisam bater.
+      WHATSAPP_WEB_LOUVOR_SESSION_DIR: /app/apps/api/.wwebjs_auth_louvor
       # Opcionais (sem :?): ausência não derruba a API inteira, só a
       # notificação por e-mail de comentário pendente de moderação falha
       # isolada (ver specs/comment-moderation-notification.md, regra de
@@ -113,6 +120,7 @@ services:
     volumes:
       - financeiro_uploads:/app/apps/api/uploads/financeiro
       - whatsapp_web_session:/app/apps/api/.wwebjs_auth
+      - whatsapp_web_louvor_session:/app/apps/api/.wwebjs_auth_louvor
 
   admin:
     # VITE_API_URL e VITE_GOOGLE_CLIENT_ID já foram embutidos no bundle em
@@ -150,5 +158,10 @@ volumes:
   # escaneado de novo a cada `docker compose up -d`. Nunca reaproveita o
   # volume "financeiro_uploads" (bounded contexts diferentes).
   whatsapp_web_session:
+  # Sessao do LocalAuth do submenu Louvor -- volume PROPRIO, nunca o mesmo de
+  # Midia: sao dois numeros de WhatsApp pareados de forma independente, e
+  # compartilhar a pasta faria os dois clients disputarem o mesmo perfil do
+  # Chromium.
+  whatsapp_web_louvor_session:
   caddy_data:
   caddy_config:

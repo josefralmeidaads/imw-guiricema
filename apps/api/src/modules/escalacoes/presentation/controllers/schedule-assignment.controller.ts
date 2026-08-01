@@ -166,7 +166,8 @@ export class ScheduleAssignmentController {
     // mesmo padrão de UploadController (ver
     // specs/escalacoes-whatsapp-notificacao.md, "Fluxo de envio").
     const baseUrl = `${request.protocol}://${request.hostname}`
-    const { month, year, mode, phone, attachmentFormat } = request.body
+    const { month, year, mode, phone, attachmentFormat, customMessage } =
+      request.body
 
     // Grupo é EXCLUSIVO do canal alternativo (ver skill
     // whatsapp-schedule-notification, "Envio pra grupo do WhatsApp") — a API
@@ -194,6 +195,7 @@ export class ScheduleAssignmentController {
         // EXCLUSIVO deste modo — default 'pdf' já vem do Zod
         // (notifyScheduleWhatsAppSchema).
         attachmentFormat,
+        customMessage,
       })
       reply.send(results)
       return
@@ -204,6 +206,7 @@ export class ScheduleAssignmentController {
         month,
         year,
         baseUrl,
+        customMessage,
       })
       reply.send(results)
       return
@@ -213,6 +216,7 @@ export class ScheduleAssignmentController {
       month,
       year,
       baseUrl,
+      customMessage,
     })
     reply.send(results)
   }
@@ -238,7 +242,15 @@ export class ScheduleAssignmentController {
     reply: FastifyReply,
   ): Promise<void> => {
     const baseUrl = `${request.protocol}://${request.hostname}`
-    const { month, year, mode, phone, groupId, attachmentFormat } = request.body
+    const {
+      month,
+      year,
+      mode,
+      phone,
+      groupId,
+      attachmentFormat,
+      customMessage,
+    } = request.body
     const sendId = randomUUID()
 
     this.whatsAppWebBroadcaster.startSend(sendId)
@@ -260,12 +272,14 @@ export class ScheduleAssignmentController {
             phone: phone!,
             baseUrl,
             attachmentFormat,
+            customMessage,
           })
         : mode === 'full-to-all'
           ? this.notifyFullWhatsAppWebUseCase.sendToAll({
               month,
               year,
               baseUrl,
+              customMessage,
               onPersonResult: (result) => {
                 this.whatsAppWebBroadcaster.reportSendResult(sendId, result)
               },
@@ -279,11 +293,13 @@ export class ScheduleAssignmentController {
                 groupId: groupId!,
                 baseUrl,
                 attachmentFormat,
+                customMessage,
               })
             : this.notifyWhatsAppWebUseCase.execute({
                 month,
                 year,
                 baseUrl,
+                customMessage,
                 onPersonResult: (result) => {
                   this.whatsAppWebBroadcaster.reportSendResult(sendId, result)
                 },
