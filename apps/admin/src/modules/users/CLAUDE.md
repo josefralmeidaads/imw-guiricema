@@ -35,3 +35,19 @@ projeto).
 Diferente do soft delete (que mostra badge "Inativo" + botão "Reativar" na mesma listagem), um usuário
 removido por completo (`deletedAt` preenchido no backend) é filtrado antes de chegar em `GET /admin/users`
 — não existe nenhum estado visual para ele nesta tela, porque ele simplesmente não está mais na lista.
+
+## Lista de perfis: fonte única (`lib/role-options.ts`) — 2026-08-01
+`ROLE_OPTIONS` vive em `lib/role-options.ts` e é consumida pelas DUAS telas que escolhem perfil: o
+`Select` de "Novo usuário" (`components/create-user-sheet.tsx`) e o `Select` de troca de perfil na
+tabela (`users-page.tsx`).
+
+**Bug real:** as duas mantinham a mesma lista duplicada e elas divergiram — a tabela já oferecia os
+perfis de Louvor, mas o formulário de cadastro só tinha os 4 originais (`content_admin`,
+`financial_manager`, `super_admin`, `user_music`). Resultado: era impossível cadastrar alguém de
+Louvor direto; a única saída era criar com outro perfil e reatribuir depois pela tabela.
+
+Hoje a lista cobre os 7 perfis atribuíveis — os 3 administrativos gerais, o cluster de Mídia
+(`content_admin` como gestor de conteúdo + `user_music` como escala) e o de Louvor
+(`content_admin_louvor`, `louvor_back_vocal`, `louvor_instrumental`). Role novo em `userRoleSchema`
+(packages/shared) entra **só aqui**; `ROLE_ACCENT_COLORS`/`ROLE_ICONS` (`users-page.tsx`) são
+`Record<UserRole, …>`, então o compilador já cobra o lado visual.

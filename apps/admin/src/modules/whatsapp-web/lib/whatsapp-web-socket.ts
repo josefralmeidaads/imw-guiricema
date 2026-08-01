@@ -70,7 +70,7 @@ function buildWebSocketUrl(): string {
   // string com token (ver skill websocket-progress-pattern), mesmo padrão
   // de modules/financeiro/lib/import-socket.ts.
   const apiUrl = new URL(
-    import.meta.env.VITE_API_URL || 'http://localhost:3000',
+    import.meta.env.VITE_API_URL || 'http://localhost:3001',
   )
   const protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${apiUrl.host}/whatsapp-web/status/ws`

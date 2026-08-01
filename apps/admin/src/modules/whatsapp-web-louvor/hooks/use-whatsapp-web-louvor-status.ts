@@ -24,6 +24,9 @@ export interface UseWhatsAppWebLouvorStatusResult {
   isReconnecting: boolean
   disconnect: () => Promise<void>
   isDisconnecting: boolean
+  /** Ver `awaitingQr` no hook de Midia -- reconexao pedida e ainda sem
+   *  desfecho (QR novo, conectado ou erro). */
+  awaitingQr: boolean
 }
 
 /**
@@ -38,10 +41,25 @@ export function useWhatsAppWebLouvorStatus(
   const applyConnectionUpdate = useWhatsAppWebLouvorConnectionStore(
     (state) => state.applyConnectionUpdate,
   )
+  const appendSendResult = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.appendSendResult,
+  )
+  const completeSendProgress = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.completeSendProgress,
+  )
+  const markReconnectRequested = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.markReconnectRequested,
+  )
+  const clearAwaitingQr = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.clearAwaitingQr,
+  )
   const status = useWhatsAppWebLouvorConnectionStore((state) => state.status)
   const qrCode = useWhatsAppWebLouvorConnectionStore((state) => state.qrCode)
   const lastError = useWhatsAppWebLouvorConnectionStore(
     (state) => state.lastError,
+  )
+  const awaitingQr = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.awaitingQr,
   )
 
   const socketRef = useRef<WhatsAppWebLouvorSocketHandle | null>(null)
@@ -61,6 +79,9 @@ export function useWhatsAppWebLouvorStatus(
 
   const reconnect = useCallback(async (): Promise<void> => {
     setIsReconnecting(true)
+    // Ver o hook de Midia: o 202 responde `disconnected` de proposito, o QR
+    // novo so' chega depois pelo WS.
+    markReconnectRequested()
     try {
       const snapshot = await reconnectWhatsAppWebLouvorRequest()
       applyConnectionUpdate(snapshot)
@@ -69,10 +90,11 @@ export function useWhatsAppWebLouvorStatus(
     } finally {
       setIsReconnecting(false)
     }
-  }, [applyConnectionUpdate, refreshFromRest])
+  }, [applyConnectionUpdate, markReconnectRequested, refreshFromRest])
 
   const disconnect = useCallback(async (): Promise<void> => {
     setIsDisconnecting(true)
+    clearAwaitingQr()
     try {
       const snapshot = await disconnectWhatsAppWebLouvorRequest()
       applyConnectionUpdate(snapshot)
@@ -81,7 +103,7 @@ export function useWhatsAppWebLouvorStatus(
     } finally {
       setIsDisconnecting(false)
     }
-  }, [applyConnectionUpdate, refreshFromRest])
+  }, [applyConnectionUpdate, clearAwaitingQr, refreshFromRest])
 
   useEffect(() => {
     if (!enabled || !accessToken) return
@@ -91,6 +113,8 @@ export function useWhatsAppWebLouvorStatus(
 
     socketRef.current = openWhatsAppWebLouvorStatusSocket(accessToken, {
       onStatus: applyConnectionUpdate,
+      onSendProgress: appendSendResult,
+      onSendCompleted: completeSendProgress,
       onSocketIssue: refreshFromRest,
       onReconnectAttempt: (attempt) => {
         if (attempt !== 1) return
@@ -110,7 +134,14 @@ export function useWhatsAppWebLouvorStatus(
       socketRef.current?.close()
       socketRef.current = null
     }
-  }, [enabled, accessToken, applyConnectionUpdate, refreshFromRest])
+  }, [
+    enabled,
+    accessToken,
+    applyConnectionUpdate,
+    appendSendResult,
+    completeSendProgress,
+    refreshFromRest,
+  ])
 
   return {
     status,
@@ -120,5 +151,6 @@ export function useWhatsAppWebLouvorStatus(
     isReconnecting,
     disconnect,
     isDisconnecting,
+    awaitingQr,
   }
 }

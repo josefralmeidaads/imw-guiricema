@@ -134,3 +134,100 @@ RBAC `content_admin`/`super_admin` do resto do canal alternativo) expõe `listGr
 cru, sessão não pronta vira `400`. Ver `notify-full-schedule-whatsapp.use-case.spec.ts` (describe
 `sendToGroup`), `whatsapp-web-client.service.spec.ts`, `whatsapp-web-sender.adapter.spec.ts` e
 `whatsapp-web.routes.spec.ts`.
+
+## Louvor — paridade de envio de WhatsApp com Mídia (2026-08-01)
+O "escopo reduzido" de Louvor (só o modo individual, síncrono nos dois canais) acabou. Hoje
+`notifyLouvorScheduleWhatsAppSchema` reaproveita `notifyScheduleWhatsAppModeSchema`/
+`notifyScheduleWhatsAppAttachmentFormatSchema` de `schemas/escalacoes.ts` (nunca redeclara), então
+Louvor aceita os MESMOS 4 modos de Mídia:
+
+| Modo | O que manda | Use case |
+|---|---|---|
+| `individual` | PDF da escala **dela** pra cada pessoa | `NotifyLouvorScheduleWhatsAppUseCase` |
+| `full-to-number` | PDF **ou** planilha consolidada pra um número avulso | `NotifyFullLouvorScheduleWhatsAppUseCase.sendToNumber` |
+| `full-to-all` | O mesmo consolidado pra cada pessoa escalada | `...sendToAll` |
+| `full-to-group` | O mesmo consolidado pra um grupo do WhatsApp | `...sendToGroup` |
+
+`NotifyFullLouvorScheduleWhatsAppUseCase` é sibling EXATO de `NotifyFullScheduleWhatsAppUseCase`
+(Mídia), com as portas próprias de Louvor. Duas classes em vez de uma genérica **de propósito**: o
+agrupamento por pessoa e a montagem de linha do PDF dependem das entidades de cada submenu
+(`LouvorScheduleAssignment.function` é composta com instrumento, `ScheduleAssignment` não) e os
+textos falam de "Louvor"/"Mídia" — generalizar trocaria duplicação pequena por indireção grande. O
+que é genérico já é compartilhado (`SchedulePdfRendererPort`, `FileStoragePort`,
+`WhatsAppSenderPort`, `WhatsAppGroupSenderPort`, `greetingForHour`).
+
+`full-to-group` continua EXCLUSIVO do canal alternativo — `LouvorScheduleAssignmentController.notifyWhatsApp`
+(Twilio) rejeita com `400` explícito, igual a Mídia, porque o schema é compartilhado entre os dois
+endpoints e o Zod sozinho não bloqueia isso. A sessão do canal alternativo de Louvor continua
+TOTALMENTE separada da de Mídia (`WHATSAPP_WEB_LOUVOR_SESSION_DIR`, client/broadcaster/groupSender
+próprios) — só o *tipo* de use case é reaproveitado, nunca a instância.
+
+### Progresso em tempo real (Louvor)
+`notifyWhatsAppWeb` de Louvor deixou de ser síncrono: responde `202 { sendId }` na hora e reporta
+cada pessoa resolvida no `WhatsAppWebStatusBroadcaster` **de Louvor** (o mesmo que alimenta
+`/whatsapp-web-louvor/status/ws`), com `GET /whatsapp-web-louvor/send-progress` como fallback REST.
+Mesmo fluxo/racional de Mídia — ver os comentários de `ScheduleAssignmentController.notifyWhatsAppWeb`
+pro porquê de nunca aguardar (`await`) o envio.
+
+## Mensagem customizada — `customMessage` (2026-08-01)
+`whatsAppCustomMessageSchema` (packages/shared, opcional em `notifyScheduleWhatsAppSchema` e
+`notifyLouvorScheduleWhatsAppSchema`) permite escrever o texto na hora do envio em vez de usar o
+template pronto. Vale pros **dois submenus e pros dois canais** — a escolha é de quem envia, não do
+canal. Regras não-negociáveis:
+- Substitui o corpo da mensagem INTEIRO, incluindo a saudação por hora/gênero (`buildWhatsAppMessage`/
+  `buildLouvorWhatsAppMessage`/`buildFullScheduleWhatsAppMessage` nem chegam a ser chamados) — quem
+  escreveu decide como cumprimentar; concatenar as duas coisas geraria duas saudações coladas.
+- **Nunca** afeta o anexo: PDF individual, PDF consolidado e planilha continuam exatamente os mesmos.
+- Ausente = template de sempre, então nenhum chamador antigo muda de comportamento. O front nunca
+  manda string vazia (`.min(1)` depois do `.trim()` no Zod, espelhado por `isValidTemplateChoice` no
+  admin pra o usuário não descobrir a regra só no 400).
+
+## `louvor_vocal` removido (2026-08-01)
+O pool de rodízio e o RBAC de leitura de Louvor agora são só `louvor_back_vocal`/`louvor_instrumental`
+(+ `content_admin_louvor`/`super_admin`). Motivo: na prática a igreja só distingue "back vocal" na
+escala — o vocal principal é a marcação de ministrante em cima do próprio back vocal
+(`LouvorPersonCapability`), não um role separado. `user.role` é `varchar` (nunca um enum do Postgres),
+então a migration `1700000000028` só migra os dados (`louvor_vocal` → `louvor_back_vocal`); sem ela
+quem tinha o role antigo perderia acesso ao menu e sumiria de `LOUVOR_MEMBER_ROLES` sem nenhuma
+mensagem de erro explicando o porquê.
+
+## Louvor — escopo por culto e visibilidade do Ministrante (2026-08-01)
+
+### `serviceDate`: enviar só um culto, não o mês inteiro
+`notifyLouvorScheduleWhatsAppSchema.serviceDate` (opcional) recorta o envio pra um único dia.
+Ausente = mês inteiro, comportamento de sempre — nenhum chamador antigo muda. Motivação real: quando a
+escala de um domingo muda, o gestor quer avisar só quem toca naquele dia; despejar o mês inteiro no
+grupo por uma troca pontual gera ruído e dúvida sobre qual versão vale.
+
+**Ortogonal ao `mode`** — os 4 modos funcionam nos dois escopos. Com escopo de culto,
+"individual"/"completa p/ todos" significam as pessoas escaladas NAQUELE dia, e o anexo consolidado
+traz só aquele culto.
+
+O recorte é feito em memória por `filterLouvorAssignmentsByServiceDate` (regra pura, compartilhada
+pelos DOIS use cases — nunca reimplementar a comparação de data solta em cada um), sobre o resultado
+de `listByMonth`: um mês tem ~10 cultos, não compensa uma query nova. A comparação é **por dia em
+UTC** (`toISOString().slice(0,10)`), nunca por `getTime()` — `serviceDate` é coluna `date` (sem hora)
+e o valor do front pode chegar zerado em outro fuso; comparar o instante exato faria o culto certo
+sumir dependendo do timezone de quem clicou. O `.refine` do schema barra `serviceDate` fora do
+`month`/`year` informados, que renderia um envio vazio sem explicação.
+
+`louvorPeriodLabel` (mesmo arquivo) resolve o rótulo — "Agosto/2026" pro mês, "02/08/2026" pro culto
+— e alimenta tanto o PDF quanto o texto da mensagem.
+
+**Mídia não tem esse campo de propósito**: lá a rodada é sexta+domingo acoplada por design, e enviar
+"só o domingo" de uma rodada não faz sentido no modelo.
+
+### Ministrante enxerga o dia inteiro; os demais, só a própria escala
+No modo **individual**, quem tem uma linha `function === 'ministrante'` no período recebe o PDF
+**consolidado** (`renderFull`, com nome por linha) em vez do individual — precisa saber quem vai
+tocar/cantar com ele pra conduzir o culto. Todo o resto continua recebendo só as próprias posições,
+sem enxergar a escala alheia.
+
+Dois pontos que não podem ser confundidos:
+- **"Ministrante" não é role de usuário** — é uma função dentro da escala
+  (`LouvorScheduleFunction`), então a checagem é sempre sobre as linhas DAQUELE período. A mesma
+  pessoa pode ser ministrante num domingo e back vocal no outro, e o conteúdo do PDF acompanha isso
+  sozinho, sem nenhuma configuração.
+- A regra muda o **ANEXO**, nunca **quem recebe**: todo mundo escalado continua recebendo mensagem
+  (ver o teste "todo mundo continua recebendo mensagem" em
+  `notify-louvor-schedule-whatsapp.use-case.spec.ts`).

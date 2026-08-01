@@ -3,12 +3,14 @@ import type {
   LouvorDateExclusionDto,
   LouvorPersonCapabilityAssignment,
   NotifyLouvorScheduleWhatsAppResult,
+  NotifyScheduleWhatsAppWebStartResponse,
   UpdateLouvorScheduleAssignmentDto,
 } from '@imw/shared'
 import { toast } from '@imw/ui-kit'
 import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 
+import type { NotifyScheduleWhatsAppOptions } from '../api'
 import {
   createLouvorScheduleAssignmentRequest,
   deleteLouvorScheduleAssignmentRequest,
@@ -47,11 +49,18 @@ export interface UseLouvorScheduleAssignmentsResult {
   notifyWhatsApp: (
     month: number,
     year: number,
+    options: NotifyScheduleWhatsAppOptions,
   ) => Promise<NotifyLouvorScheduleWhatsAppResult[]>
+  /** Canal alternativo -- igual a Midia desde 2026-08-01: so' dispara o
+   *  envio e devolve o `sendId` imediatamente; o resultado por pessoa chega
+   *  ao vivo via WebSocket (ver
+   *  `useWhatsAppWebLouvorConnectionStore().sendProgress`), nunca pelo
+   *  retorno desta funcao. */
   notifyWhatsAppWeb: (
     month: number,
     year: number,
-  ) => Promise<NotifyLouvorScheduleWhatsAppResult[]>
+    options: NotifyScheduleWhatsAppOptions,
+  ) => Promise<NotifyScheduleWhatsAppWebStartResponse>
 }
 
 /**
@@ -250,11 +259,13 @@ export function useLouvorScheduleAssignments(
     async (
       targetMonth: number,
       targetYear: number,
+      options: NotifyScheduleWhatsAppOptions,
     ): Promise<NotifyLouvorScheduleWhatsAppResult[]> => {
       try {
         const results = await notifyLouvorScheduleWhatsAppRequest(
           targetMonth,
           targetYear,
+          options,
         )
         const sent = results.filter((r) => r.status === 'sent').length
         const skipped = results.filter((r) => r.status === 'skipped').length
@@ -280,20 +291,18 @@ export function useLouvorScheduleAssignments(
     async (
       targetMonth: number,
       targetYear: number,
-    ): Promise<NotifyLouvorScheduleWhatsAppResult[]> => {
+      options: NotifyScheduleWhatsAppOptions,
+    ): Promise<NotifyScheduleWhatsAppWebStartResponse> => {
       try {
-        const results = await notifyLouvorScheduleWhatsAppWebRequest(
+        // So' dispara o envio -- o resultado por pessoa chega ao vivo via
+        // WebSocket (ver LouvorWhatsAppWebNotifyDialog), nunca pelo retorno
+        // desta funcao. O toast de resumo tambem sai de la', quando o envio
+        // conclui de fato (send_completed).
+        return await notifyLouvorScheduleWhatsAppWebRequest(
           targetMonth,
           targetYear,
+          options,
         )
-        const sent = results.filter((r) => r.status === 'sent').length
-        const skipped = results.filter((r) => r.status === 'skipped').length
-        const errored = results.filter((r) => r.status === 'error').length
-        toast({
-          title: 'Envio pelo canal alternativo concluido',
-          description: `${sent} enviada(s), ${skipped} pulada(s), ${errored} com erro.`,
-        })
-        return results
       } catch {
         toast({
           variant: 'destructive',

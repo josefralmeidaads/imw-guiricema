@@ -8,7 +8,6 @@ import type {
 import type { UserContact } from '../../domain/services/user-directory.port'
 
 const LOUVOR_MEMBER_ROLES = [
-  'louvor_vocal',
   'louvor_back_vocal',
   'louvor_instrumental',
 ] as const

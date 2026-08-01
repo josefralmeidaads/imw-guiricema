@@ -1,4 +1,7 @@
-import type { WhatsAppWebConnectionStatus } from '@imw/shared'
+import type {
+  NotifyScheduleWhatsAppResult,
+  WhatsAppWebConnectionStatus,
+} from '@imw/shared'
 
 type WhatsAppWebLouvorSocketMessage =
   | {
@@ -6,6 +9,16 @@ type WhatsAppWebLouvorSocketMessage =
       status: WhatsAppWebConnectionStatus
       qr: string | null
       lastError: string | null
+    }
+  | {
+      type: 'send_progress'
+      sendId: string
+      result: NotifyScheduleWhatsAppResult
+    }
+  | {
+      type: 'send_completed'
+      sendId: string
+      results: NotifyScheduleWhatsAppResult[]
     }
   | { type: 'error'; message: string }
 
@@ -15,6 +28,17 @@ export interface WhatsAppWebLouvorSocketCallbacks {
     qr: string | null
     lastError: string | null
   }) => void
+  /** Uma pessoa/grupo resolvido (sent/skipped/error) durante um envio --
+   *  MESMA conexao WS do status, nunca um socket novo (mesmo padrao de
+   *  Midia, ver whatsapp-web/lib/whatsapp-web-socket.ts). */
+  onSendProgress?: (
+    sendId: string,
+    result: NotifyScheduleWhatsAppResult,
+  ) => void
+  onSendCompleted?: (
+    sendId: string,
+    results: NotifyScheduleWhatsAppResult[],
+  ) => void
   onSocketIssue?: (message: string) => void
   onReconnectAttempt?: (attempt: number, maxAttempts: number) => void
   onReconnectExhausted?: () => void
@@ -26,7 +50,7 @@ export interface WhatsAppWebLouvorSocketHandle {
 
 function buildWebSocketUrl(): string {
   const apiUrl = new URL(
-    import.meta.env.VITE_API_URL || 'http://localhost:3000',
+    import.meta.env.VITE_API_URL || 'http://localhost:3001',
   )
   const protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${apiUrl.host}/whatsapp-web-louvor/status/ws`
@@ -67,6 +91,10 @@ export function openWhatsAppWebLouvorStatusSocket(
         qr: message.qr,
         lastError: message.lastError,
       })
+    } else if (message.type === 'send_progress') {
+      callbacks.onSendProgress?.(message.sendId, message.result)
+    } else if (message.type === 'send_completed') {
+      callbacks.onSendCompleted?.(message.sendId, message.results)
     } else if (message.type === 'error') {
       callbacks.onSocketIssue?.(message.message)
     }

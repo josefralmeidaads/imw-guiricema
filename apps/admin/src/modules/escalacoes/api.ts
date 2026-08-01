@@ -109,20 +109,47 @@ export async function exportScheduleAssignmentsRequest(
   return data
 }
 
+/**
+ * Opções de envio compartilhadas pelos dois canais (Twilio e alternativo) —
+ * objeto em vez de parâmetros posicionais porque a lista já passou de 4
+ * (modo, telefone, formato de anexo, grupo, mensagem customizada) e
+ * `notifyScheduleWhatsAppWebRequest(m, y, mode, undefined, undefined, id)`
+ * é fácil de errar na ordem. Mesma forma no submenu Louvor
+ * (`louvor-api.ts`) — os dois consomem o MESMO schema Zod compartilhado.
+ */
+export interface NotifyScheduleWhatsAppOptions {
+  mode: NotifyScheduleWhatsAppMode
+  /** Só enviado quando `mode === 'full-to-number'` (E.164). */
+  phone?: string
+  /** EXCLUSIVO de `full-to-number`/`full-to-group` — 'pdf' (default) ou
+   *  'xlsx'; ignorado pelos outros modos. */
+  attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat
+  /** EXCLUSIVO de `full-to-group` — JID vindo de `GET /whatsapp-web/groups`,
+   *  nunca aceito pelo Twilio. */
+  groupId?: string
+  /** Texto escrito à mão no lugar do template pronto do backend (ver
+   *  `whatsAppCustomMessageSchema`) — ausente = template de sempre. */
+  customMessage?: string
+  /** EXCLUSIVO de Louvor (ver `notifyLouvorScheduleWhatsAppSchema`) —
+   *  `YYYY-MM-DD` recorta o envio pra um único culto; ausente = mês inteiro.
+   *  Mídia ignora este campo: lá a rodada é sexta+domingo acoplada, não faz
+   *  sentido enviar "só o domingo" de uma rodada. */
+  serviceDate?: string
+}
+
 /** Gera o PDF (por pessoa no modo individual, consolidado nos modos "escala
  * completa" — ver specs/escalacoes-whatsapp-notificacao.md, "3 modos de
  * envio") e dispara o envio via Twilio — resultado é sempre por
  * pessoa/número (enviado/pulado/erro), nunca um erro genérico que esconde
- * quem falhou. `phone` só é enviado quando `mode === 'full-to-number'`. */
+ * quem falhou. */
 export async function notifyScheduleWhatsAppRequest(
   month: number,
   year: number,
-  mode: NotifyScheduleWhatsAppMode,
-  phone?: string,
+  options: NotifyScheduleWhatsAppOptions,
 ): Promise<NotifyScheduleWhatsAppResult[]> {
   const { data } = await apiClient.post<NotifyScheduleWhatsAppResult[]>(
     '/escalacoes/schedule-assignments/notify-whatsapp',
-    { month, year, mode, phone },
+    { month, year, ...options },
   )
   return data
 }
@@ -139,20 +166,11 @@ export async function notifyScheduleWhatsAppRequest(
 export async function notifyScheduleWhatsAppWebRequest(
   month: number,
   year: number,
-  mode: NotifyScheduleWhatsAppMode,
-  phone?: string,
-  // EXCLUSIVO de mode === 'full-to-number'/'full-to-group' — 'pdf' (default)
-  // ou 'xlsx' (ver notifyScheduleWhatsAppAttachmentFormatSchema); ignorado
-  // pelos outros modos.
-  attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
-  // EXCLUSIVO de mode === 'full-to-group' (ver
-  // specs/whatsapp-web-notificacao.md, "Envio pra grupo do WhatsApp") —
-  // JID do grupo (`GET /whatsapp-web/groups`), nunca aceito pelo Twilio.
-  groupId?: string,
+  options: NotifyScheduleWhatsAppOptions,
 ): Promise<NotifyScheduleWhatsAppWebStartResponse> {
   const { data } = await apiClient.post<NotifyScheduleWhatsAppWebStartResponse>(
     '/escalacoes/schedule-assignments/notify-whatsapp-web',
-    { month, year, mode, phone, attachmentFormat, groupId },
+    { month, year, ...options },
   )
   return data
 }

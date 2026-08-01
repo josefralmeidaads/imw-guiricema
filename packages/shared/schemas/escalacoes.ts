@@ -193,6 +193,31 @@ export type NotifyScheduleWhatsAppAttachmentFormat = z.infer<
   typeof notifyScheduleWhatsAppAttachmentFormatSchema
 >
 
+/**
+ * Mensagem escrita à mão no momento do envio, substituindo o template
+ * pronto do backend (ver `buildWhatsAppMessage`/`buildLouvorWhatsAppMessage`
+ * e specs/escalacoes-whatsapp-notificacao.md, "Template da mensagem").
+ * Opcional em todo lugar: ausente = template de sempre, então nenhum
+ * chamador antigo muda de comportamento.
+ *
+ * Vale pros dois submenus (Mídia e Louvor) e pros dois canais — a escolha é
+ * de quem envia, não do canal. O anexo (PDF/planilha) **nunca** é afetado
+ * por isso: o texto customizado troca só o corpo da mensagem.
+ *
+ * Sem saudação automática por hora/gênero quando customizada — quem escreve
+ * o texto decide como cumprimentar; misturar as duas coisas geraria
+ * mensagens com duas saudações coladas.
+ *
+ * O limite de 4096 caracteres é o do próprio WhatsApp para o corpo de uma
+ * mensagem de texto — acima disso o envio falharia lá, não aqui.
+ */
+export const whatsAppCustomMessageSchema = z
+  .string()
+  .trim()
+  .min(1, 'Escreva a mensagem ou volte para o template padrão')
+  .max(4096, 'A mensagem pode ter no máximo 4096 caracteres')
+export type WhatsAppCustomMessage = z.infer<typeof whatsAppCustomMessageSchema>
+
 export const notifyScheduleWhatsAppSchema = z
   .object({
     month: z.number().int().min(1).max(12),
@@ -212,6 +237,8 @@ export const notifyScheduleWhatsAppSchema = z
     attachmentFormat: notifyScheduleWhatsAppAttachmentFormatSchema
       .optional()
       .default('pdf'),
+    // Ver whatsAppCustomMessageSchema acima — ausente = template pronto.
+    customMessage: whatsAppCustomMessageSchema.optional(),
   })
   .refine((data) => data.mode !== 'full-to-number' || Boolean(data.phone), {
     message: 'Informe o telefone para enviar a escala completa a um número',

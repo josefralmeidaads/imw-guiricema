@@ -25,7 +25,7 @@ import { useLouvorEscalacoesUiStore } from './louvor-store'
  * `/escalacoes/louvor` -- ver specs/escalacoes-louvor-rodizio.md e
  * apps/admin/src/modules/escalacoes/CLAUDE.md. Acessível a
  * `content_admin_louvor`, `super_admin` (leitura + edição) e
- * `louvor_vocal`/`louvor_back_vocal`/`louvor_instrumental` (só leitura +
+ * `louvor_back_vocal`/`louvor_instrumental` (só leitura +
  * download). Sibling de MidiaSchedulePage -- estado/hooks/API TOTALMENTE
  * separados, nunca compartilhados com o submenu Mídia.
  */
@@ -95,8 +95,12 @@ export default function LouvorSchedulePage() {
         status={status}
         reload={reload}
         deleteManyAssignments={deleteManyAssignments}
-        notifyWhatsApp={() => notifyWhatsApp(selectedMonth, selectedYear)}
-        notifyWhatsAppWeb={() => notifyWhatsAppWeb(selectedMonth, selectedYear)}
+        notifyWhatsApp={(options) =>
+          notifyWhatsApp(selectedMonth, selectedYear, options)
+        }
+        notifyWhatsAppWeb={(options) =>
+          notifyWhatsAppWeb(selectedMonth, selectedYear, options)
+        }
         month={selectedMonth}
         year={selectedYear}
       />

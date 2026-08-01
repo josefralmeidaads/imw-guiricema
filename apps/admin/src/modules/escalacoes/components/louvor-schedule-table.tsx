@@ -40,12 +40,14 @@ import {
   Users,
   Wand2,
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useAuth } from '../../auth/auth-context'
 import { WhatsAppWebLouvorPairingCard } from '../../whatsapp-web-louvor/components/whatsapp-web-louvor-pairing-card'
 import { WhatsAppWebLouvorStatusIndicator } from '../../whatsapp-web-louvor/components/whatsapp-web-louvor-status-indicator'
 import { useWhatsAppWebLouvorStatus } from '../../whatsapp-web-louvor/hooks/use-whatsapp-web-louvor-status'
+import { useWhatsAppWebLouvorConnectionStore } from '../../whatsapp-web-louvor/store/whatsapp-web-louvor-connection.store'
+import type { NotifyScheduleWhatsAppOptions } from '../api'
 import {
   LOUVOR_MODULE_ACCENT_COLOR,
   louvorSlotAccentColor,
@@ -116,8 +118,14 @@ export interface LouvorScheduleTableProps {
   status: 'loading' | 'success' | 'error'
   reload: () => void
   deleteManyAssignments: (ids: string[]) => Promise<void>
-  notifyWhatsApp: () => Promise<NotifyLouvorScheduleWhatsAppResult[]>
-  notifyWhatsAppWeb: () => Promise<NotifyLouvorScheduleWhatsAppResult[]>
+  notifyWhatsApp: (
+    options: NotifyScheduleWhatsAppOptions,
+  ) => Promise<NotifyLouvorScheduleWhatsAppResult[]>
+  /** Canal alternativo -- igual a Midia desde 2026-08-01: resposta imediata
+   *  (`202 { sendId }`), resultado por pessoa ao vivo via WebSocket. */
+  notifyWhatsAppWeb: (
+    options: NotifyScheduleWhatsAppOptions,
+  ) => Promise<{ sendId: string }>
   month: number
   year: number
 }
@@ -125,7 +133,7 @@ export interface LouvorScheduleTableProps {
 /**
  * Sibling de MidiaScheduleTable -- 1 linha por `Culto Data`, com todas as
  * posições escaladas naquele dia agrupadas na mesma linha.
- * `louvor_vocal`/`louvor_back_vocal`/`louvor_instrumental` só vêem a tabela,
+ * `louvor_back_vocal`/`louvor_instrumental` só vêem a tabela,
  * o gráfico e o botão Download; `content_admin_louvor`/`super_admin` também
  * vêem Gerar/Importar/Adicionar/WhatsApp + seleção em lote pra excluir (ver
  * apps/api/src/modules/escalacoes/CLAUDE.md, RBAC assimétrico, e
@@ -154,11 +162,46 @@ export function LouvorScheduleTable({
   const {
     status: whatsAppWebStatus,
     qrCode: whatsAppWebQrCode,
+    lastError: whatsAppWebLastError,
     reconnect: reconnectWhatsAppWeb,
     isReconnecting: isReconnectingWhatsAppWeb,
     disconnect: disconnectWhatsAppWeb,
     isDisconnecting: isDisconnectingWhatsAppWeb,
+    awaitingQr: isAwaitingWhatsAppWebQr,
   } = useWhatsAppWebLouvorStatus(canEdit)
+
+  const sendProgress = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.sendProgress,
+  )
+  const startSendProgress = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.startSendProgress,
+  )
+  const startWhatsAppWebSending = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.startSending,
+  )
+  const finishWhatsAppWebSending = useWhatsAppWebLouvorConnectionStore(
+    (state) => state.finishSending,
+  )
+
+  // Reflete no badge de status ("Enviando...") enquanto o envio pelo canal
+  // alternativo esta' em andamento -- mesmo padrao de Midia: o sinal certo
+  // e' `sendProgress` do store, populado pelas mensagens
+  // `send_progress`/`send_completed` do WS.
+  useEffect(() => {
+    if (sendProgress && !sendProgress.done) {
+      startWhatsAppWebSending()
+    } else {
+      finishWhatsAppWebSending()
+    }
+  }, [sendProgress, startWhatsAppWebSending, finishWhatsAppWebSending])
+
+  const handleStartNotifyWhatsAppWeb = async (
+    options: NotifyScheduleWhatsAppOptions,
+  ): Promise<{ sendId: string }> => {
+    const { sendId } = await notifyWhatsAppWeb(options)
+    startSendProgress(sendId)
+    return { sendId }
+  }
 
   const openCreate = useLouvorEscalacoesUiStore((state) => state.openCreate)
   const openEdit = useLouvorEscalacoesUiStore((state) => state.openEdit)
@@ -183,6 +226,19 @@ export function LouvorScheduleTable({
   const someSelected = selectedIds.size > 0 && !allSelected
 
   const periodLabel = `${MONTHS[month - 1]}/${year}`
+
+  // Cultos disponiveis pro seletor de escopo dos dialogos de envio --
+  // derivado de `groups`, que a tabela ja' calculou; nunca uma chamada de
+  // API nova so' pra popular um Select.
+  const serviceDateOptions = useMemo(
+    () =>
+      groups.map((group) => ({
+        value: group.serviceDate,
+        label: formatServiceDateWithWeekday(group.serviceDate),
+        peopleCount: new Set(group.rows.map((row) => row.userId)).size,
+      })),
+    [groups],
+  )
   const headerDescription =
     status === 'loading'
       ? `Carregando escala de ${periodLabel}...`
@@ -404,6 +460,8 @@ export function LouvorScheduleTable({
         <WhatsAppWebLouvorPairingCard
           status={whatsAppWebStatus}
           qrCode={whatsAppWebQrCode}
+          lastError={whatsAppWebLastError}
+          awaitingQr={isAwaitingWhatsAppWebQr}
         />
       ) : null}
 
@@ -697,6 +755,7 @@ export function LouvorScheduleTable({
         open={whatsAppDialogOpen}
         onOpenChange={setWhatsAppDialogOpen}
         periodLabel={periodLabel}
+        serviceDateOptions={serviceDateOptions}
         notifyWhatsApp={notifyWhatsApp}
       />
 
@@ -704,7 +763,9 @@ export function LouvorScheduleTable({
         open={whatsAppWebDialogOpen}
         onOpenChange={setWhatsAppWebDialogOpen}
         periodLabel={periodLabel}
-        notifyWhatsAppWeb={notifyWhatsAppWeb}
+        serviceDateOptions={serviceDateOptions}
+        expectedCount={distinctPeopleCount}
+        startSend={handleStartNotifyWhatsAppWeb}
       />
     </section>
   )

@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -18,14 +20,23 @@ interface FakeEmitter {
   emit(event: string, ...args: unknown[]): void
 }
 
-const { destroyMock, initializeMock, rmMock, logoutMock, createdClients } =
-  vi.hoisted(() => ({
-    destroyMock: vi.fn(),
-    initializeMock: vi.fn(),
-    rmMock: vi.fn(),
-    logoutMock: vi.fn(),
-    createdClients: [] as unknown[],
-  }))
+const {
+  destroyMock,
+  initializeMock,
+  rmMock,
+  readdirMock,
+  logoutMock,
+  killMock,
+  createdClients,
+} = vi.hoisted(() => ({
+  destroyMock: vi.fn(),
+  initializeMock: vi.fn(),
+  rmMock: vi.fn(),
+  readdirMock: vi.fn(),
+  logoutMock: vi.fn(),
+  killMock: vi.fn(),
+  createdClients: [] as unknown[],
+}))
 
 interface FakeClientConfig {
   authStrategy: unknown
@@ -42,6 +53,9 @@ vi.mock('whatsapp-web.js', () => {
     destroy = destroyMock
     initialize = initializeMock
     logout = logoutMock
+    // `pupBrowser` é a Browser do puppeteer que a lib expõe — o serviço mata
+    // o processo dela à força ao reconectar (ver killBrowserProcess).
+    pupBrowser = { process: () => ({ kill: killMock }) }
     getNumberId = vi.fn()
     sendMessage = vi.fn()
     getChats = vi.fn()
@@ -76,6 +90,7 @@ vi.mock('whatsapp-web.js', () => {
 
 vi.mock('node:fs/promises', () => ({
   rm: (...args: unknown[]) => rmMock(...args),
+  readdir: (...args: unknown[]) => readdirMock(...args),
 }))
 
 const { WhatsAppWebClientService } =
@@ -111,7 +126,9 @@ describe('WhatsAppWebClientService.reconnect', () => {
     destroyMock.mockReset().mockResolvedValue(undefined)
     initializeMock.mockReset().mockResolvedValue(undefined)
     rmMock.mockReset().mockResolvedValue(undefined)
+    readdirMock.mockReset().mockResolvedValue(['session', 'Default'])
     logoutMock.mockReset().mockResolvedValue(undefined)
+    killMock.mockReset()
   })
 
   it('destrói o client atual', async () => {
@@ -128,21 +145,56 @@ describe('WhatsAppWebClientService.reconnect', () => {
 
     await expect(service.reconnect()).resolves.toBeUndefined()
 
-    // Mesmo com destroy() rejeitando, o resto do fluxo (apagar sessão, criar
-    // client novo) precisa ter rodado.
-    expect(rmMock).toHaveBeenCalledTimes(1)
+    // Mesmo com destroy() rejeitando, o resto do fluxo (limpar sessão, criar
+    // client novo) precisa ter rodado — uma chamada de rm por entrada da
+    // pasta (ver readdirMock no beforeEach).
+    expect(rmMock).toHaveBeenCalledTimes(2)
     expect(createdClients).toHaveLength(2)
   })
 
-  it('apaga a pasta de sessão do LocalAuth', async () => {
+  it('esvazia o CONTEÚDO da pasta de sessão, nunca a pasta em si', async () => {
     const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
 
     await service.reconnect()
 
-    expect(rmMock).toHaveBeenCalledWith(SESSION_DATA_PATH, {
+    // Bug real (2026-08-01): remover a pasta em si falha com EBUSY quando ela
+    // é o ponto de montagem de um volume Docker (o caso de Mídia em
+    // produção, ver infra/docker-compose.prod.yml) — e a sessão sobrava pela
+    // metade, travando o initialize() seguinte. Apagar entrada por entrada
+    // funciona igual nos dois ambientes.
+    expect(rmMock).not.toHaveBeenCalledWith(
+      SESSION_DATA_PATH,
+      expect.anything(),
+    )
+    expect(readdirMock).toHaveBeenCalledWith(SESSION_DATA_PATH)
+    expect(rmMock).toHaveBeenCalledWith(join(SESSION_DATA_PATH, 'session'), {
       recursive: true,
       force: true,
     })
+    expect(rmMock).toHaveBeenCalledWith(join(SESSION_DATA_PATH, 'Default'), {
+      recursive: true,
+      force: true,
+    })
+  })
+
+  it('mata o processo do Chromium à força — sem isso o zumbi segura o SingletonLock do perfil e o client novo nunca sobe', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+
+    await service.reconnect()
+
+    expect(killMock).toHaveBeenCalledWith('SIGKILL')
+  })
+
+  it('pasta de sessão inexistente (primeiro boot) é no-op, nunca erro', async () => {
+    const enoent = Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+    readdirMock.mockRejectedValueOnce(enoent)
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+
+    await expect(service.reconnect()).resolves.toBeUndefined()
+
+    expect(rmMock).not.toHaveBeenCalled()
+    expect(createdClients).toHaveLength(2)
+    expect(initializeMock).toHaveBeenCalledTimes(1)
   })
 
   it('cria um Client novo do zero, nunca resume o antigo', async () => {
@@ -212,7 +264,7 @@ describe('WhatsAppWebClientService.reconnect', () => {
   })
 
   it('é tolerante a falha de rm() — bug real: sem isso o client ficava destruído sem substituto (lock de arquivo, comum no Windows em dev)', async () => {
-    rmMock.mockRejectedValueOnce(new Error('EBUSY: arquivo em uso'))
+    rmMock.mockRejectedValue(new Error('EBUSY: arquivo em uso'))
     const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
 
     await expect(service.reconnect()).resolves.toBeUndefined()
@@ -229,13 +281,109 @@ describe('WhatsAppWebClientService.reconnect', () => {
   })
 })
 
+/**
+ * Bug real relatado em 2026-08-01: clicar "Reconectar" respondia `202` e a
+ * tela ficava pra sempre em `disconnected`, sem NUNCA mostrar um QR novo.
+ * Os dois testes abaixo cobrem as duas causas encontradas.
+ */
+describe('WhatsAppWebClientService.reconnect — QR nunca gerado', () => {
+  beforeEach(() => {
+    createdClients.length = 0
+    destroyMock.mockReset().mockResolvedValue(undefined)
+    initializeMock.mockReset().mockResolvedValue(undefined)
+    rmMock.mockReset().mockResolvedValue(undefined)
+    readdirMock.mockReset().mockResolvedValue(['session', 'Default'])
+    logoutMock.mockReset().mockResolvedValue(undefined)
+    killMock.mockReset()
+  })
+
+  it('reconexões concorrentes reaproveitam a mesma em andamento — nunca dois Chromium disputando a mesma pasta de sessão', async () => {
+    const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+
+    // Dois cliques (ou um clique duplo do navegador) disparando ao mesmo
+    // tempo: sem o guard, cada um criava seu próprio Client sobre o MESMO
+    // dataPath do LocalAuth e nenhum dos dois chegava a emitir `qr`.
+    await Promise.all([service.reconnect(), service.reconnect()])
+
+    expect(createdClients).toHaveLength(2) // o do construtor + UM novo
+    expect(destroyMock).toHaveBeenCalledTimes(1)
+    expect(initializeMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('vira auth_failure com motivo quando a sessão não emite qr/ready/auth_failure dentro do timeout', async () => {
+    vi.useFakeTimers()
+    try {
+      // `initialize()` que nunca resolve nem rejeita — exatamente o Chromium
+      // travado que a lib não tem timeout pra detectar.
+      initializeMock.mockReturnValue(new Promise(() => {}))
+      const service = new WhatsAppWebClientService(SESSION_DATA_PATH, 1_000)
+      const listener = vi.fn()
+      service.on('auth_failure', listener)
+
+      await service.reconnect()
+      expect(service.getSnapshot().status).toBe('disconnected')
+
+      await vi.advanceTimersByTimeAsync(1_000)
+
+      const snapshot = service.getSnapshot()
+      expect(snapshot.status).toBe('auth_failure')
+      expect(snapshot.lastError).toContain('não respondeu em 1s')
+      expect(listener).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('não dispara o watchdog quando o QR chega a tempo', async () => {
+    vi.useFakeTimers()
+    try {
+      initializeMock.mockReturnValue(new Promise(() => {}))
+      const service = new WhatsAppWebClientService(SESSION_DATA_PATH, 1_000)
+
+      await service.reconnect()
+      requireClient(1).emit('qr', 'qr-novo')
+      await vi.advanceTimersByTimeAsync(5_000)
+
+      expect(service.getSnapshot()).toEqual({
+        status: 'qr_pending',
+        qr: 'qr-novo',
+        lastError: null,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('retenta apagar a pasta de sessão antes de desistir — lock de arquivo costuma liberar em ms', async () => {
+    vi.useFakeTimers()
+    try {
+      readdirMock.mockReset()
+      readdirMock
+        .mockRejectedValueOnce(new Error('EBUSY'))
+        .mockResolvedValueOnce(['session'])
+      const service = new WhatsAppWebClientService(SESSION_DATA_PATH)
+
+      const reconnected = service.reconnect()
+      await vi.runAllTimersAsync()
+      await reconnected
+
+      expect(readdirMock).toHaveBeenCalledTimes(2)
+      expect(createdClients).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('WhatsAppWebClientService.disconnect', () => {
   beforeEach(() => {
     createdClients.length = 0
     destroyMock.mockReset().mockResolvedValue(undefined)
     initializeMock.mockReset().mockResolvedValue(undefined)
     rmMock.mockReset().mockResolvedValue(undefined)
+    readdirMock.mockReset().mockResolvedValue(['session', 'Default'])
     logoutMock.mockReset().mockResolvedValue(undefined)
+    killMock.mockReset()
   })
 
   it('chama client.logout() — logout de verdade, diferente do reset local de reconnect()', async () => {
@@ -301,6 +449,9 @@ describe('WhatsAppWebClientService.listGroups/sendToGroupChat', () => {
   beforeEach(() => {
     createdClients.length = 0
     initializeMock.mockReset().mockResolvedValue(undefined)
+    readdirMock.mockReset().mockResolvedValue([])
+    rmMock.mockReset().mockResolvedValue(undefined)
+    killMock.mockReset()
   })
 
   it('listGroups filtra client.getChats() por isGroup e mapeia pro shape {id, name}', async () => {

@@ -3,7 +3,6 @@ import {
   type CreateUserDto,
   createUserSchema,
   type UserGender,
-  type UserRole,
 } from '@imw/shared'
 import {
   Button,
@@ -29,6 +28,9 @@ import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { e164ToPhoneInput, phoneInputToE164 } from '../lib/phone-mask'
+// Lista compartilhada com a troca de perfil da tabela (users-page.tsx) --
+// ver o comentario de bug real la'; nunca redeclarar os perfis aqui.
+import { ROLE_OPTIONS } from '../lib/role-options'
 
 /** Mesmo ciano de `MODULE_ACCENT_COLOR` em `users-page.tsx` — identidade
  *  visual da tela de Usuários, reaproveitada aqui como `accentColor` das
@@ -36,13 +38,6 @@ import { e164ToPhoneInput, phoneInputToE164 } from '../lib/phone-mask'
  *  hex é repetido em vez de importado — ver users-page.tsx se precisar
  *  extrair no futuro). */
 const MODULE_ACCENT_COLOR = '#0891B2'
-
-const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
-  { value: 'content_admin', label: 'Admin de conteúdo' },
-  { value: 'financial_manager', label: 'Tesouraria' },
-  { value: 'super_admin', label: 'Super admin' },
-  { value: 'user_music', label: 'Mídia' },
-]
 
 /** Sentinela pro Select — Radix não aceita `value=""` num SelectItem, e
  *  gênero é opcional (ver specs/escalacoes-whatsapp-notificacao.md). */

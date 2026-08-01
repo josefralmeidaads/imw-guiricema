@@ -1,7 +1,3 @@
-import type {
-  NotifyScheduleWhatsAppAttachmentFormat,
-  NotifyScheduleWhatsAppMode,
-} from '@imw/shared'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,6 +50,7 @@ import { useWhatsAppWebConnectionStore } from '../../whatsapp-web/store/whatsapp
 import {
   exportScheduleAssignmentsRequest,
   importScheduleAssignmentsRequest,
+  type NotifyScheduleWhatsAppOptions,
 } from '../api'
 import { FUNCTION_ACCENT_COLORS, MODULE_ACCENT_COLOR } from '../lib/colors'
 import { MONTHS } from '../lib/months'
@@ -128,10 +125,7 @@ export interface MidiaScheduleTableProps {
    *  `useWhatsAppWebConnectionStore().sendProgress`), nunca pelo retorno
    *  desta função. */
   notifyWhatsAppWeb: (
-    mode: NotifyScheduleWhatsAppMode,
-    phone?: string,
-    attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
-    groupId?: string,
+    options: NotifyScheduleWhatsAppOptions,
   ) => Promise<{ sendId: string }>
   month: number
   year: number
@@ -164,10 +158,12 @@ export function MidiaScheduleTable({
   const {
     status: whatsAppWebStatus,
     qrCode: whatsAppWebQrCode,
+    lastError: whatsAppWebLastError,
     reconnect: reconnectWhatsAppWeb,
     isReconnecting: isReconnectingWhatsAppWeb,
     disconnect: disconnectWhatsAppWeb,
     isDisconnecting: isDisconnectingWhatsAppWeb,
+    awaitingQr: isAwaitingWhatsAppWebQr,
   } = useWhatsAppWebStatus(canEdit)
   const sendProgress = useWhatsAppWebConnectionStore(
     (state) => state.sendProgress,
@@ -196,17 +192,9 @@ export function MidiaScheduleTable({
   }, [sendProgress, startWhatsAppWebSending, finishWhatsAppWebSending])
 
   const handleStartNotifyWhatsAppWeb = async (
-    mode: NotifyScheduleWhatsAppMode,
-    phone?: string,
-    attachmentFormat?: NotifyScheduleWhatsAppAttachmentFormat,
-    groupId?: string,
+    options: NotifyScheduleWhatsAppOptions,
   ): Promise<{ sendId: string }> => {
-    const { sendId } = await notifyWhatsAppWeb(
-      mode,
-      phone,
-      attachmentFormat,
-      groupId,
-    )
+    const { sendId } = await notifyWhatsAppWeb(options)
     startSendProgress(sendId)
     return { sendId }
   }
@@ -450,6 +438,8 @@ export function MidiaScheduleTable({
         <WhatsAppPairingCard
           status={whatsAppWebStatus}
           qrCode={whatsAppWebQrCode}
+          lastError={whatsAppWebLastError}
+          awaitingQr={isAwaitingWhatsAppWebQr}
         />
       ) : null}
 

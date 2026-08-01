@@ -16,7 +16,6 @@ export type UserRole =
   // union espelhado em packages/shared/schemas/user.ts e
   // modules/auth/domain/entities/auth.entities.ts, ver comentário lá.
   | 'content_admin_louvor'
-  | 'louvor_vocal'
   | 'louvor_back_vocal'
   | 'louvor_instrumental'
 

@@ -56,7 +56,12 @@ services:
       # volume "whatsapp_web_session" logo abaixo (mesma variável nos dois
       # lugares, com o mesmo fallback).
       WHATSAPP_WEB_SESSION_DIR: ${WHATSAPP_WEB_SESSION_DIR:-/app/apps/api/.wwebjs_auth}
-    ports: ["3000:3000"]
+    # Porta do HOST 3001 (container continua na 3000): a 3000 do host ja'
+    # e' usada por um container de OUTRO projeto nesta maquina, e no
+    # Windows dois processos podem escutar a mesma porta sem erro — as
+    # requisicoes caem num ou noutro de forma imprevisivel. Ver
+    # apps/admin/.env (VITE_API_URL), que precisa bater com esta porta.
+    ports: ["3001:3000"]
     volumes:
       - financeiro_uploads:/app/apps/api/uploads/financeiro
       - whatsapp_web_session:${WHATSAPP_WEB_SESSION_DIR:-/app/apps/api/.wwebjs_auth}
@@ -66,7 +71,7 @@ services:
       context: .
       dockerfile: apps/admin/Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3001}
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID no .env antes de subir via compose}
     restart: unless-stopped
     depends_on: [api]
@@ -77,7 +82,7 @@ services:
       context: .
       dockerfile: apps/site/Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3001}
     restart: unless-stopped
     depends_on: [api]
     ports: ["4173:80"]

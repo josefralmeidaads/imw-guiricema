@@ -94,6 +94,6 @@ export default defineConfig({
     // (o Set-Cookie da resposta não depende de SameSite), mas a restauração
     // de sessão em /auth/refresh após reload falha silenciosamente. Força
     // localhost aqui, só para o servidor de dev do E2E.
-    env: { VITE_API_URL: 'http://localhost:3000' },
+    env: { VITE_API_URL: 'http://localhost:3001' },
   },
 })
