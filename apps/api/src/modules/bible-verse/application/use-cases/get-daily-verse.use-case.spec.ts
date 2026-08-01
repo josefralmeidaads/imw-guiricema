@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import type { DailyVerse } from '../../domain/entities/bible-verse.entities'
-import { FALLBACK_VERSE } from '../../domain/entities/bible-verse.entities'
 import { BibleVerseUnavailableError } from '../../domain/errors/bible-verse-unavailable.error'
 import type { SiteSettingsRepository } from '../../domain/repositories/site-settings.repository'
 import type {
@@ -60,7 +59,6 @@ describe('GetDailyVerseUseCase', () => {
       reference: 'João 3:16',
       text: 'Porque Deus amou o mundo de tal maneira...',
       version: 'nvi',
-      isFallback: false,
     })
     expect(await cache.get('nvi')).toEqual(result)
   })
@@ -71,7 +69,6 @@ describe('GetDailyVerseUseCase', () => {
       reference: 'Salmos 23:1',
       text: 'O Senhor é o meu pastor...',
       version: 'nvi',
-      isFallback: false,
     }
     await cache.set('nvi', cachedVerse)
 
@@ -88,7 +85,11 @@ describe('GetDailyVerseUseCase', () => {
     expect(result).toEqual(cachedVerse)
   })
 
-  it('cai no fallback estático (NTLH) quando a API externa falha', async () => {
+  /** Regra de 2026-08-01: o versículo estático de reserva foi REMOVIDO. O
+   *  site só exibe conteúdo ao vivo — API externa fora do ar vira "sem
+   *  versículo" (null -> 404 -> empty state no card), nunca um texto fixo
+   *  que o visitante não distingue de conteúdo real. */
+  it('devolve null quando a API externa falha — nunca um versículo estático', async () => {
     const useCase = new GetDailyVerseUseCase(
       new FakeSiteSettingsRepository('nvi'),
       new FakeBibleVerseProvider(new BibleVerseUnavailableError()),
@@ -97,7 +98,21 @@ describe('GetDailyVerseUseCase', () => {
 
     const result = await useCase.execute()
 
-    expect(result).toEqual(FALLBACK_VERSE)
+    expect(result).toBeNull()
+  })
+
+  it('NUNCA cacheia indisponibilidade — um blip da API não pode esvaziar o card por 24h', async () => {
+    const cache = new FakeDailyVerseCache()
+    const useCase = new GetDailyVerseUseCase(
+      new FakeSiteSettingsRepository('nvi'),
+      new FakeBibleVerseProvider(new BibleVerseUnavailableError()),
+      cache,
+    )
+
+    await useCase.execute()
+
+    // Cache vazio => a próxima requisição tenta a API externa de novo.
+    expect(await cache.get('nvi')).toBeNull()
   })
 
   it('propaga erro inesperado que não seja BibleVerseUnavailableError', async () => {

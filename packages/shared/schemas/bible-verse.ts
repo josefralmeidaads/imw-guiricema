@@ -15,11 +15,14 @@ export const bibleVersionSchema = z.enum([
 ])
 export type BibleVersion = z.infer<typeof bibleVersionSchema>
 
+/** Sem `isFallback` desde 2026-08-01: o versículo estático de reserva foi
+ *  removido, então o campo não teria mais nenhum valor possível além de
+ *  `false`. Indisponibilidade da API externa agora é `404`, mesma convenção
+ *  de `GET /devotionals/random` — ver BibleVerseController.getDaily. */
 export const dailyVerseResponseSchema = z.object({
   reference: z.string(),
   text: z.string(),
   version: z.string(),
-  isFallback: z.boolean(),
 })
 export type DailyVerseResponseDto = z.infer<typeof dailyVerseResponseSchema>
 

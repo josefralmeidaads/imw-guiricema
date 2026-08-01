@@ -1,6 +1,12 @@
 import type { DailyVerseResponseDto } from '@imw/shared'
 
-const STORAGE_KEY = 'imw-daily-verse-cache'
+/** `-v2` desde 2026-08-01: a chave antiga guardava o versículo estático de
+ *  reserva (1 Crônicas 16:34) na máquina de quem visitou o site enquanto a
+ *  BIBLIAAPI estava sem token. Esse cache dura até a data local virar, então
+ *  sem trocar a chave o visitante continuaria vendo o texto fixo mesmo com o
+ *  backend já servindo conteúdo ao vivo — foi exatamente o que aconteceu em
+ *  produção. Trocar a chave descarta o valor velho de todo mundo de uma vez. */
+const STORAGE_KEY = 'imw-daily-verse-cache-v2'
 
 interface CachedDailyVerse {
   date: string
